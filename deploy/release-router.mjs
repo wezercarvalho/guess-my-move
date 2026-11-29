@@ -60,7 +60,7 @@ export function routeRelease(path, release) {
     }
     if (pathname === '/api' || pathname.startsWith('/api/')) {
         if (
-            !/^\/api\/(?:health$|capabilities$|cards\/rounds(?:\/|$))/.test(
+            !/^\/api\/(?:health$|capabilities$|contracts\/(?:multiplayer|swing)$|cards\/rounds(?:\/|$))/.test(
                 pathname,
             )
         )

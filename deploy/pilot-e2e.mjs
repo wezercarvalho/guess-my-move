@@ -160,6 +160,15 @@ try {
     }
     assert.equal(await controller.deploy(green), true)
     assert.equal(await active(), green)
+    const capabilities = await fetch(`${base}/api/capabilities`)
+    assert.equal(capabilities.status, 200)
+    const { games } = await capabilities.json()
+    for (const game of scenarios) {
+        const response = await fetch(new URL(games[game.name].contract, base))
+        assert.equal(response.status, 200, game.name)
+        await response.body.cancel()
+    }
+    assert.equal((await fetch(`${base}/api/metrics`)).status, 404)
     assert.equal(await controller.deploy('f'.repeat(40)), false)
 
     for (const { game, access, guest, guestAccess, waiting } of original) {

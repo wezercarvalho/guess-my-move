@@ -68,8 +68,11 @@ async function start(slot, revision) {
         const available =
             Number(/^MemAvailable:\s+(\d+) kB$/m.exec(memory)?.[1]) / 1024
         if (!Number.isFinite(available) || available < floor)
-            throw new Error(
-                'Memória disponível insuficiente para iniciar o slot',
+            throw Object.assign(
+                new Error(
+                    'Memória disponível insuficiente para iniciar o slot',
+                ),
+                { retryRelease: true },
             )
     }
     compose(slot, revision, 'up', '-d', '--wait', '--wait-timeout', '60')
