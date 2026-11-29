@@ -2,12 +2,12 @@
 
 ## Implementação
 
-- [ ] T001 [US-001] [FR-001] Reproduzir em teste builds ausentes ou de SHAs divergentes e versionar a receita das duas imagens e o gatilho após CI.
-- [ ] T002 [US-002] [FR-004, FR-006, FR-007] Testar primeiro a criação durante drenagem e reversão. Integrar o estado de publicação ao orçamento de salas compartilhado.
-- [ ] T003 [US-002] [FR-003, FR-004] Testar primeiro acesso por código, convite e reconexão em ambos os jogos durante troca. Implementar descoberta de slot e roteamento de WebSocket.
-- [ ] T004 [US-003] [FR-005] Testar recarga no lobby, ciclo de recargas e uma partida aberta durante troca. Integrar os recursos e o manifesto versionados.
+- [x] T001 [US-001] [FR-001] Reproduzir em teste builds ausentes ou de SHAs divergentes e versionar a receita das duas imagens e o gatilho após CI.
+- [x] T002 [US-002] [FR-004, FR-006, FR-007] Testar primeiro a criação durante drenagem e reversão. Integrar o estado de publicação ao orçamento de salas compartilhado.
+- [x] T003 [US-002] [FR-003, FR-004] Testar primeiro acesso por código, convite e reconexão em ambos os jogos durante troca. Implementar descoberta de slot e roteamento de WebSocket.
+- [x] T004 [US-003] [FR-005] Testar recarga no lobby, ciclo de recargas e uma partida aberta durante troca. Integrar os recursos e o manifesto versionados.
 - [ ] T005 [US-001] [FR-002, FR-003] Testar falha de assinatura de host, privilégio negado e candidata com erro. Integrar identidade dedicada e pré-testes privados.
-- [ ] T006 [US-004] [FR-006, FR-007, FR-008] Testar trava, segunda entrega, falhas parciais, drenagem e retorno de novas salas ao slot anterior. Implementar controlador, retenção e visibilidade.
+- [x] T006 [US-004] [FR-006, FR-007, FR-008] Testar trava, segunda entrega, falhas parciais, drenagem e retorno de novas salas ao slot anterior. Implementar controlador, retenção e visibilidade.
 - [ ] T007 [US-004] [FR-003, FR-005, FR-006, FR-007] Exercitar troca, integração da migração inicial, dois jogos, falha de candidata, reversão e HTTPS. Registrar avisos, CPU, memória, duração, efeitos nas salas e pendências para validação conjunta.
 
 ## Evidências previstas

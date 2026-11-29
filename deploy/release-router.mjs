@@ -29,6 +29,7 @@ function target(path) {
         const pathname = decodeURIComponent(url.pathname)
         if (
             url.origin !== 'http://edge.internal' ||
+            pathname.includes('//') ||
             /[\\%\u0000-\u0020]/.test(pathname)
         )
             return null

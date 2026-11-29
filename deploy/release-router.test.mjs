@@ -30,6 +30,7 @@ test('recusa destino ambíguo, slot encerrado e caminho de API interna', () => {
         null,
     )
     assert.equal(routeRelease('/api/%6detrics', release), null)
+    assert.equal(routeRelease('/%2fapi/metrics', release), null)
     assert.equal(routeRelease('/api/health', release), 'green')
     assert.equal(readRelease({ activeSlot: 'blue', slots: { green } }), null)
 })
