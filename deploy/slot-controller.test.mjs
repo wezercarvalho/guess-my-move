@@ -1,0 +1,56 @@
+import assert from 'node:assert/strict'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { test } from 'node:test'
+import { openController } from './slot-controller.mjs'
+
+const old = 'a'.repeat(40)
+const candidate = 'b'.repeat(40)
+const later = 'c'.repeat(40)
+
+test('falha no pré-teste, espera do próximo deploy, reversão e drenagem', async (t) => {
+    const directory = await mkdtemp(join(tmpdir(), 'gmm-release-'))
+    t.after(() => rm(directory, { recursive: true, force: true }))
+    const statePath = join(directory, 'state.json')
+    await writeFile(
+        statePath,
+        JSON.stringify({
+            activeSlot: 'blue',
+            slots: { blue: old },
+            switchedAt: 1,
+        }),
+    )
+    const state = async () => JSON.parse(await readFile(statePath, 'utf8'))
+    const started = []
+    const stopped = []
+    let broken = true
+    let rooms = 1
+    const controller = await openController({
+        statePath,
+        start: async (slot, sha) => started.push([slot, sha]),
+        stop: async (slot) => stopped.push(slot),
+        verify: async () => {
+            if (broken) throw Error('candidata quebrada')
+        },
+        count: async () => rooms,
+        log: () => {},
+        minRollbackMs: 0,
+    })
+    await assert.rejects(controller.deploy(candidate), /candidata quebrada/)
+    assert.equal((await state()).activeSlot, 'blue')
+    assert.deepEqual(stopped, ['green'])
+    broken = false
+    assert.equal(await controller.deploy(candidate), true)
+    assert.equal((await state()).activeSlot, 'green')
+    assert.equal(await controller.deploy(later), false)
+    assert.equal(started.length, 2)
+    await controller.rollback()
+    assert.equal((await state()).activeSlot, 'blue')
+    assert.equal(started.length, 2)
+    assert.equal(await controller.drain(), false)
+    rooms = 0
+    assert.equal(await controller.drain(), true)
+    assert.deepEqual((await state()).slots, { blue: old })
+    assert.deepEqual(stopped, ['green', 'green'])
+})

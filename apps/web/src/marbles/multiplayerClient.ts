@@ -2,7 +2,7 @@ import {
     ensurePilotRelease,
     releaseUnavailable,
 } from '../realtime/pilotRelease.js'
-import type { ClientSocket } from '../realtime/clientSocket.js'
+import { pilotSocket, type ClientSocket } from '../realtime/clientSocket.js'
 export type { ClientSocket } from '../realtime/clientSocket.js'
 import {
     CLIENT_EVENTS,
@@ -17,7 +17,6 @@ import {
     roomAccessSchema,
     roomStateSchema,
 } from '@guess-my-move/marbles'
-import { io } from 'socket.io-client'
 
 export const MULTIPLAYER_STORAGE_KEY = 'guess-my-move:marbles-room'
 const SEQUENCE_STORAGE_KEY = `${MULTIPLAYER_STORAGE_KEY}:next-seq`
@@ -55,14 +54,6 @@ interface CommandAck {
 export interface MultiplayerClientOptions {
     socket?: ClientSocket
     storage?: Storage | null
-}
-
-function defaultSocket(): ClientSocket {
-    return io({
-        transports: ['websocket'],
-        autoConnect: false,
-        reconnection: true,
-    })
 }
 
 const connectionError: ProtocolError = {
@@ -170,7 +161,7 @@ export class MultiplayerClient {
     }
 
     constructor(options: MultiplayerClientOptions = {}) {
-        this.socket = options.socket ?? defaultSocket()
+        this.socket = options.socket ?? pilotSocket('marbles')
         let storage: Storage | null = options.storage ?? null
         if (options.storage === undefined) {
             try {
@@ -181,6 +172,7 @@ export class MultiplayerClient {
         }
         this.storage = storage
         this.snapshot = { ...this.snapshot, access: this.readAccess() }
+        this.socket.routeRoom?.(this.snapshot.access?.roomCode ?? null, false)
         this.listen()
     }
 
@@ -279,7 +271,8 @@ export class MultiplayerClient {
         payload: unknown,
         roomCode: string | null,
     ): Promise<boolean> {
-        if (this.entry) return false
+        if (this.entry || this.snapshot.access) return false
+        this.socket.routeRoom?.(roomCode, true)
         const generation = ++this.roomGeneration
         this.entry = { generation, roomCode, state: null }
         await this.connect()
@@ -416,6 +409,7 @@ export class MultiplayerClient {
             this.patch({ error: connectionError })
             return false
         }
+        this.socket.routeRoom?.(parsed.data.roomCode, false)
         this.writeStorage(MULTIPLAYER_STORAGE_KEY, JSON.stringify(parsed.data))
         const savedSeq = Number(this.readStorage(SEQUENCE_STORAGE_KEY))
         this.nextSeq = resuming

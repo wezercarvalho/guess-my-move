@@ -28,9 +28,18 @@ jobs:
         name: Construir frontend e servidor da revisão
         needs: ci
         runs-on: ubuntu-latest
-        timeout-minutes: 30
+        timeout-minutes: 45
         steps:
             - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
               with:
                   persist-credentials: false
             - run: bash deploy/build-images.sh "$GITHUB_SHA"
+            - name: Entregar as imagens ao piloto
+              if: vars.GMM_ENABLE_VPS_DEPLOY == 'true'
+              env:
+                  GMM_DEPLOY_HOST: ${{ vars.GMM_DEPLOY_HOST }}
+                  GMM_DEPLOY_USER: ${{ vars.GMM_DEPLOY_USER }}
+                  GMM_DEPLOY_PORT: ${{ vars.GMM_DEPLOY_PORT }}
+                  GMM_DEPLOY_KEY: ${{ secrets.GMM_DEPLOY_KEY }}
+                  GMM_DEPLOY_KNOWN_HOSTS: ${{ secrets.GMM_DEPLOY_KNOWN_HOSTS }}
+              run: bash deploy/send-images.sh "$GITHUB_SHA"
