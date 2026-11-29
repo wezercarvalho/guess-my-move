@@ -6,7 +6,7 @@ const next = 'b'.repeat(40)
 
 describe('atualização do piloto no lobby', () => {
     it('permite desenvolvimento e a revisão atual', async () => {
-        const read = vi.fn(async () => ({ revision: current }))
+        const read = vi.fn(() => Promise.resolve({ revision: current }))
         const reload = vi.fn()
         expect(await checkPilotRelease('', read, sessionStorage, reload)).toBe(
             'ready',
@@ -20,7 +20,7 @@ describe('atualização do piloto no lobby', () => {
 
     it('tenta recarregar a mesma revisão pendente uma única vez', async () => {
         sessionStorage.clear()
-        const read = vi.fn(async () => ({ revision: next }))
+        const read = vi.fn(() => Promise.resolve({ revision: next }))
         const reload = vi.fn()
         expect(
             await checkPilotRelease(current, read, sessionStorage, reload),
@@ -36,9 +36,9 @@ describe('atualização do piloto no lobby', () => {
 
     it('bloqueia a criação quando o estado não pode ser confirmado', async () => {
         const reload = vi.fn()
-        const read = vi.fn(async () => {
-            throw new Error('piloto indisponível')
-        })
+        const read = vi.fn(() =>
+            Promise.reject(new Error('piloto indisponível')),
+        )
         expect(
             await checkPilotRelease(current, read, sessionStorage, reload),
         ).toBe('unavailable')

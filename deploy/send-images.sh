@@ -24,15 +24,11 @@ docker image save "intersectlogic/guess-my-move-frontend:$revision" \
     "intersectlogic/guess-my-move-server:$revision" |
     gzip -1 | "${ssh_command[@]}" "upload $revision"
 
-for (( attempt=1; attempt<=24; attempt++ )); do
-    result=0
-    "${ssh_command[@]}" "promote $revision" || result=$?
-    case "$result" in
-        0) exit 0 ;;
-        75) sleep 30 ;;
-        76) printf '%s\n' 'Revisão substituída por outro merge na main.'; exit 0 ;;
-        *) exit "$result" ;;
-    esac
-done
-printf '%s\n' 'Ainda há um slot em drenagem. Reexecute a entrega quando houver capacidade.' >&2
-exit 75
+result=0
+"${ssh_command[@]}" "promote $revision" || result=$?
+case "$result" in
+    0) exit 0 ;;
+    75) printf '%s\n' 'Revisão enfileirada na VPS. O temporizador retoma após a drenagem ou liberação de memória.' ;;
+    76) printf '%s\n' 'Revisão substituída por outro merge na main.' ;;
+    *) exit "$result" ;;
+esac

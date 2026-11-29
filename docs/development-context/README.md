@@ -16,6 +16,8 @@ Contexto técnico reutilizável, carregado sob demanda. Estratégias (como condu
 
 Regra: carregue apenas o que a mudança exige e confirme a realidade na configuração do repositório antes de confiar em exemplos documentais.
 
+[Atualização do piloto na VPS](delivery/vps-pilot.md) descreve a instalação inicial, os testes isolados e a operação dos slots.
+
 ## Contratos de integração
 
 [API HTTP, eventos Socket.IO e observabilidade](contracts/backend-api.md): documentos exportáveis, métricas protegidas e coleta externa opcional.

@@ -116,35 +116,65 @@ try {
         count,
         stop: async () => {},
     })
-    const original = []
-    for (const game of scenarios) {
+    async function create(base, game, nickname) {
         const socket = await connect(base, game.namespace)
         const access = await ack(socket, `${game.event}:create`, {
             ...game.command,
-            nickname: 'Ana',
+            nickname,
         })
+        return { socket, access }
+    }
+
+    const original = []
+    for (const game of scenarios) {
+        const { socket, access } = await create(base, game, 'Ana')
+        const waiting = await create(base, game, 'Ana')
+        const guest = await connect(base, game.namespace, 'blue')
+        const guestAccess = await ack(guest, `${game.event}:join`, {
+            roomCode: access.roomCode,
+            nickname: 'Bia',
+        })
+        const playing = new Promise((resolve, reject) => {
+            const deadline = setTimeout(
+                () => reject(new Error('Partida não iniciou')),
+                5000,
+            )
+            socket.on(`${game.event}:state`, (room) => {
+                if (room.status === 'playing') {
+                    clearTimeout(deadline)
+                    resolve()
+                }
+            })
+        })
+        await ack(socket, `${game.event}:ready`, { ready: true })
+        await ack(guest, `${game.event}:ready`, { ready: true })
+        await playing
         assert.equal(roomSlot(game.name, access.roomCode), 'blue')
-        original.push({ game, socket, access })
+        original.push({
+            game,
+            access,
+            guest,
+            guestAccess,
+            waiting: waiting.access,
+        })
     }
     assert.equal(await controller.deploy(green), true)
     assert.equal(await active(), green)
     assert.equal(await controller.deploy('f'.repeat(40)), false)
 
-    for (const { game, socket, access } of original) {
-        const guest = await connect(base, game.namespace, 'blue')
-        const invited = await ack(guest, `${game.event}:join`, {
-            roomCode: access.roomCode,
+    for (const { game, access, guest, guestAccess, waiting } of original) {
+        const invited = await connect(base, game.namespace, 'blue')
+        await ack(invited, `${game.event}:join`, {
+            roomCode: waiting.roomCode,
             nickname: 'Bia',
         })
-        await ack(socket, `${game.event}:ready`, { ready: true })
-        await ack(guest, `${game.event}:ready`, { ready: true })
 
         guest.disconnect()
         await delay(200)
         const reconnect = await connect(base, game.namespace, 'blue')
         const resumed = await ack(reconnect, `${game.event}:resume`, {
             roomCode: access.roomCode,
-            resumeToken: invited.resumeToken,
+            resumeToken: guestAccess.resumeToken,
         })
         assert.equal(resumed.roomCode, access.roomCode)
 
@@ -155,7 +185,7 @@ try {
         })
         assert.equal(roomSlot(game.name, next.roomCode), 'green')
     }
-    assert.equal(await count('blue'), 2)
+    assert.equal(await count('blue'), 4)
     assert.equal(await count('green'), 2)
     const oldAsset = await fetch(
         `${base}/_releases/${blue}/swing/paulista.json`,

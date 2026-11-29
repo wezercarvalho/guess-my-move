@@ -909,6 +909,16 @@ test('workflows mantêm Actions fixadas e credenciais fora do checkout', async (
                 }
             }
         }
+        if (name === 'pilot-images.yml') {
+            assert.deepEqual(workflow.on, { push: { branches: ['main'] } })
+            assert.equal(workflow.jobs.images.needs, 'ci')
+            const step = workflow.jobs.images.steps.at(-1)
+            assert.equal(step.if, "vars.GMM_ENABLE_VPS_DEPLOY == 'true'")
+            const { GMM_DEPLOY_KEY, GMM_DEPLOY_KNOWN_HOSTS, ...variables } = step.env
+            assert.equal(GMM_DEPLOY_KEY, '${{ secrets.GMM_DEPLOY_KEY }}')
+            assert.equal(GMM_DEPLOY_KNOWN_HOSTS, '${{ secrets.GMM_DEPLOY_KNOWN_HOSTS }}')
+            step.env = variables
+        }
         assert.doesNotMatch(JSON.stringify(workflow), /secrets\./, name)
     }
 })

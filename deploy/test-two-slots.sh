@@ -14,7 +14,7 @@ cleanup() {
             docker logs --tail 12 "$name" 2>&1 || true
         done
     fi
-    docker rm -f "$group-blue-server" "$group-green-server" "$group-blue" "$group-green" >/dev/null 2>&1 || true
+    docker rm -f "$group-runner" "$group-blue-server" "$group-green-server" "$group-blue" "$group-green" >/dev/null 2>&1 || true
     docker network rm "$group" >/dev/null 2>&1 || true
     docker volume rm "$group" >/dev/null 2>&1 || true
 }
@@ -32,7 +32,9 @@ for slot in blue green; do
         -e ALLOWED_ORIGINS=http://pilot.test -e TRUSTED_PROXY_IPS=127.0.0.1 \
         -e "METRICS_TOKEN=$token" "intersectlogic/guess-my-move-server:$revision" >/dev/null
 done
-docker run --rm --network "$group" -v "$group:/run/gmm" -e "GMM_METRICS_TOKEN=$token" \
-    "$test_image" node deploy/pilot-e2e.mjs "$blue" "$green"
+docker create --name "$group-runner" --network "$group" -v "$group:/run/gmm" -e "GMM_METRICS_TOKEN=$token" \
+    "$test_image" node deploy/pilot-e2e.mjs "$blue" "$green" >/dev/null
+docker cp "$(dirname "${BASH_SOURCE[0]}")/pilot-e2e.mjs" "$group-runner:/workspace/deploy/pilot-e2e.mjs"
+docker start -a "$group-runner"
 docker stats --no-stream --format '{{.Name}} {{.CPUPerc}} {{.MemUsage}}' \
     "$group-blue-server" "$group-green-server" "$group-blue" "$group-green"

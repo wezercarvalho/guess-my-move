@@ -10,8 +10,8 @@ describe('roteamento de salas entre slots', () => {
             const green = roomCodeAlphabet(game, 'green')
             expect(blue.length).toBe(sample.length / 2)
             expect(green.length).toBe(sample.length / 2)
-            expect([...new Set(blue + green)].sort()).toEqual(
-                [...sample].sort(),
+            expect([...new Set((blue + green).split(''))].sort()).toEqual(
+                sample.split('').sort(),
             )
             for (const char of blue)
                 expect(roomSlot(game, char.repeat(6))).toBe('blue')

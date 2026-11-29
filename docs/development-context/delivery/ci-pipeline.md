@@ -65,7 +65,7 @@ Job condicional `audit` no PR e rotina quinzenal na `main`. A política (severid
 
 - O pipeline executa os mesmos comandos que existem localmente. Regras novas devem nascer reproduzíveis com `yarn <script>` antes de entrar aqui.
 - Os gates são somente leitura. Comandos que escrevem artefatos versionados (`yarn docs:format:fix`, por exemplo) nunca rodam no CI.
-- Os workflows de CI não recebem credencial de nuvem nem segredo (`permissions: contents: read`). Segredos e chaves de provedor de IA nunca entram no CI de PR; o benchmark com provedor real é um comando manual e explícito, fora do gate.
+- Os workflows de CI não recebem credencial de nuvem nem segredo (`permissions: contents: read`). O passo separado de entrega do piloto, executado após o CI na main, pode receber apenas a chave dedicada e a chave do host após [habilitação](vps-pilot.md). Segredos e chaves de provedor de IA nunca entram no CI de PR; o benchmark com provedor real é um comando manual e explícito, fora do gate.
 - Não adicione rota, job, wrapper ou scaffold futuro ao pipeline sem uso real ou pedido explícito.
 - Nunca altere `package.json` ou `yarn.lock` numa mudança só de pipeline, para não acionar a auditoria de dependências por esse motivo.
 

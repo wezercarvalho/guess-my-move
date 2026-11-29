@@ -16,7 +16,10 @@ export function roomCodeAlphabet(game: RoomGame, slot?: RoomSlot): string {
 
 export function roomSlot(game: RoomGame, code: string): RoomSlot | undefined {
     const alphabet = alphabets[game]
-    if (code.length !== 6 || [...code].some((char) => !alphabet.includes(char)))
+    if (
+        code.length !== 6 ||
+        code.split('').some((char) => !alphabet.includes(char))
+    )
         return undefined
 
     return roomCodeAlphabet(game, 'blue').includes(code.charAt(0))

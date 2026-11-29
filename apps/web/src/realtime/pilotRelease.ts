@@ -2,7 +2,9 @@
 
 const RELOAD_KEY = 'guess-my-move:pilot-release-reload'
 const SHA = /^[0-9a-f]{40}$/
-export const pilotRevision: string = import.meta.env?.VITE_RELEASE_SHA ?? ''
+const compiledRevision: unknown = import.meta.env?.VITE_RELEASE_SHA
+export const pilotRevision =
+    typeof compiledRevision === 'string' ? compiledRevision : ''
 
 export const releaseUnavailable =
     'Não foi possível confirmar a versão do jogo. Tente criar a sala novamente.'
