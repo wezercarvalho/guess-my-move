@@ -32,7 +32,7 @@ COPY --chown=node:node --from=server-dependencies /workspace/apps/web/public/swi
 USER node
 CMD ["node", "apps/server/dist/main.js"]
 
-FROM nginx:1.30.6-alpine@sha256:901e593c95dc85f5a729f5765516321366ef4ac401821431d408897e95287d0a AS frontend
+FROM nginx:1.30.8-alpine@sha256:0616b208d25086f7a903e993626c56193787307fec4423bf7d3ce77194d2b1c5 AS frontend
 ARG REVISION
 LABEL org.opencontainers.image.source="https://github.com/wezercarvalho/guess-my-move" \
       org.opencontainers.image.revision="${REVISION}"

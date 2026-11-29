@@ -27,6 +27,7 @@ jobs:
 
     images:
         name: Construir frontend e servidor da revisão
+        if: vars.GMM_ENABLE_VPS_DEPLOY != 'true'
         needs: ci
         runs-on: ubuntu-latest
         timeout-minutes: 45
@@ -35,8 +36,20 @@ jobs:
               with:
                   persist-credentials: false
             - run: bash deploy/build-images.sh "$GITHUB_SHA"
-            - name: Entregar as imagens ao piloto
-              if: vars.GMM_ENABLE_VPS_DEPLOY == 'true'
+
+    delivery:
+        name: Entregar as imagens ao piloto
+        if: github.ref == 'refs/heads/main' && vars.GMM_ENABLE_VPS_DEPLOY == 'true'
+        needs: ci
+        environment: main
+        runs-on: ubuntu-latest
+        timeout-minutes: 45
+        steps:
+            - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+              with:
+                  persist-credentials: false
+            - run: bash deploy/build-images.sh "$GITHUB_SHA"
+            - name: Transferir imagens e solicitar promoção
               env:
                   GMM_DEPLOY_HOST: ${{ vars.GMM_DEPLOY_HOST }}
                   GMM_DEPLOY_USER: ${{ vars.GMM_DEPLOY_USER }}

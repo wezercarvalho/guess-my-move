@@ -1,13 +1,13 @@
 # Atualização do piloto na VPS
 
-O GitHub Actions verifica a revisão integrada na `main` e constrói as duas imagens do mesmo SHA. A implantação remota exige a variável `GMM_ENABLE_VPS_DEPLOY=true` no repositório e a configuração no host. A transferência direta por SSH mantém as imagens fora de um registro público.
+O `pr-gate` verifica as PRs. Após a integração na `main`, outro workflow verifica o commit integrado e constrói as duas imagens do mesmo SHA. Com a entrega desabilitada, o job de build roda sem Environment. Com `GMM_ENABLE_VPS_DEPLOY=true` nas variáveis do repositório, o job de entrega entra no Environment `main` e executa o mesmo build antes de transferir as imagens por SSH.
 
 ## Desenvolvimento e evidências
 
 - Execute `node --test deploy/*.test.mjs` para testar roteamento, rejeição de candidata, fila, drenagem e reversão.
 - Com um checkout limpo, execute `bash deploy/build-images.sh "$(git rev-parse HEAD)"`. A receita usa um arquivo do commit, independentemente de arquivos locais e credenciais.
 - Para o teste de dois slots, construa imagens para duas revisões compatíveis e a etapa Docker `build` da segunda revisão. Execute `bash deploy/test-two-slots.sh SHA_AZUL SHA_VERDE IMAGEM_DE_TESTE`. Os contêineres e a rede são descartáveis e as portas ficam internas. O script observa recursos com os dois slots no ar.
-- A construção e a homologação usam a receita de Nginx e NestJS do piloto. O proxy de borda mantém o manifesto de release sem cache, conecta salas antigas ao mesmo slot e encaminha os arquivos da revisão anterior enquanto ela estiver registrada.
+- A construção e a homologação usam o mesmo Dockerfile de Nginx e NestJS. A base de frontend é o [Nginx oficial estável 1.30.8-alpine](https://nginx.org/en/download.html), com o manifesto `linux/amd64` fixado por digest. O proxy de borda mantém o manifesto de release sem cache, conecta salas antigas ao mesmo slot e encaminha os arquivos da revisão anterior enquanto ela estiver registrada.
 
 ## Preparação da VPS e publicação inicial
 
@@ -19,7 +19,7 @@ Após conferir as políticas do piloto, prepare o ambiente do operador com o cam
 
 ## Entrega e operação
 
-1. Instale uma chave dedicada com `restrict,command=…` apontando para o receptor no usuário do piloto. O receptor só aceita carga e promoção de uma revisão. Mantenha a receita do receptor e seu arquivo `receiver.env` sob controle do operador. Configure o par usuário/host no GitHub, a chave privada dedicada e a chave pública do host verificada por um canal administrativo.
+1. Instale uma chave dedicada com `restrict,command=…` apontando para o receptor no usuário do piloto. O receptor só aceita carga e promoção de uma revisão. Mantenha a receita do receptor e seu arquivo `receiver.env` sob controle do operador. Restrinja o Environment `main` à regra de branch `main`. Guarde `GMM_DEPLOY_HOST`, `GMM_DEPLOY_USER` e a porta opcional em variáveis desse Environment. Guarde `GMM_DEPLOY_KEY` e `GMM_DEPLOY_KNOWN_HOSTS` nos segredos do mesmo Environment, após verificar a chave do host por um canal administrativo. Caso `develop` ganhe um destino próprio, use o Environment `develop` com credenciais e restrição próprias.
 2. Aceite a capacidade medida com dois slots, considerando também a quota do usuário e os demais serviços. Configure `GMM_MIN_AVAILABLE_MB` com a margem aprovada e `GMM_PILOT_POLICY_VERIFIED=true` somente após conferir os avisos e a política. A verificação privada compara as duas URLs da página de avisos com o hash `GMM_PILOT_NOTICE_SHA256` aprovado pelo mantenedor. O processo de admissão ainda verifica espaço na memória antes de iniciar uma candidata.
 3. As operações usam a mesma trava no host. Configure as unidades de usuário `guess-my-move-drain.service` e `guess-my-move-drain.timer` a partir dos arquivos de `deploy/`. O operador registra contagem e duração da drenagem. Por padrão, o processo anterior fica disponível por pelo menos cinco minutos. Após o prazo, só é retirado quando o contador protegido de salas chegar a zero. A operação preserva as imagens para recuperação posterior.
 4. O status 75 indica uma revisão enfileirada. O temporizador retoma a entrega depois da drenagem ou da liberação de memória. Uma revisão mais nova pode substituir uma atualização pendente. O comando `rollback` volta a criar salas no slot anterior se ele segue disponível. As salas do outro slot continuam vinculadas a ele enquanto o processo estiver alcançável. Se o próprio processo cair, o estado das salas dele é perdido. Uma falha ao conferir o estado do slot exige reconciliação pelo operador antes de reaproveitá-lo.
