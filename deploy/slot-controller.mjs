@@ -1,15 +1,18 @@
 import { randomUUID } from 'node:crypto'
-import { readFile, rename, rm, writeFile } from 'node:fs/promises'
+import { chmod, link, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { readRelease } from './release-router.mjs'
 
-async function writeState(path, state) {
+async function writeState(path, state, initialize = false) {
     const temporary = `${path}.${randomUUID()}`
     try {
         await writeFile(temporary, JSON.stringify(state) + '\n', {
             flag: 'wx',
-            mode: 0o644,
+            mode: 0o600,
         })
-        await rename(temporary, path)
+        // Os slots leem somente o manifesto público, inclusive sob umask 077.
+        await chmod(temporary, 0o644)
+        if (initialize) await link(temporary, path)
+        else await rename(temporary, path)
     } finally {
         await rm(temporary, { force: true })
     }
@@ -51,6 +54,29 @@ export async function openController({
     }
 
     return {
+        async bootstrap(revision) {
+            if (!/^[0-9a-f]{40}$/.test(revision ?? ''))
+                throw new Error('SHA inválido')
+            const existing = await readFile(statePath, 'utf8').catch(
+                (error) => {
+                    if (error.code !== 'ENOENT') throw error
+                    return null
+                },
+            )
+            if (existing !== null)
+                throw new Error('Já existe estado. Use deploy ou rollback.')
+            await start('blue', revision)
+            await verify('blue', revision)
+            await writeState(
+                statePath,
+                {
+                    activeSlot: 'blue',
+                    slots: { blue: revision },
+                    switchedAt: now(),
+                },
+                true,
+            )
+        },
         async drain() {
             return reap(await state())
         },

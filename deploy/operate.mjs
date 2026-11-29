@@ -168,28 +168,9 @@ async function deployRevision(sha) {
 }
 
 switch (operation) {
-    case 'bootstrap': {
-        if (!/^[0-9a-f]{40}$/.test(revision ?? ''))
-            throw new Error('SHA inválido')
-        const existing = await readFile(statePath, 'utf8').catch((error) => {
-            if (error.code !== 'ENOENT') throw error
-            return null
-        })
-        if (existing !== null)
-            throw new Error('Já existe estado. Use deploy ou rollback.')
-        await start('blue', revision)
-        await verify('blue', revision)
-        await writeFile(
-            statePath,
-            JSON.stringify({
-                activeSlot: 'blue',
-                slots: { blue: revision },
-                switchedAt: Date.now(),
-            }) + '\n',
-            { flag: 'wx', mode: 0o644 },
-        )
+    case 'bootstrap':
+        await controller.bootstrap(revision)
         break
-    }
     case 'deploy':
         process.exitCode = await deployRevision(revision)
         break

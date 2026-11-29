@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readFile, writeFile } from 'node:fs/promises'
+import { readFile, stat } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { setTimeout as delay } from 'node:timers/promises'
 import { createReleaseRouter } from './release-router.mjs'
@@ -89,14 +89,7 @@ const count = async (slot) => {
 }
 
 await Promise.all([waitForHealth('blue'), waitForHealth('green')])
-await writeFile(
-    statePath,
-    JSON.stringify({
-        activeSlot: 'blue',
-        slots: { blue },
-        switchedAt: Date.now(),
-    }),
-)
+process.umask(0o077)
 const router = createReleaseRouter({ stateFile: statePath, upstreams })
 await new Promise((resolve) => router.listen(0, '127.0.0.1', resolve))
 const base = `http://127.0.0.1:${router.address().port}`
@@ -105,9 +98,6 @@ const active = async () =>
         .revision
 
 try {
-    await smoke({ url: upstreams.blue, origin, revision: blue })
-    await smoke({ url: upstreams.green, origin, revision: green })
-    assert.equal(await active(), blue)
     const controller = await openController({
         statePath,
         start: async () => {},
@@ -116,6 +106,9 @@ try {
         count,
         stop: async () => {},
     })
+    await controller.bootstrap(blue)
+    assert.equal((await stat(statePath)).mode & 0o777, 0o644)
+    assert.equal(await active(), blue)
     async function create(base, game, nickname) {
         const socket = await connect(base, game.namespace)
         const access = await ack(socket, `${game.event}:create`, {
@@ -159,6 +152,7 @@ try {
         })
     }
     assert.equal(await controller.deploy(green), true)
+    assert.equal((await stat(statePath)).mode & 0o777, 0o644)
     assert.equal(await active(), green)
     const capabilities = await fetch(`${base}/api/capabilities`)
     assert.equal(capabilities.status, 200)
@@ -220,7 +214,7 @@ try {
         green,
     )
     console.log(
-        'Smoke privado, troca com salas nos dois jogos, convites, reconexões, espera, ativos antigos e reversão passaram.',
+        'Bootstrap e promoção sob umask 077 com modo 0644. Smoke privado, troca com salas nos dois jogos, convites, reconexões, espera, ativos antigos e reversão passaram.',
     )
 } finally {
     for (const socket of cleanup) socket.disconnect()

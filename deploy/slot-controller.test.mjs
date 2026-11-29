@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -53,4 +53,38 @@ test('falha no pré-teste, espera do próximo deploy, reversão e drenagem', asy
     assert.equal(await controller.drain(), true)
     assert.deepEqual((await state()).slots, { blue: old })
     assert.deepEqual(stopped, ['green', 'green'])
+})
+
+test('bootstrap e promoção sob umask 077 publica estado legível pelo UID do servidor', async (t) => {
+    const directory = await mkdtemp(join(tmpdir(), 'gmm-mode-'))
+    t.after(() => rm(directory, { recursive: true, force: true }))
+    const statePath = join(directory, 'state.json')
+    const controller = await openController({
+        statePath,
+        start: async () => {},
+        verify: async () => {},
+        count: async () => 0,
+        stop: async () => {},
+    })
+    const previous = process.umask(0o077)
+    try {
+        await controller.bootstrap(old)
+        assert.equal((await stat(statePath)).mode & 0o777, 0o644)
+        await assert.rejects(
+            controller.bootstrap(candidate),
+            /Já existe estado/,
+        )
+        assert.equal(
+            JSON.parse(await readFile(statePath, 'utf8')).activeSlot,
+            'blue',
+        )
+        assert.equal(await controller.deploy(candidate), true)
+        assert.equal(
+            JSON.parse(await readFile(statePath, 'utf8')).activeSlot,
+            'green',
+        )
+        assert.equal((await stat(statePath)).mode & 0o777, 0o644)
+    } finally {
+        process.umask(previous)
+    }
 })
