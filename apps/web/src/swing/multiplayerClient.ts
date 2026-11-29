@@ -1,5 +1,6 @@
 import {
     ensurePilotRelease,
+    pilotRevision,
     releaseUnavailable,
 } from '../realtime/pilotRelease.js'
 import {
@@ -319,18 +320,20 @@ export class SwingMultiplayerClient implements SwingOnlineBridge {
     async create(cityId: string, nickname: string): Promise<boolean> {
         if (this.snapshot.access || this.snapshot.pending || this.destroyed)
             return false
-        const generation = this.generation
-        const release = await ensurePilotRelease(
-            () =>
-                generation === this.generation &&
-                !this.snapshot.access &&
-                !this.snapshot.pending,
-        )
-        if (generation !== this.generation) return false
-        if (release !== 'ready') {
-            if (release === 'unavailable')
-                this.patch({ error: releaseUnavailable })
-            return false
+        if (pilotRevision) {
+            const generation = this.generation
+            const release = await ensurePilotRelease(
+                () =>
+                    generation === this.generation &&
+                    !this.snapshot.access &&
+                    !this.snapshot.pending,
+            )
+            if (generation !== this.generation) return false
+            if (release !== 'ready') {
+                if (release === 'unavailable')
+                    this.patch({ error: releaseUnavailable })
+                return false
+            }
         }
         return this.enter(EVENTS.create, { cityId, nickname }, null)
     }

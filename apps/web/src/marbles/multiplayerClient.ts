@@ -1,5 +1,6 @@
 import {
     ensurePilotRelease,
+    pilotRevision,
     releaseUnavailable,
 } from '../realtime/pilotRelease.js'
 import { pilotSocket, type ClientSocket } from '../realtime/clientSocket.js'
@@ -229,20 +230,23 @@ export class MultiplayerClient {
 
     async createRoom(modeId: ModeId, nickname?: string): Promise<boolean> {
         if (this.snapshot.access || this.entry || this.destroyed) return false
-        const generation = this.roomGeneration
-        const release = await ensurePilotRelease(
-            () => generation === this.roomGeneration && !this.snapshot.access,
-        )
-        if (generation !== this.roomGeneration) return false
-        if (release !== 'ready') {
-            if (release === 'unavailable')
-                this.patch({
-                    error: {
-                        code: 'INTERNAL_ERROR',
-                        message: releaseUnavailable,
-                    },
-                })
-            return false
+        if (pilotRevision) {
+            const generation = this.roomGeneration
+            const release = await ensurePilotRelease(
+                () =>
+                    generation === this.roomGeneration && !this.snapshot.access,
+            )
+            if (generation !== this.roomGeneration) return false
+            if (release !== 'ready') {
+                if (release === 'unavailable')
+                    this.patch({
+                        error: {
+                            code: 'INTERNAL_ERROR',
+                            message: releaseUnavailable,
+                        },
+                    })
+                return false
+            }
         }
         return this.enter(
             CLIENT_EVENTS.create,
