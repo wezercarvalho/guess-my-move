@@ -3,7 +3,12 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
 // Pacotes workspace: `source` aponta para o código-fonte (sem build prévio).
+const revision = process.env.VITE_RELEASE_SHA
+if (revision && !/^[0-9a-f]{40}$/.test(revision))
+    throw new Error('VITE_RELEASE_SHA inválido')
+
 export default defineConfig({
+    base: revision ? `/_releases/${revision}/` : '/',
     plugins: [react()],
     resolve: { conditions: ['source'] },
     server: {

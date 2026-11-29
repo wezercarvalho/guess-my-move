@@ -1,5 +1,6 @@
+import { ensurePilotRelease } from '../realtime/pilotRelease.js'
 import { nicknameSchema } from '@guess-my-move/marbles'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { Button } from '../design/index.js'
 import { otherPlayer, playerLabel, playerName } from './onlinePresentation.js'
@@ -13,6 +14,14 @@ export function MultiplayerLobby({ game }: { game: MarblesGameView }) {
     const [copyMessage, setCopyMessage] = useState('')
     const [localError, setLocalError] = useState('')
     const { room, access, connection, error } = game.multiplayer
+    useEffect(() => {
+        if (room || access || pending) return
+        let active = true
+        void ensurePilotRelease(() => active)
+        return () => {
+            active = false
+        }
+    }, [room, access, pending])
     const connected = connection === 'connected'
     const ownReady = access && room?.players[access.role].ready
     const ownRematch = access && room?.players[access.role].rematchReady

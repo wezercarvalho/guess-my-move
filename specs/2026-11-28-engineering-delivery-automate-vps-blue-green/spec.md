@@ -7,7 +7,7 @@ strategy: sdd
 domain: engineering
 capability: delivery
 objective: automate-vps-blue-green
-status: clarified
+status: implementing
 owners:
     - wezercarvalho
 reviewers: []

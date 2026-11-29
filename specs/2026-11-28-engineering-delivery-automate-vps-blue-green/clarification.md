@@ -38,5 +38,5 @@
 - **Aprovador:** mantenedor, Wezer Carvalho.
 - **Data:** `2026-11-28`
 - **Artefatos aprovados:** intenção da issue e decisões de voz, transcritas em [spec.md](spec.md) e em `clarification.md`.
-- **Referência:** [issue #181](https://github.com/wezercarvalho/guess-my-move/issues/181) e autorização prévia do mantenedor comunicada no repasse da sessão de voz de 2026-11-28.
+- **Referência:** [Registro na issue #181](https://github.com/wezercarvalho/guess-my-move/issues/181#issuecomment-7236354390), que identifica a autorização prévia comunicada no repasse da sessão de voz de 2026-11-28.
 - **Observações:** A aprovação antecipada cobre as decisões já discutidas. O mantenedor reservou o teste de ponta a ponta e o aceite final para uma sessão conjunta. O registro não atribui ao mantenedor revisão posterior dos arquivos.

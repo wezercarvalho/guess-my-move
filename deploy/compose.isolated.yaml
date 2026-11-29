@@ -1,0 +1,47 @@
+# Compose de validação local. Cada slot usa um projeto independente.
+services:
+    frontend:
+        image: intersectlogic/guess-my-move-frontend:${GMM_REVISION:?informe o SHA}
+        pull_policy: never
+        cpus: 0.25
+        mem_limit: 128m
+        memswap_limit: 128m
+        read_only: true
+        tmpfs:
+            - /tmp:size=16m,mode=1777
+        security_opt:
+            - no-new-privileges:true
+        ports:
+            - '127.0.0.1:${GMM_PORT:?informe a porta local}:8080'
+
+    server:
+        image: intersectlogic/guess-my-move-server:${GMM_REVISION:?informe o SHA}
+        pull_policy: never
+        network_mode: service:frontend
+        cpus: 0.50
+        mem_limit: 512m
+        memswap_limit: 512m
+        read_only: true
+        security_opt:
+            - no-new-privileges:true
+        environment:
+            PORT: '3000'
+            MAX_ROOMS: '20'
+            ALLOWED_ORIGINS: ${GMM_ORIGIN:?informe a origem exata}
+            TRUSTED_PROXY_IPS: 127.0.0.1
+            METRICS_TOKEN: ${GMM_METRICS_TOKEN:?configure uma credencial local}
+            DEPLOYMENT_SLOT: ${GMM_SLOT:?informe o slot}
+            DEPLOYMENT_STATE_FILE: /run/gmm/state.json
+        volumes:
+            - ${GMM_STATE_DIRECTORY:?informe o diretório de estado}:/run/gmm:ro
+        healthcheck:
+            test:
+                [
+                    'CMD',
+                    'node',
+                    '-e',
+                    'fetch("http://127.0.0.1:3000/api/health").then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))',
+                ]
+            interval: 5s
+            timeout: 3s
+            retries: 5

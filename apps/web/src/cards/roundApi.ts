@@ -32,7 +32,7 @@ export function createCardRoundApi(
         token?: string,
     ): Promise<unknown> {
         const response = await request(
-            `${import.meta.env.BASE_URL}api/cards/rounds${path}`,
+            `/api/cards/rounds${path}`,
             {
                 method: 'POST',
                 cache: 'no-store',

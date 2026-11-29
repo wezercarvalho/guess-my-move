@@ -1,4 +1,5 @@
 import { isIP } from 'node:net'
+import { isAbsolute } from 'node:path'
 import { z } from 'zod'
 
 const integer = (fallback: number, min: number, max: number) =>
@@ -53,6 +54,8 @@ const configSchema = z
                 )
             }, 'Coletor exige HTTPS; HTTP apenas em loopback para testes.'),
         port: integer(3000, 1, 65_535),
+        deploymentSlot: z.enum(['blue', 'green']).optional(),
+        deploymentStateFile: z.string().refine(isAbsolute).optional(),
         maxRooms: integer(100, 1, 10_000),
         tickMs: integer(33, 15, 1000),
         waitingTimeoutMs: integer(300_000, 1000, 86_400_000),
@@ -74,6 +77,17 @@ const configSchema = z
     })
     .strict()
     .superRefine((config, context) => {
+        if (
+            Boolean(config.deploymentSlot) !==
+            Boolean(config.deploymentStateFile)
+        ) {
+            context.addIssue({
+                code: 'custom',
+                message:
+                    'Configure DEPLOYMENT_SLOT e DEPLOYMENT_STATE_FILE em conjunto.',
+                path: ['deploymentSlot'],
+            })
+        }
         if (
             config.observeEnabled &&
             (!config.observeAppKey || !config.observeAppSecret)
@@ -103,6 +117,8 @@ export function loadServerConfig(
         observeEndpoint: env.OBSERVE_ENDPOINT,
         observeSampleRate: env.OBSERVE_SAMPLE_RATE,
         port: env.PORT,
+        deploymentSlot: env.DEPLOYMENT_SLOT,
+        deploymentStateFile: env.DEPLOYMENT_STATE_FILE,
         maxRooms: env.MAX_ROOMS,
         tickMs: env.SERVER_TICK_MS,
         waitingTimeoutMs: env.ROOM_WAITING_TIMEOUT_MS,

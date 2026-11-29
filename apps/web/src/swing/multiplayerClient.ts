@@ -1,4 +1,8 @@
 import {
+    ensurePilotRelease,
+    releaseUnavailable,
+} from '../realtime/pilotRelease.js'
+import {
     swingAckSchema,
     swingRoomStateSchema,
     SWING_CLIENT_EVENTS as EVENTS,
@@ -316,7 +320,22 @@ export class SwingMultiplayerClient implements SwingOnlineBridge {
         })
         return ack.ok
     }
-    create(cityId: string, nickname: string): Promise<boolean> {
+    async create(cityId: string, nickname: string): Promise<boolean> {
+        if (this.snapshot.access || this.snapshot.pending || this.destroyed)
+            return false
+        const generation = this.generation
+        const release = await ensurePilotRelease(
+            () =>
+                generation === this.generation &&
+                !this.snapshot.access &&
+                !this.snapshot.pending,
+        )
+        if (generation !== this.generation) return false
+        if (release !== 'ready') {
+            if (release === 'unavailable')
+                this.patch({ error: releaseUnavailable })
+            return false
+        }
         return this.action(EVENTS.create, { cityId, nickname })
     }
     join(roomCode: string, nickname: string): Promise<boolean> {

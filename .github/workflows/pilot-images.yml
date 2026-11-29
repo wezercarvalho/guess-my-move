@@ -1,0 +1,36 @@
+name: Imagens do piloto
+
+on:
+    push:
+        branches: [main]
+
+permissions:
+    contents: read
+
+jobs:
+    ci:
+        name: Verificar a revisão integrada
+        runs-on: ubuntu-latest
+        timeout-minutes: 25
+        steps:
+            - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+              with:
+                  persist-credentials: false
+            - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+              with:
+                  node-version-file: .node-version
+            - run: npm install --global corepack@0.36.0
+            - run: corepack enable
+            - run: yarn install --immutable
+            - run: yarn check:all
+
+    images:
+        name: Construir frontend e servidor da revisão
+        needs: ci
+        runs-on: ubuntu-latest
+        timeout-minutes: 30
+        steps:
+            - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+              with:
+                  persist-credentials: false
+            - run: bash deploy/build-images.sh "$GITHUB_SHA"
