@@ -1,5 +1,8 @@
+/// <reference types="vite/client" />
+
 const RELOAD_KEY = 'guess-my-move:pilot-release-reload'
 const SHA = /^[0-9a-f]{40}$/
+export const pilotRevision: string = import.meta.env?.VITE_RELEASE_SHA ?? ''
 
 export const releaseUnavailable =
     'Não foi possível confirmar a versão do jogo. Tente criar a sala novamente.'
@@ -36,7 +39,7 @@ export async function checkPilotRelease(
 export async function ensurePilotRelease(
     canReload: () => boolean = () => true,
 ): Promise<'ready' | 'reloading' | 'unavailable'> {
-    const current: string = import.meta.env.VITE_RELEASE_SHA ?? ''
+    const current = pilotRevision
     if (!current) return 'ready'
     try {
         return await checkPilotRelease(

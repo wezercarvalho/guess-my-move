@@ -8,6 +8,12 @@ test_image=${3:-}
 group="gmm-test-${RANDOM}-$$"
 token=$(openssl rand -hex 32)
 cleanup() {
+    status=$?
+    if (( status != 0 )); then
+        for name in "$group-blue" "$group-blue-server" "$group-green" "$group-green-server"; do
+            docker logs --tail 12 "$name" 2>&1 || true
+        done
+    fi
     docker rm -f "$group-blue-server" "$group-green-server" "$group-blue" "$group-green" >/dev/null 2>&1 || true
     docker network rm "$group" >/dev/null 2>&1 || true
     docker volume rm "$group" >/dev/null 2>&1 || true

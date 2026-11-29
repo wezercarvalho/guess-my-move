@@ -1,5 +1,6 @@
 import { roomSlot } from '@guess-my-move/core'
 import { io } from 'socket.io-client'
+import { pilotRevision } from './pilotRelease.js'
 
 /** Small transport boundary shared by both game clients; no game policy belongs here. */
 export interface ClientSocket {
@@ -21,7 +22,7 @@ export function pilotSocket(
         reconnection: true,
         forceNew: true,
     })
-    if (!import.meta.env.VITE_RELEASE_SHA) return socket
+    if (!pilotRevision) return socket
 
     let previous: ReturnType<typeof roomSlot>
     return Object.assign(socket, {

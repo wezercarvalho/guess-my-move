@@ -10,7 +10,7 @@ fi
 
 context=$(mktemp -d)
 trap 'rm -rf -- "$context"' EXIT
-git -C "$root" archive "$revision" | tar -x -C "$context"
+git -C "$root" archive "$revision" | tar --same-permissions -x -C "$context"
 
 for target in frontend server; do
     image="intersectlogic/guess-my-move-$target:$revision"
