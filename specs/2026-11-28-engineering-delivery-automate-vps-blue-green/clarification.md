@@ -28,9 +28,18 @@
 - **Razão:** A reversão de rota não recria estado de memória. A revisão de licenças segue na [issue #179](https://github.com/wezercarvalho/guess-my-move/issues/179).
 - **Seções atualizadas em `spec.md`:** FR-007, FR-008, NFR-001, NFR-003, US-004.
 
+### CQ-003 — Primeira instalação
+
+- **Data:** `2026-11-29`
+- **Impacto:** alto
+- **Pergunta:** A primeira instalação pode substituir a versão anterior do piloto?
+- **Decisão:** Sim. O mantenedor confirmou neste chat que o piloto ainda não tem jogadores e autorizou a atualização integral inicial. A operação deve conferir que o piloto segue sem salas. A drenagem é requisito das trocas seguintes.
+- **Razão:** A versão anterior abre o socket antes de escolher a sala e não possui os mecanismos de transição.
+- **Seções atualizadas em `spec.md`:** hipóteses e dependências.
+
 ## Hipóteses remanescentes
 
-- Validar a revisão efetiva da VPS, o acesso à receita histórica, a compatibilidade da primeira troca e a capacidade de rodar dois slots. São insumos para o desenho e para a decisão de habilitar, registrados na spec.
+- Validar a revisão efetiva da VPS, o acesso à receita histórica, a ausência de salas na primeira instalação e a capacidade de rodar dois slots. São insumos para o desenho e para a decisão de habilitar, registrados na spec.
 
 ## Gate 1 — Clarificação aprovada
 

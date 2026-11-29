@@ -54,8 +54,23 @@ function compose(slot, revision, ...args) {
     if (result.status !== 0) throw new Error(`Compose falhou no slot ${slot}`)
 }
 
-const start = (slot, revision) =>
+async function start(slot, revision) {
+    if (env.GMM_REQUIRE_CURRENT_MAIN === 'true') {
+        const floor = Number(env.GMM_MIN_AVAILABLE_MB)
+        if (!Number.isSafeInteger(floor) || floor < 640)
+            throw new Error(
+                'Configure a margem de memória aprovada para o piloto',
+            )
+        const memory = await readFile('/proc/meminfo', 'utf8')
+        const available =
+            Number(/^MemAvailable:\s+(\d+) kB$/m.exec(memory)?.[1]) / 1024
+        if (!Number.isFinite(available) || available < floor)
+            throw new Error(
+                'Memória disponível insuficiente para iniciar o slot',
+            )
+    }
     compose(slot, revision, 'up', '-d', '--wait', '--wait-timeout', '60')
+}
 const stop = (slot) => compose(slot, 'unused', 'down', '--timeout', '15')
 const verify = (slot, revision) => smoke({ url: url(slot), origin, revision })
 const count = async (slot) => {
@@ -86,7 +101,7 @@ switch (operation) {
         })
         if (existing !== null)
             throw new Error('Já existe estado. Use deploy ou rollback.')
-        start('blue', revision)
+        await start('blue', revision)
         await verify('blue', revision)
         await writeFile(
             statePath,

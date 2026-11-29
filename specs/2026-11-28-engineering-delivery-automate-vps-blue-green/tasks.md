@@ -22,7 +22,7 @@
 - **Status:** aprovada para os incrementos em ambiente isolado.
 - **Revisor:** autor do plano.
 - **Data:** `2026-11-28`
-- **Lacunas:** confirmar abordagem da primeira troca, contrato de códigos entre slots e acesso ao alvo antes da respectiva integração. A implementação inicial de admissão por slot independe dessas decisões.
+- **Lacunas:** confirmar acesso, configuração real e evidências de operação no alvo antes da instalação inicial aprovada no CQ-003.
 
 ## Gate 2 — Plano e tarefas
 

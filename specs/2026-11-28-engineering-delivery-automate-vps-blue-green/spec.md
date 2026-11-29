@@ -28,7 +28,7 @@ supersedes: []
 branch: feat/181-vps-blue-green
 constitution_version: 1.0.0
 created_at: 2026-11-28
-updated_at: 2026-11-28
+updated_at: 2026-11-29
 ---
 
 # Automatizar o deploy na VPS com blue-green e drenagem de salas
@@ -127,7 +127,7 @@ Como mantenedor, quero acompanhar a drenagem, impedir sobreposição de deploys 
 ## Hipóteses e dependências
 
 - Reconfirmar acesso administrativo autorizado, configuração efetiva do piloto e a receita histórica. A revisão repassada é `b91f4199`. O piloto usa HTTPS e combina a configuração base, a exposição pública e os avisos.
-- Demonstrar compatibilidade com clientes da revisão em execução, inclusive no primeiro rollout. Essa revisão pode precisar de uma etapa de transição antes da primeira troca com drenagem.
+- A primeira instalação pode substituir o piloto inteiro depois de confirmar que ele segue sem salas, conforme autorizado pelo mantenedor. O roteamento e a drenagem passam a valer para as trocas seguintes.
 - A habilitação depende de validação de ponta a ponta e decisão do mantenedor sobre os limites operacionais. A [issue #179](https://github.com/wezercarvalho/guess-my-move/issues/179) deve ser considerada antes de ampliar a distribuição de artefatos.
 
 ## Critérios mensuráveis de sucesso

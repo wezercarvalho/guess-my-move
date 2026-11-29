@@ -23,6 +23,7 @@ jobs:
             - run: corepack enable
             - run: yarn install --immutable
             - run: yarn check:all
+            - run: node --test deploy/*.test.mjs
 
     images:
         name: Construir frontend e servidor da revisão

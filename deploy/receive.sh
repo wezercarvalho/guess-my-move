@@ -13,6 +13,7 @@ set -a
 source "$here/receiver.env"
 set +a
 : "${GMM_STATE_FILE:?configure o caminho do estado}"
+[[ ${GMM_PILOT_POLICY_VERIFIED:-} == true ]]
 
 # O carregamento nunca recebe acesso ao daemon Docker que mantém os outros serviços da VPS.
 if ! docker info --format '{{json .SecurityOptions}}' | grep -q 'name=rootless'; then
