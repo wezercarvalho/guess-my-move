@@ -4,7 +4,7 @@
 
 Use a webcam para jogar cartas de gestos e bolinhas de gude, explorar cidades no Arranha-Teia e formar acordes no Violão no Ar. O Guess My Move é um projeto open source em TypeScript: o MediaPipe detecta mãos e rosto no próprio navegador, e os núcleos dos jogos transformam esses sinais em ações.
 
-[Começar](#executar-localmente) · [Como jogar](docs/games.md) · [Contribuir](CONTRIBUTING.md) · [Segurança](SECURITY.md) · [Conduta](CODE_OF_CONDUCT.md) · [Issues](https://github.com/wezercarvalho/guess-my-move/issues) · [Licença MIT](LICENSE)
+[Começar](#executar-localmente) · [Como jogar](docs/games.md) · [Identidade visual](docs/product/visual-identity.md) · [Contribuir](CONTRIBUTING.md) · [Segurança](SECURITY.md) · [Conduta](CODE_OF_CONDUCT.md) · [Issues](https://github.com/wezercarvalho/guess-my-move/issues) · [Licença MIT](LICENSE)
 
 ## Jogos disponíveis
 
@@ -15,7 +15,7 @@ Use a webcam para jogar cartas de gestos e bolinhas de gude, explorar cidades no
 | **Arranha-Teia**         | Lance teias, balance e escale usando mãos e cabeça. Aprenda no **Treino**, em Aurora, ou explore cidades reais no modo **Viajante**. Coopere online com outra pessoa na mesma cidade ou use controles por teclado. | `/swing.html`   |
 | **Violão no Ar (Alpha)** | Forme Em, Am, D, C ou G sobre o braço projetado no vídeo e bata com a outra mão para ouvir o acorde reconhecido. Reconhecimento experimental, ainda sem validação com câmera real após a revisão.                  | `/guitar.html`  |
 
-O menu inicial reúne os quatro jogos. No multiplayer de bolinhas, a sala mostra apelidos, participantes, prontidão, vez atual, próximo jogador e resultado. As duas pessoas podem confirmar uma nova partida na mesma sala.
+O menu inicial destaca Bolinhas de gude e Arranha-Teia. Cartas de gestos e Violão no Ar podem ser acessados pelas páginas da tabela. No multiplayer de bolinhas, a sala mostra apelidos, participantes, prontidão, vez atual, próximo jogador e resultado. As duas pessoas podem confirmar uma nova partida na mesma sala.
 
 **Estado do projeto:** experimental e em desenvolvimento ativo. Compatibilidade de referência: Chrome desktop com webcam. Reconhecimento, calibragem e desempenho ainda precisam de validação em diferentes pessoas, dispositivos e condições de iluminação; os testes automatizados não substituem esses testes com câmera real. Uma IA jogadora que adivinha mímicas é uma possibilidade futura, não uma funcionalidade atual.
 

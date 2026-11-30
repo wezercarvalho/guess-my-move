@@ -1,0 +1,40 @@
+@import './styles.css';
+
+.attributions {
+    max-width: 54rem;
+}
+
+.attributions .ds-panel {
+    gap: var(--space-3);
+}
+
+.attributions .ds-panel > h2 {
+    font-size: var(--size-heading);
+}
+
+.attributions .ds-panel > :is(p, ul) {
+    margin: 0;
+}
+
+.attributions .ds-panel li + li {
+    margin-top: var(--space-1);
+}
+
+.attributions a:not(.ds-button) {
+    color: var(--gold-bright);
+    text-underline-offset: 0.2em;
+}
+
+.attributions a:not(.ds-button):hover {
+    color: var(--gold-hover);
+}
+
+.attributions-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    border-top: 1px solid var(--line);
+    padding-top: var(--space-4);
+}
