@@ -1,14 +1,20 @@
-import { createHash } from 'node:crypto'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { basename, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { openController } from './slot-controller.mjs'
 import { smoke } from './pilot-smoke.mjs'
+import {
+    assertPublicationCompose,
+    readReleaseManifest,
+    verifyArtifacts,
+    verifyPublicRelease,
+} from './release-artifacts.mjs'
 
 const env = process.env
 const statePath = env.GMM_STATE_FILE
 const origin = env.GMM_ORIGIN
+const production = env.GMM_REQUIRE_CURRENT_MAIN === 'true'
 const composeFile =
     env.GMM_COMPOSE_FILE ??
     fileURLToPath(new URL('compose.isolated.yaml', import.meta.url))
@@ -24,6 +30,9 @@ if (
     basename(statePath) !== 'state.json' ||
     dirname(statePath) === '/' ||
     !origin ||
+    (production &&
+        (!/^https:\/\/[^/?#@]+$/.test(origin) ||
+            !env.GMM_COMPOSE_FILE?.startsWith('/'))) ||
     !token ||
     token.length < 32 ||
     !/^[a-z0-9][a-z0-9-]+$/.test(prefix) ||
@@ -57,8 +66,29 @@ function compose(slot, revision, ...args) {
     if (result.status !== 0) throw new Error(`Compose falhou no slot ${slot}`)
 }
 
+function verifyCompose(slot, revision) {
+    const normalized = spawnSync(
+        'docker',
+        [
+            'compose',
+            '-p',
+            `${prefix}-${slot}`,
+            '-f',
+            composeFile,
+            'config',
+            '--format',
+            'json',
+        ],
+        { env: config(slot, revision), encoding: 'utf8', timeout: 15_000 },
+    )
+    if (normalized.status !== 0)
+        throw new Error('Não foi possível validar o Compose do piloto')
+    assertPublicationCompose(JSON.parse(normalized.stdout))
+}
+
 async function start(slot, revision) {
-    if (env.GMM_REQUIRE_CURRENT_MAIN === 'true') {
+    if (production) {
+        verifyCompose(slot, revision)
         const floor = Number(env.GMM_MIN_AVAILABLE_MB)
         if (!Number.isSafeInteger(floor) || floor < 640)
             throw new Error(
@@ -80,27 +110,11 @@ async function start(slot, revision) {
 const stop = (slot) => compose(slot, 'unused', 'down', '--timeout', '15')
 async function verify(slot, revision) {
     await smoke({ url: url(slot), origin, revision })
-    if (env.GMM_REQUIRE_CURRENT_MAIN !== 'true') return
-    const expected = env.GMM_PILOT_NOTICE_SHA256 ?? ''
-    if (!/^[0-9a-f]{64}$/.test(expected))
-        throw new Error('Configure o hash da página pública de avisos aprovada')
-    for (const path of [
-        '/third-party.html',
-        `/_releases/${revision}/third-party.html`,
-    ]) {
-        const response = await fetch(url(slot) + path, {
-            signal: AbortSignal.timeout(5000),
-        })
-        if (
-            !response.ok ||
-            createHash('sha256')
-                .update(Buffer.from(await response.arrayBuffer()))
-                .digest('hex') !== expected
+    if (production)
+        await verifyArtifacts(
+            url(slot),
+            await readReleaseManifest(url(slot), revision),
         )
-            throw new Error(
-                'Avisos do piloto divergentes da configuração aprovada',
-            )
-    }
 }
 const count = async (slot) => {
     const response = await fetch(`${url(slot)}/api/metrics`, {
@@ -124,6 +138,15 @@ const controller = await openController({
     start,
     stop,
     verify,
+    verifyRollback: (slot, revision) =>
+        smoke({ url: url(slot), origin, revision }),
+    verifyPublic: production
+        ? async (slot, revision) =>
+              verifyPublicRelease(
+                  origin,
+                  await readReleaseManifest(url(slot), revision),
+              )
+        : undefined,
     count,
     minRollbackMs: rollbackMs,
 })
@@ -177,6 +200,9 @@ async function deployRevision(sha) {
 switch (operation) {
     case 'bootstrap':
         await controller.bootstrap(revision)
+        break
+    case 'check-config':
+        verifyCompose('blue', revision)
         break
     case 'deploy':
         process.exitCode = await deployRevision(revision)

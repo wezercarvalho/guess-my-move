@@ -3,7 +3,7 @@
 set -euo pipefail
 umask 077
 
-if [[ ! ${SSH_ORIGINAL_COMMAND:-} =~ ^(upload|promote)\ ([0-9a-f]{40})$ ]]; then
+if [[ ! ${SSH_ORIGINAL_COMMAND:-} =~ ^(check-verified|upload|promote-verified)\ ([0-9a-f]{40})$ ]]; then
     exit 64
 fi
 operation=${BASH_REMATCH[1]}
@@ -21,7 +21,11 @@ if ! docker info --format '{{json .SecurityOptions}}' | grep -q 'name=rootless';
     exit 1
 fi
 
+export GMM_REQUIRE_CURRENT_MAIN=true
 case "$operation" in
+    check-verified)
+        exec bash "$here/operate.sh" check-config "$revision"
+        ;;
     upload)
         flock -w 120 "${GMM_STATE_FILE}.upload.lock" bash -o pipefail -c 'gzip -dc | docker image load'
         for target in frontend server; do
@@ -29,8 +33,7 @@ case "$operation" in
             [[ $(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$image") == "$revision" ]]
         done
         ;;
-    promote)
-        export GMM_REQUIRE_CURRENT_MAIN=true
+    promote-verified)
         exec bash "$here/operate.sh" deploy "$revision"
         ;;
 esac

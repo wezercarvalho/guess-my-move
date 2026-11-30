@@ -1,0 +1,26 @@
+services:
+    frontend:
+        extends:
+            file: compose.isolated.yaml
+            service: frontend
+        restart: unless-stopped
+        labels:
+            org.intersectlogic.guess-my-move.publication-protocol: '1'
+
+    server:
+        extends:
+            file: compose.isolated.yaml
+            service: server
+        restart: unless-stopped
+        environment:
+            ALLOWED_ORIGINS: ${GMM_ALLOWED_ORIGINS:-${GMM_ORIGIN:?}}
+            TRUSTED_PROXY_IPS: ${GMM_SLOT_TRUSTED_PROXY_IPS:?}
+            ALLOW_ORIGINLESS_CLIENTS: 'false'
+            ENABLE_API_DOCS: 'false'
+        volumes:
+            - type: bind
+              source: ${GMM_STATE_DIRECTORY:?}
+              target: /run/gmm
+              read_only: true
+              bind:
+                  create_host_path: false

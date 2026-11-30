@@ -20,15 +20,29 @@ ssh_command=(ssh -F /dev/null -T -p "$port" -i "$directory/identity"
     -o StrictHostKeyChecking=yes -o GlobalKnownHostsFile=/dev/null
     -o "UserKnownHostsFile=$directory/known_hosts" "${GMM_DEPLOY_USER}@${GMM_DEPLOY_HOST}")
 
+if "${ssh_command[@]}" "check-verified $revision"; then
+    :
+else
+    result=$?
+    printf '%s\n' 'Receptor ou Compose incompatível com a publicação verificada. Consulte o runbook do piloto.' >&2
+    exit "$result"
+fi
+
 docker image save "intersectlogic/guess-my-move-frontend:$revision" \
     "intersectlogic/guess-my-move-server:$revision" |
     gzip -1 | "${ssh_command[@]}" "upload $revision"
 
-result=0
-"${ssh_command[@]}" "promote $revision" || result=$?
-case "$result" in
-    0) exit 0 ;;
-    75) printf '%s\n' 'Revisão enfileirada na VPS. O temporizador retoma após a drenagem ou liberação de memória.' ;;
-    76) printf '%s\n' 'Revisão substituída por outro merge na main.' ;;
-    *) exit "$result" ;;
-esac
+deadline=$((SECONDS + 600))
+for (( attempt = 1; attempt <= 30 && SECONDS < deadline; attempt++ )); do
+    result=0
+    timeout 180 "${ssh_command[@]}" "promote-verified $revision" || result=$?
+    case "$result" in
+        0) printf 'Publicação confirmada: %s\n' "$revision"; exit 0 ;;
+        75) printf '%s\n' 'Revisão enfileirada na VPS. Aguardando publicação.' ;;
+        76) printf '%s\n' 'Revisão substituída por outro merge na main.' >&2; exit 76 ;;
+        *) exit "$result" ;;
+    esac
+    if (( attempt < 30 && SECONDS < deadline )); then sleep 20; fi
+done
+printf '%s\n' 'Publicação ainda pendente. O temporizador da VPS pode retomar a revisão.' >&2
+exit 75

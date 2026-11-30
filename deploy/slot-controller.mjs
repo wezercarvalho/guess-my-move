@@ -22,6 +22,8 @@ export async function openController({
     statePath,
     start,
     verify,
+    verifyPublic,
+    verifyRollback = verify,
     count,
     stop,
     now = Date.now,
@@ -35,6 +37,27 @@ export async function openController({
     }
 
     const other = (slot) => (slot === 'blue' ? 'green' : 'blue')
+
+    async function confirm(current) {
+        const active = current.activeSlot
+        const previous = other(active)
+        if (!verifyPublic || !current.slots[previous])
+            throw new Error(
+                'Publicação pendente sem verificador ou slot anterior',
+            )
+        delete current.pendingPublication
+        try {
+            await verifyPublic(active, current.slots[active])
+        } catch (error) {
+            await writeState(statePath, {
+                ...current,
+                activeSlot: previous,
+                switchedAt: now(),
+            })
+            throw error
+        }
+        await writeState(statePath, current)
+    }
 
     async function reap(current) {
         const draining = other(current.activeSlot)
@@ -78,13 +101,19 @@ export async function openController({
             )
         },
         async drain() {
-            return reap(await state())
+            const current = await state()
+            if (current.pendingPublication) await confirm(current)
+            return reap(current)
         },
         async deploy(revision) {
             if (!/^[0-9a-f]{40}$/.test(revision))
                 throw new Error('SHA inválido')
             const current = await state()
-            if (current.slots[current.activeSlot] === revision) return true
+            const isActive = current.slots[current.activeSlot] === revision
+            if (current.pendingPublication) await confirm(current)
+            else if (isActive)
+                await verifyPublic?.(current.activeSlot, revision)
+            if (isActive) return true
             if (!(await reap(current))) return false
             const candidate = other(current.activeSlot)
             await start(candidate, revision)
@@ -94,11 +123,14 @@ export async function openController({
                 await stop(candidate)
                 throw error
             }
-            await writeState(statePath, {
+            const next = {
                 activeSlot: candidate,
                 slots: { ...current.slots, [candidate]: revision },
                 switchedAt: now(),
-            })
+            }
+            if (verifyPublic) next.pendingPublication = true
+            await writeState(statePath, next)
+            if (verifyPublic) await confirm(next)
             return true
         },
         async rollback() {
@@ -106,7 +138,8 @@ export async function openController({
             const candidate = other(current.activeSlot)
             const revision = current.slots[candidate]
             if (!revision) throw new Error('Slot anterior já liberado')
-            await verify(candidate, revision)
+            await verifyRollback(candidate, revision)
+            delete current.pendingPublication
             await writeState(statePath, {
                 ...current,
                 activeSlot: candidate,

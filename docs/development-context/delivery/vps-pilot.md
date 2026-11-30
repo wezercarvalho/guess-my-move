@@ -1,6 +1,6 @@
 # Atualização do piloto na VPS
 
-O `pr-gate` verifica as PRs. Após a integração na `main`, outro workflow verifica o commit integrado e constrói as duas imagens do mesmo SHA. Com a entrega desabilitada, o job de build roda sem Environment. Com `GMM_ENABLE_VPS_DEPLOY=true` nas variáveis do repositório, o job de entrega entra no Environment `main` e executa o mesmo build antes de transferir as imagens por SSH.
+O `pr-gate` verifica as PRs. Após a integração na `main`, outro workflow verifica o commit integrado e constrói as duas imagens do mesmo SHA. Com a entrega desabilitada, o job de build roda sem Environment. Com `GMM_ENABLE_VPS_DEPLOY=true` nas variáveis do repositório, o job de entrega entra no Environment `main` e executa o mesmo build antes de transferir as imagens por SSH. A entrega só retorna sucesso após o receptor confirmar a publicação no HTTPS público.
 
 ## Desenvolvimento e evidências
 
@@ -20,10 +20,21 @@ Após conferir as políticas do piloto, prepare o ambiente do operador com o cam
 ## Entrega e operação
 
 1. Instale uma chave dedicada com `restrict,command=…` apontando para o receptor no usuário do piloto. O receptor só aceita carga e promoção de uma revisão. Mantenha a receita do receptor e seu arquivo `receiver.env` sob controle do operador. Restrinja o Environment `main` à regra de branch `main`. Guarde `GMM_DEPLOY_HOST`, `GMM_DEPLOY_USER` e a porta opcional em variáveis desse Environment. Guarde `GMM_DEPLOY_KEY` e `GMM_DEPLOY_KNOWN_HOSTS` nos segredos do mesmo Environment, após verificar a chave do host por um canal administrativo. Caso `develop` ganhe um destino próprio, use o Environment `develop` com credenciais e restrição próprias.
-2. Aceite a capacidade medida com dois slots, considerando também a quota do usuário e os demais serviços. Configure `GMM_MIN_AVAILABLE_MB` com a margem aprovada e `GMM_PILOT_POLICY_VERIFIED=true` somente após conferir os avisos e a política. A verificação privada compara as duas URLs da página de avisos com o hash `GMM_PILOT_NOTICE_SHA256` aprovado pelo mantenedor. O processo de admissão ainda verifica espaço na memória antes de iniciar uma candidata.
+2. Aceite a capacidade medida com dois slots, considerando também a quota do usuário e os demais serviços. Configure `GMM_MIN_AVAILABLE_MB` com a margem aprovada e `GMM_PILOT_POLICY_VERIFIED=true` somente após conferir os avisos e a política. O manifesto gerado no build vincula a página, CSS, arquivos de marca e avisos de licença à revisão da imagem. O operador recusa sobreposição do webroot e confere os arquivos nas URLs canônica e versionada antes de trocar o slot. O processo de admissão ainda verifica espaço na memória antes de iniciar uma candidata.
 3. As operações usam a mesma trava no host. Configure as unidades de usuário `guess-my-move-drain.service` e `guess-my-move-drain.timer` a partir dos arquivos de `deploy/`. O operador registra contagem e duração da drenagem. Por padrão, o processo anterior fica disponível por pelo menos cinco minutos. Após o prazo, só é retirado quando os contadores protegidos de salas e rodadas recuperáveis de Cartas chegarem a zero. A falta de qualquer contador bloqueia a retirada. A operação preserva as imagens para recuperação posterior.
-4. O status 75 indica uma revisão enfileirada. O temporizador retoma a entrega depois da drenagem ou da liberação de memória. Uma revisão mais nova pode substituir uma atualização pendente. O comando `rollback` volta a criar salas no slot anterior se ele segue disponível. As salas do outro slot continuam vinculadas a ele enquanto o processo estiver alcançável. Se o próprio processo cair, o estado das salas dele é perdido. Uma falha ao conferir o estado do slot exige reconciliação pelo operador antes de reaproveitá-lo.
+4. O status 75 indica uma revisão enfileirada. O temporizador retoma a entrega depois da drenagem ou da liberação de memória. A etapa do GitHub Actions espera por até cerca de 10 minutos, com limite por tentativa. Uma revisão substituída (76) ou ainda pendente ao fim da espera encerra a etapa sem sucesso. O temporizador pode concluir uma revisão pendente depois do prazo. O comando `rollback` volta a criar salas no slot anterior se ele segue disponível. As salas do outro slot continuam vinculadas a ele enquanto o processo estiver alcançável. Se o próprio processo cair, o estado das salas dele é perdido. Uma falha ao conferir o estado do slot exige reconciliação pelo operador antes de reaproveitá-lo.
 5. Antes de habilitar o GitHub Actions para a VPS, demonstre a troca com jogadores de teste em Bolinhas e Arranha-Teia, convites, reconexão, afinidade de Cartas antes e depois de troca e reversão, câmera real, recarga no lobby, espera por slot, recusa de uma candidata e saúde sob carga. O retorno inicial à rota legada exige verificar que a candidata não atende sessões recuperáveis, se os processos estiverem acessíveis. Confira HTTPS e avisos no endereço canônico, o redirecionamento alternativo e a landing page. Registre os resultados e peça o aceite do mantenedor.
+
+## Migração para avisos versionados
+
+A partir desta mudança, use [compose.production.yaml](../../../deploy/compose.production.yaml) na instalação do operador. O arquivo de estado, os segredos, as portas, as origens, a trava, o Docker rootless e a janela de drenagem permanecem sob a configuração administrativa já adotada.
+
+1. Antes do merge que ativa o protocolo novo, reserve a troca administrativa sem outra entrega em andamento. Pare temporariamente o timer de drenagem e verifique o estado, a fila e a trava do operador. Preserve cópias dos arquivos instalados, incluindo o Compose e o ambiente do receptor. Mantenha os contêineres atuais em execução.
+2. Instale em conjunto `receive.sh`, `operate.sh`, `operate.mjs`, `slot-controller.mjs`, `release-artifacts.mjs`, `pilot-smoke.mjs`, `release-router.mjs`, `compose.isolated.yaml` e `compose.production.yaml` da revisão aprovada no diretório administrativo. Preserve o caminho do comando forçado, os donos, as permissões e o estado. O Compose de produção conserva a configuração do backend e deixa o frontend servir os arquivos da imagem.
+3. Confira com a conta e ambiente do operador que `bash operate.sh check-config SHA_DA_REVISAO` passa e que o receptor atende `check-verified SHA_DA_REVISAO`. Use o SHA completo e mantenha `GMM_PILOT_POLICY_VERIFIED` associado à política do piloto. As opções legadas `GMM_PILOT_NOTICES_DIR` e `GMM_PILOT_NOTICE_SHA256` deixam de ser usadas no protocolo novo. Preserve os arquivos antigos enquanto houver um slot legado que possa precisar deles.
+4. Retome o timer e integre a PR. O workflow exige `check-verified` antes da transferência e usa `promote-verified` para o deploy. O receptor antigo recusa o protocolo novo. Os contêineres existentes conservam seus arquivos até a substituição pelo fluxo blue-green.
+5. A troca marca a candidata como pendente de confirmação no estado. O operador confere a revisão ativa, a home e os arquivos do manifesto pelo HTTPS público. Se a checagem falhar, novas admissões voltam ao slot anterior. A candidata permanece acessível apenas para os vínculos já iniciados e drena pelo mecanismo existente. O temporizador retoma a verificação se o operador for interrompido no meio da troca.
+6. Se a instalação administrativa precisar ser desfeita antes da primeira promoção, restaure os arquivos do operador sob a trava, retome o timer e confira a revisão pública. Depois da promoção, use a reversão de slot antes de restaurar o protocolo, mantendo os arquivos e sessões das revisões ainda em drenagem.
 
 ## Fluxo da troca
 
@@ -36,7 +47,7 @@ flowchart TD
     free -->|Não| wait["Aguardar drenagem ou margem"]
     wait --> free
     free -->|Sim| checks["Subir candidata e testar em privado"]
-    checks --> pass{"Frontend, API e Socket.IO passam?"}
+    checks --> pass{"Frontend, API, Socket.IO e avisos passam?"}
     pass -->|Não| keep["Manter a versão ativa e abandonar candidata"]
     pass -->|Sim| switch["Ativar candidata"]
     switch --> new["Novas salas vão para o slot ativo"]
