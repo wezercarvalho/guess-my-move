@@ -42,7 +42,7 @@ export function HomePage() {
                 <picture>
                     <source
                         media="(prefers-reduced-motion: no-preference)"
-                        srcSet={`${import.meta.env.BASE_URL}brand/guess-my-move-mark-intro.gif`}
+                        srcSet={`${import.meta.env.BASE_URL}brand/guess-my-move-mark-home.gif`}
                     />
                     <img
                         src={`${import.meta.env.BASE_URL}brand/guess-my-move-mark.png`}

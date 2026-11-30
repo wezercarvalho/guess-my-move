@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 
+import '../shared/faviconMotion.js'
 import '../styles.css'
 import './marbles.css'
 import { MarblesScreen } from './MarblesScreen.js'
