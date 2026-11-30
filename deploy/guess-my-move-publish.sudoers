@@ -1,0 +1,2 @@
+Defaults:guess-my-move-publish env_reset, !setenv
+guess-my-move-publish ALL=(root) NOPASSWD: /opt/guess-my-move-system/receive-system-request.sh ""

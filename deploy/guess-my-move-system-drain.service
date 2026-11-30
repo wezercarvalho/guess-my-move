@@ -1,0 +1,9 @@
+[Unit]
+Description=Verificar slots em drenagem no Docker padrão
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/guess-my-move-system/receive-system.sh drain
+SuccessExitStatus=75 76

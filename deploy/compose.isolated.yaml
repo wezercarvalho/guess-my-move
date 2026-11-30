@@ -6,7 +6,11 @@ services:
         cpus: 0.25
         mem_limit: 128m
         memswap_limit: 128m
+        pids_limit: 64
+        user: nginx
         read_only: true
+        cap_drop:
+            - ALL
         tmpfs:
             - /tmp:size=16m,mode=1777
         security_opt:
@@ -21,7 +25,11 @@ services:
         cpus: 0.50
         mem_limit: 512m
         memswap_limit: 512m
+        pids_limit: 128
+        user: node
         read_only: true
+        cap_drop:
+            - ALL
         security_opt:
             - no-new-privileges:true
         environment:
