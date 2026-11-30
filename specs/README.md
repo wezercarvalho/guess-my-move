@@ -76,3 +76,7 @@ Procure por título, domínio, capacidade, objetivo ou aliases no frontmatter de
 ## Revisão de evidências de licença
 
 [`2026-11-16-engineering-governance-review-license-evidence`](2026-11-16-engineering-governance-review-license-evidence/spec.md) — `validated`; correção do scanner e inspeção de artefatos, com aceite condicionado ao merge e pendências de distribuição na #179.
+
+## Confirmação da publicação do piloto
+
+[`2026-11-30-engineering-delivery-verify-pilot-publication`](2026-11-30-engineering-delivery-verify-pilot-publication/spec.md) — `validating`; integridade dos arquivos da revisão e validação automática no HTTPS público.

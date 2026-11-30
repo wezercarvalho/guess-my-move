@@ -7,6 +7,7 @@ RUN npm install --global corepack@0.36.0 \
 ARG REVISION
 RUN printf '%s' "$REVISION" | grep -Eq '^[0-9a-f]{40}$' \
     && VITE_RELEASE_SHA="$REVISION" yarn build \
+    && node deploy/release-artifacts.mjs apps/web/dist "$REVISION" \
     && yarn workspace @guess-my-move/server test:compiled
 
 FROM build AS server-dependencies
