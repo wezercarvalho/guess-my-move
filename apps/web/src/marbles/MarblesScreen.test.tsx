@@ -310,7 +310,7 @@ describe('MarblesScreen: tela inicial', () => {
     it('mostra título, aviso de privacidade, controle de tiro e a escolha de modo/adversário, sem marca', () => {
         renderScreen(harness())
         expect(screen.queryByText(/intersect/i)).not.toBeInTheDocument()
-        expect(screen.getByRole('heading', { name: /bolinhas de gude/i })).toBeInTheDocument()
+        expect(screen.getByRole('heading', { name: /bolita/i })).toBeInTheDocument()
         expect(screen.getByRole('note')).toHaveTextContent(/nada é enviado/i)
         expect(screen.getByRole('group', { name: /controle de tiro/i })).toBeInTheDocument()
         expect(screen.getByRole('group', { name: /^modo$/i })).toBeInTheDocument()

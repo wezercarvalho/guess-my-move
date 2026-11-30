@@ -17,14 +17,16 @@ test('cards.html carrega o jogo de cartas e volta ao menu', () => {
     assert.match(page, /href="\.\/"/)
 })
 
-test('marbles.html carrega o bete e volta ao menu', () => {
+test('marbles.html carrega Bolita e volta ao menu', () => {
     const page = read('marbles.html')
+    assert.match(page, /<title>Bolita<\/title>/)
     assert.match(page, /\/src\/marbles\/main\.tsx/)
     assert.match(page, /href="\.\/"/)
 })
 
-test('swing.html carrega o Arranha-Teia e volta ao menu', () => {
+test('swing.html carrega Teia Urbana e volta ao menu', () => {
     const page = read('swing.html')
+    assert.match(page, /<title>Teia Urbana<\/title>/)
     assert.match(page, /\/src\/swing\/main\.tsx/)
     assert.match(page, /href="\.\/"/)
 })

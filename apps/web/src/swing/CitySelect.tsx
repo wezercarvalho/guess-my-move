@@ -11,7 +11,7 @@ export function CitySelect({ catalog, onSelect }: CitySelectProps) {
     return (
         <main className="app app-wide swing-map-select" aria-labelledby="map-select-title">
             <header className="swing-map-select__header">
-                <Eyebrow>Arranha-Teia</Eyebrow>
+                <Eyebrow>Teia Urbana</Eyebrow>
                 <h1 id="map-select-title">Escolha o mapa</h1>
                 <p>Onde você quer balançar?</p>
             </header>

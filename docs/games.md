@@ -30,9 +30,9 @@ Para testar o protocolo sem câmera: `yarn workspace @guess-my-move/server test:
 
 Após `yarn build`, `yarn workspace @guess-my-move/web smoke:cards` executa frontend compilado, servidor compilado e câmera sintética do Chromium em portas temporárias. Exige instalação externa de Playwright 1.64.1 indicada por `GMM_PLAYWRIGHT_PATH`; `GMM_CHROMIUM_PATH` é opcional. Instale externamente `playwright@1.64.1` e o Chromium correspondente; por exemplo, `npm install --prefix /tmp/gmm-cards-browser playwright@1.64.1` e `/tmp/gmm-cards-browser/node_modules/.bin/playwright install chromium`. Nesse exemplo, use `GMM_PLAYWRIGHT_PATH=/tmp/gmm-cards-browser/node_modules/playwright`. É uma demonstração opcional, fora do gate padrão e sem nova dependência da aplicação. O argumento opcional define um JSON sanitizado de resultado; não gera imagens ou vídeos, não registra tokens/sinais e desativa coleta externa. Comprova seleção, inglês, preferência após reload, carregamento real do detector e timeout competitivo sem mão com zero pontos. Não mede reconhecimento de gestos com câmera física.
 
-## Bolinhas de gude
+## Bolita
 
-Abra `/marbles.html` e escolha **Bete**, **Triângulo** ou **Cova**. No modo local, escolha a meta ou o bot como adversário; no online, siga as [instruções para criar e entrar em uma sala](../README.md#jogar-bolinhas-online). As instruções na tela mostram o objetivo de cada modo.
+Para jogar bolinhas de gude com gestos, abra `/marbles.html` e escolha **Bete**, **Triângulo** ou **Cova**. No modo local, escolha a meta ou o bot como adversário; no online, siga as [instruções para criar e entrar em uma sala](../README.md#jogar-bolinhas-online). As instruções na tela mostram o objetivo de cada modo.
 
 ### Pinça
 
@@ -50,7 +50,7 @@ Apelidos distinguem as duas pessoas. Confira participantes, prontidão e conexã
 
 Uma queda de conexão pausa o jogo por até 60 segundos. Recarregar a mesma aba permite retomar o lugar usando a credencial de sessão. **Sair da sala** encerra a sala; não use essa ação para pedir revanche.
 
-## Arranha-Teia
+## Teia Urbana
 
 Abra `/swing.html` e escolha uma experiência:
 

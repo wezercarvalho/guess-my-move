@@ -99,7 +99,7 @@ describe('SwingApp: seleção antes do jogo', () => {
         fireEvent.click(await screen.findByRole('button', { name: /viajante/i }))
         fireEvent.click(screen.getByRole('button', { name: /viajar pela avenida paulista/i }))
         await waitFor(() => expect(game.loadCity).toHaveBeenCalledWith(catalog.maps[1]))
-        expect(screen.getByRole('heading', { level: 1, name: 'Arranha-Teia' })).toBeInTheDocument()
+        expect(screen.getByRole('heading', { level: 1, name: 'Teia Urbana' })).toBeInTheDocument()
         expect(screen.getByText(/Avenida Paulista · São Paulo, Brasil/)).toBeInTheDocument()
         expect(new URL(window.location.href).searchParams.get('city')).toBe('paulista')
 
