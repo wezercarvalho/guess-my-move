@@ -963,7 +963,7 @@ test('workflows mantêm Actions fixadas e credenciais fora do checkout', async (
             const step = delivery.steps.at(-1)
             assert.match(
                 step.run,
-                /bash deploy\/send-images\.sh "\$GITHUB_SHA" "\$RUNNER_TEMP\/gmm-images\.tar\.gz" "\$mode"/,
+                /bash deploy\/send-images\.sh "\$GITHUB_SHA" "\$RUNNER_TEMP\/gmm-images\.tar\.gz" "\$GMM_ATTESTATION_BUNDLE" "\$mode"/,
             )
             const { GMM_DEPLOY_KEY, GMM_DEPLOY_KNOWN_HOSTS, ...variables } =
                 step.env

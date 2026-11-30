@@ -8,7 +8,10 @@ import { test } from 'node:test'
 const revision = 'd'.repeat(40)
 const imageId = 'sha256:' + 'a'.repeat(64)
 
-async function importArchive(t, { failVerification, stale, badLabels } = {}) {
+async function importArchive(
+    t,
+    { failVerification, stale, badLabels, wrongRepository } = {},
+) {
     const directory = await mkdtemp(join(tmpdir(), 'gmm-import-'))
     t.after(() => rm(directory, { recursive: true, force: true }))
     const calls = join(directory, 'calls')
@@ -17,6 +20,8 @@ async function importArchive(t, { failVerification, stale, badLabels } = {}) {
     for (const [file, script] of Object.entries({
         git: 'printf "%s\trefs/heads/main\n" "$MAIN_REVISION"',
         gh: `printf 'verify %s\\n' "$*" >> "$CALLS"
+          test "$(cat "$3")" = 'fixture archive' && test "$(cat "$5")" = provenance || exit 2
+          printf '%s\\n' "$REPOSITORY_ID"
           exit "$VERIFIER_STATUS"`,
         docker: `printf 'docker %s %s\\n' "$1" "$2" >> "$CALLS"
           if [ "$2" = inspect ]; then printf '%s %s\\n' "$IMAGE_ID" "$LABEL"; fi`,
@@ -29,7 +34,7 @@ async function importArchive(t, { failVerification, stale, badLabels } = {}) {
         'bash',
         [resolve('deploy/import-attested.sh'), revision, receipt],
         {
-            input: 'fixture archive',
+            input: '10\nprovenancefixture archive',
             encoding: 'utf8',
             env: {
                 ...process.env,
@@ -39,6 +44,7 @@ async function importArchive(t, { failVerification, stale, badLabels } = {}) {
                 LABEL: badLabels ? 'c'.repeat(40) : revision,
                 IMAGE_ID: imageId,
                 VERIFIER_STATUS: failVerification ? '1' : '0',
+                REPOSITORY_ID: wrongRepository ? '123' : '1426760894',
             },
         },
     )
@@ -61,7 +67,7 @@ test('exige atestação da main no workflow autorizado antes de importar', async
     assert.equal(result.status, 0, result.stderr)
     assert.match(
         result.calls[0],
-        /verify .* --repo wezercarvalho\/guess-my-move/,
+        /verify .* --bundle .* --repo wezercarvalho\/guess-my-move/,
     )
     assert.match(
         result.calls[0],
@@ -85,6 +91,10 @@ test('falha de atestação impede qualquer comando Docker', async (t) => {
     assert.equal(result.status, 1)
     assert.equal(result.calls.length, 1)
     assert.equal(result.receipt, null)
+    const wrongRepository = await importArchive(t, { wrongRepository: true })
+    assert.equal(wrongRepository.status, 1)
+    assert.equal(wrongRepository.calls.length, 1)
+    assert.equal(wrongRepository.receipt, null)
 })
 
 test('uma revisão antiga ou com metadados divergentes não recebe comprovante', async (t) => {

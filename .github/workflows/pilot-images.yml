@@ -71,6 +71,7 @@ jobs:
                     gzip -1 > "$RUNNER_TEMP/gmm-images.tar.gz"
             - name: Atestar o arquivo a partir da main
               if: vars.GMM_DOCKER_STANDARD == 'true'
+              id: attest
               uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
               with:
                   subject-path: ${{ runner.temp }}/gmm-images.tar.gz
@@ -83,11 +84,12 @@ jobs:
                   GMM_DEPLOY_KNOWN_HOSTS: ${{ secrets.GMM_DEPLOY_KNOWN_HOSTS }}
                   GMM_DOCKER_STANDARD: ${{ vars.GMM_DOCKER_STANDARD }}
                   GMM_STAGE_ONLY: ${{ inputs.stage_only }}
+                  GMM_ATTESTATION_BUNDLE: ${{ steps.attest.outputs.bundle-path }}
               run: |
                   if [[ $GMM_DOCKER_STANDARD == true ]]; then
                     mode=publish
                     if [[ $GMM_STAGE_ONLY == true ]]; then mode=stage; fi
-                    bash deploy/send-images.sh "$GITHUB_SHA" "$RUNNER_TEMP/gmm-images.tar.gz" "$mode"
+                    bash deploy/send-images.sh "$GITHUB_SHA" "$RUNNER_TEMP/gmm-images.tar.gz" "$GMM_ATTESTATION_BUNDLE" "$mode"
                   elif [[ $GMM_STAGE_ONLY != true ]]; then
                     bash deploy/send-images.sh "$GITHUB_SHA"
                   else

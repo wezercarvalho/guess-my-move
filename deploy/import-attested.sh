@@ -12,19 +12,28 @@ if [[ $(git ls-remote --exit-code "https://github.com/$repository.git" refs/head
 fi
 
 archive=$(mktemp --tmpdir="$(dirname "$receipt")" bundle.XXXXXXXX.tar.gz)
+bundle=$archive.bundle.json
 receipt_tmp=$archive.images
-trap 'rm -f -- "$archive" "$receipt_tmp"' EXIT
+trap 'rm -f -- "$archive" "$bundle" "$receipt_tmp"' EXIT
+IFS= read -r -t 10 -n 8 bundle_size
+[[ $bundle_size =~ ^[1-9][0-9]{0,6}$ ]] && (( bundle_size <= 1024 * 1024 ))
+timeout 15 head -c "$bundle_size" > "$bundle"
+[[ $(stat -c %s -- "$bundle") == "$bundle_size" ]]
 limit=$((512 * 1024 * 1024))
 timeout 300 head -c "$((limit + 1))" > "$archive"
 bytes=$(stat -c %s -- "$archive")
 (( bytes > 0 && bytes <= limit ))
 
-timeout 60 gh attestation verify "$archive" \
+verified_repository=$(timeout 60 gh attestation verify "$archive" \
+    --bundle "$bundle" \
     --repo "$repository" \
     --signer-workflow "$repository/.github/workflows/pilot-images.yml" \
     --source-ref refs/heads/main \
     --source-digest "$revision" \
-    --deny-self-hosted-runners
+    --deny-self-hosted-runners \
+    --format json \
+    --jq '.[].verificationResult.signature.certificate.sourceRepositoryIdentifier')
+[[ $verified_repository == 1426760894 ]]
 
 docker image load --input "$archive"
 printf '%s\n' "$revision" > "$receipt_tmp"

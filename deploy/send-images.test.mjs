@@ -15,7 +15,11 @@ async function runDelivery(
     t.after(() => rm(directory, { recursive: true, force: true }))
     const calls = join(directory, 'calls')
     const archive = join(directory, 'images.tar.gz')
-    if (attested) await writeFile(archive, 'attested archive')
+    const bundle = join(directory, 'provenance.json')
+    if (attested) {
+        await writeFile(archive, 'attested archive')
+        await writeFile(bundle, 'provenance')
+    }
     await writeFile(
         join(directory, 'docker'),
         '#!/bin/sh\nprintf image-data\n',
@@ -31,7 +35,10 @@ for argument; do command=$argument; done
 printf '%s\n' "$command" >> "$PILOT_CALLS"
 case "$command" in
     check-verified*|check-attested*) exit "$PILOT_LEGACY";;
-    upload-attested*) test "$(cat)" = 'attested archive';;
+    upload-attested*)
+        IFS= read -r bytes
+        test "$bytes" = 10 && test "$(cat)" = 'provenanceattested archive'
+        ;;
     upload*) cat >/dev/null;;
     promote-verified*)
         number=$(grep -c '^promote-verified' "$PILOT_CALLS")
@@ -44,7 +51,7 @@ esac
 `,
         { mode: 0o700 },
     )
-    const args = attested ? [archive, stage ? 'stage' : 'publish'] : []
+    const args = attested ? [archive, bundle, stage ? 'stage' : 'publish'] : []
     const result = spawnSync('bash', [script, revision, ...args], {
         env: {
             ...process.env,

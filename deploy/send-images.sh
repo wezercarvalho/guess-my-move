@@ -5,14 +5,16 @@ umask 077
 revision=${1:-}
 [[ $revision =~ ^[0-9a-f]{40}$ ]]
 archive=${2:-}
-mode=${3:-publish}
-[[ $# -le 3 && ( $mode == publish || $mode == stage ) ]]
+bundle=${3:-}
+mode=${4:-publish}
+[[ $# -le 4 && ( $mode == publish || $mode == stage ) ]]
 [[ $mode == publish || -n $archive ]]
+[[ -z $archive && -z $bundle || -n $archive && -n $bundle ]]
 check=check-verified
 upload=upload
 promote=promote-verified
 if [[ -n $archive ]]; then
-    [[ -f $archive && -s $archive ]]
+    [[ -f $archive && -s $archive && -f $bundle && -s $bundle ]]
     check=check-attested
     upload=upload-attested
     promote=promote-attested
@@ -42,7 +44,10 @@ else
 fi
 
 if [[ -n $archive ]]; then
-    "${ssh_command[@]}" "$upload $revision" < "$archive"
+    {
+        stat -c %s -- "$bundle"
+        cat -- "$bundle" "$archive"
+    } | "${ssh_command[@]}" "$upload $revision"
 else
     docker image save "intersectlogic/guess-my-move-frontend:$revision" \
         "intersectlogic/guess-my-move-server:$revision" |
