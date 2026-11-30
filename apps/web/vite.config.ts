@@ -17,7 +17,7 @@ export default defineConfig({
             '/api': 'http://127.0.0.1:3000',
         },
     },
-    // Entradas: o menu (index.html), o jogo de cartas, as bolinhas, o Arranha-Teia e o Violão no Ar.
+    // Entradas independentes para o menu, os jogos e a página estática de atribuições.
     build: {
         rollupOptions: {
             input: {
@@ -26,6 +26,7 @@ export default defineConfig({
                 marbles: 'marbles.html',
                 swing: 'swing.html',
                 guitar: 'guitar.html',
+                attributions: 'third-party.html',
             },
         },
     },

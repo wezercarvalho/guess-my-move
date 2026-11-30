@@ -1,72 +1,84 @@
 import { useId } from 'react'
 
-import { Badge } from '../design/index.js'
 import { PrivacyNotice } from '../shared/PrivacyNotice.js'
+import marblesCover from './art/marbles.webp'
+import swingCover from './art/swing.webp'
 
 interface GameCardProps {
     title: string
     description: string
     href: string
     action: string
-    /** Selo ao lado do título (por exemplo, "Alpha"). */
-    badge?: string
+    cover: string
 }
 
-function GameCard({ title, description, href, action, badge }: GameCardProps) {
+function GameCard({ title, description, href, action, cover }: GameCardProps) {
     const headingId = useId()
     return (
-        <article aria-labelledby={headingId} className="game-card">
-            <div className="game-card-head">
-                <h2 id={headingId}>{title}</h2>
-                {badge && <Badge>{badge}</Badge>}
+        <article aria-labelledby={headingId} className="ds-panel game-card">
+            <img
+                className="game-card-cover"
+                src={cover}
+                width="1536"
+                height="1024"
+                alt=""
+            />
+            <div className="game-card-body">
+                <h3 id={headingId}>{title}</h3>
+                <p>{description}</p>
+                <a className="ds-button ds-button--primary" href={href}>
+                    {action}
+                    <span aria-hidden="true">→</span>
+                </a>
             </div>
-            <p>{description}</p>
-            <a className="game-card-link" href={href}>
-                {action}
-            </a>
         </article>
     )
 }
 
-/** Menu inicial: um card por jogo. Os links são relativos à página do menu. */
 export function HomePage() {
     return (
-        <main className="app">
-            <header className="app-header">
-                <h1>Guess My Move</h1>
-                <p>Escolha um jogo.</p>
+        <main className="home">
+            <header className="home-brand">
+                <img
+                    src={`${import.meta.env.BASE_URL}brand/guess-my-move-mark.png`}
+                    width="32"
+                    height="32"
+                    alt=""
+                />
+                <span>Guess My Move</span>
             </header>
 
-            <PrivacyNotice />
-
-            <div className="game-cards">
-                <GameCard
-                    title="Jogo de cartas"
-                    description="Acenar e outras cartas de movimento, em português ou inglês."
-                    href="cards.html"
-                    action="Jogar cartas"
-                />
-                <GameCard
-                    title="Bolinhas de gude"
-                    description="Bete, Triângulo e Cova, contra a meta ou o bot."
-                    href="marbles.html"
-                    action="Jogar bolinhas"
-                />
-                <GameCard
-                    title="Arranha-Teia"
-                    description="Escolha a cidade e balance entre os prédios com as mãos."
-                    href="swing.html"
-                    action="Jogar Arranha-Teia"
-                />
-                <GameCard
-                    title="Violão no Ar"
-                    description="Forme o acorde com uma mão e bata com a outra."
-                    href="guitar.html"
-                    action="Jogar Violão no Ar"
-                    badge="Alpha"
-                />
+            <div className="home-intro">
+                <div>
+                    <h1>
+                        Jogue com <em>as mãos.</em>
+                    </h1>
+                    <p>A webcam capta seus gestos para controlar o jogo.</p>
+                </div>
+                <PrivacyNotice />
             </div>
-            <footer>
+
+            <section className="home-games" aria-labelledby="home-games-title">
+                <h2 id="home-games-title">Escolha seu jogo</h2>
+                <div className="game-cards">
+                    <GameCard
+                        title="Bolinhas de gude"
+                        description="Mire com a mão e jogue Bete, Triângulo e Cova. Desafie a meta ou enfrente o bot."
+                        href="marbles.html"
+                        action="Jogar bolinhas"
+                        cover={marblesCover}
+                    />
+                    <GameCard
+                        title="Arranha-Teia"
+                        description="Escolha a cidade, lance teias com as mãos e balance entre os prédios."
+                        href="swing.html"
+                        action="Jogar Arranha-Teia"
+                        cover={swingCover}
+                    />
+                </div>
+            </section>
+
+            <footer className="home-footer">
                 <a href="third-party.html">Licenças e atribuições</a>
             </footer>
         </main>

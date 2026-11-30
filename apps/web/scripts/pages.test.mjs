@@ -42,6 +42,31 @@ test('Violão bloqueia conexões de terceiros antes de carregar o detector', () 
     assert.match(page, /content="connect-src 'self'"/)
 })
 
+test('a página de atribuições usa o tema local e mantém os avisos do build acessíveis', () => {
+    const page = read('third-party.html')
+    assert.match(page, /rel="stylesheet" href="\/src\/third-party\.css"/)
+    assert.match(page, /href="licenses\/index\.json"/)
+    assert.match(page, /href="licenses\/mediapipe-1\.1\.1-LICENSE\.txt"/)
+    assert.match(page, /href="swing\/LICENSE\.txt"/)
+    assert.match(page, /href="index\.html"\s*>Voltar ao menu/)
+})
+
+test('todas as páginas usam o favicon local do Guess My Move', () => {
+    const pages = [
+        'index.html',
+        'cards.html',
+        'marbles.html',
+        'swing.html',
+        'guitar.html',
+        'third-party.html',
+    ]
+    for (const page of pages) {
+        assert.match(read(page), /rel="icon" href="\/favicon\.ico"/, page)
+    }
+    const icon = readFileSync(join(webRoot, 'public', 'favicon.ico'))
+    assert.equal(icon.readUInt16LE(2), 1)
+})
+
 test('o Vite tem uma entrada para cada página', () => {
     const config = read('vite.config.ts')
     assert.match(config, /main: 'index\.html'/)
@@ -49,4 +74,5 @@ test('o Vite tem uma entrada para cada página', () => {
     assert.match(config, /marbles: 'marbles\.html'/)
     assert.match(config, /swing: 'swing\.html'/)
     assert.match(config, /guitar: 'guitar\.html'/)
+    assert.match(config, /attributions: 'third-party\.html'/)
 })

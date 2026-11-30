@@ -1,48 +1,113 @@
-/* Estilos exclusivos do menu; o restante vem de ../styles.css. */
-.game-cards {
-    display: grid;
-    gap: 1rem;
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+.home {
+    max-width: 76rem;
+    margin-inline: auto;
+    padding-inline: clamp(1.125rem, 4vw, 3rem);
 }
 
-.game-card {
-    background: var(--cor-superficie);
-    border-radius: var(--raio);
-    padding: 1.25rem;
+.home-brand {
     display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
+    align-items: center;
+    gap: var(--space-2);
+    padding-block: var(--space-5);
+    border-bottom: 1px solid var(--line);
+    font: var(--weight-bold) 1.2rem/1.2 var(--font-display);
+    letter-spacing: -0.04em;
 }
 
-.game-card h2 {
+.home-intro {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(15rem, 20rem);
+    align-items: end;
+    gap: var(--space-5);
+    padding-block: clamp(2.25rem, 5vw, 4.25rem) clamp(2rem, 4vw, 3.5rem);
+}
+
+.home-intro h1 {
+    margin: 0 0 var(--space-3);
+    font-size: clamp(2.75rem, 6vw, 5rem);
+    font-weight: var(--weight-bold);
+    line-height: 1.02;
+    letter-spacing: var(--tracking-display);
+}
+
+.home-intro em {
+    color: var(--gold-bright);
+    font-style: normal;
+    white-space: nowrap;
+}
+
+.home-intro div > p {
     margin: 0;
+    color: var(--muted);
+    font-size: clamp(1rem, 2vw, 1.2rem);
+}
+
+.home-games > h2 {
+    margin: 0 0 var(--space-4);
     font-size: 1.25rem;
 }
 
-.game-card-head {
+.game-cards {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(var(--space-4), 2.5vw, var(--space-5));
+}
+
+.ds-panel.game-card {
+    gap: 0;
+    padding: 0;
+}
+
+.game-card-cover {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 2 / 1;
+    object-fit: cover;
+    object-position: center 34%;
+}
+
+.game-card-body {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
+    flex: 1;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: clamp(var(--space-4), 2vw, var(--space-5));
+}
+
+.game-card h3 {
+    margin: 0;
+    font: var(--weight-bold) clamp(1.6rem, 3vw, 2.15rem) / 1.12
+        var(--font-display);
+    letter-spacing: -0.04em;
 }
 
 .game-card p {
-    margin: 0;
-    color: var(--cor-texto-suave);
     flex: 1;
+    max-width: 42ch;
+    margin: var(--space-2) 0 var(--space-5);
+    color: var(--muted);
 }
 
-.game-card-link {
-    align-self: flex-start;
-    padding: 0.5rem 1rem;
-    border-radius: var(--raio);
-    background: var(--cor-acento);
-    color: var(--cor-acento-texto);
-    font-weight: 600;
-    text-decoration: none;
+.home-footer {
+    margin-top: var(--space-6);
+    padding-block: var(--space-4) var(--space-6);
+    border-top: 1px solid var(--line);
+    font-size: var(--size-small);
 }
 
-.game-card-link:hover,
-.game-card-link:focus-visible {
-    filter: brightness(1.1);
+.home-footer a {
+    color: var(--gold-bright);
+    text-underline-offset: 0.2em;
+}
+
+.home-footer a:hover {
+    color: var(--gold-hover);
+}
+
+@media (max-width: 43rem) {
+    .home-intro,
+    .game-cards {
+        grid-template-columns: minmax(0, 1fr);
+    }
 }
