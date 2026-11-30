@@ -20,6 +20,24 @@ publisher_home=$data/publisher
 visudo -c -f guess-my-move-publish.sudoers
 id guess-my-move-deploy >/dev/null
 [[ -x /opt/guess-my-move-deploy/bin/node ]]
+[[ $(uname -m) == x86_64 ]]
+gh_version=2.106.0
+gh_sha256=a476449fa9625413c54a3734eded62e9e480e49f421ff08e7f3b3879c059a033
+download=$(mktemp -d)
+key_file=
+cleanup() {
+    rm -f -- "$download/gh.tar.gz" "$download/gh"
+    if [[ -n $key_file ]]; then rm -f -- "$key_file"; fi
+    rmdir -- "$download"
+}
+trap cleanup EXIT
+curl --fail --silent --show-error --location --max-time 120 \
+    --proto '=https' --proto-redir '=https' \
+    --output "$download/gh.tar.gz" \
+    "https://github.com/cli/cli/releases/download/v$gh_version/gh_${gh_version}_linux_amd64.tar.gz"
+printf '%s  %s\n' "$gh_sha256" "$download/gh.tar.gz" | sha256sum --check --status
+tar -xOzf "$download/gh.tar.gz" "gh_${gh_version}_linux_amd64/bin/gh" > "$download/gh"
+
 if ! id "$publisher" >/dev/null 2>&1; then
     useradd --system --no-create-home --user-group --home-dir "$publisher_home" \
         --shell /bin/bash "$publisher"
@@ -32,6 +50,7 @@ install -d -m 0711 "$data"
 install -d -m 0700 "$data/private" "$config"
 install -d -m 0755 "$data/state"
 install -m 0755 /opt/guess-my-move-deploy/bin/node "$service/bin/node"
+install -m 0755 "$download/gh" "$service/bin/gh"
 install -m 0755 receive-system-ssh.sh receive-system-request.sh receive-system.sh "$service/"
 install -m 0644 import-attested.sh operate.sh operate.mjs release-router.mjs \
     slot-controller.mjs pilot-smoke.mjs release-artifacts.mjs \
@@ -41,7 +60,6 @@ install -m 0644 guess-my-move-system-router.service \
 install -m 0440 guess-my-move-publish.sudoers /etc/sudoers.d/guess-my-move-publish
 
 key_file=$(mktemp --tmpdir="$publisher_home/.ssh" authorized.XXXXXXXX)
-trap 'rm -f -- "$key_file"' EXIT
 printf 'restrict,command="%s/receive-system-ssh.sh" %s %s\n' \
     "$service" "$type" "$public_key" > "$key_file"
 chmod 0644 "$key_file"
