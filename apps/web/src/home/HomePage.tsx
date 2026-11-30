@@ -38,7 +38,7 @@ function GameCard({ title, description, href, action, cover }: GameCardProps) {
 export function HomePage() {
     return (
         <main className="home">
-            <header className="home-brand">
+            <header className="site-brand">
                 <picture>
                     <source
                         media="(prefers-reduced-motion: no-preference)"

@@ -47,10 +47,15 @@ test('Violão bloqueia conexões de terceiros antes de carregar o detector', () 
 test('a página de atribuições usa o tema local e mantém os avisos do build acessíveis', () => {
     const page = read('third-party.html')
     assert.match(page, /rel="stylesheet" href="\/src\/third-party\.css"/)
+    assert.match(page, /src="\/src\/shared\/faviconMotion\.ts"/)
+    assert.match(page, /src="\/brand\/guess-my-move-mark\.png"/)
     assert.match(page, /href="licenses\/index\.json"/)
     assert.match(page, /href="licenses\/mediapipe-1\.1\.1-LICENSE\.txt"/)
     assert.match(page, /href="swing\/LICENSE\.txt"/)
-    assert.match(page, /href="index\.html"\s*>Voltar ao menu/)
+    assert.match(
+        page,
+        /href="index\.html"\s*>\s*<span aria-hidden="true">←<\/span>\s*Voltar ao menu/,
+    )
 })
 
 test('a página de atribuições mantém o mesmo HTML em prefixos de release diferentes', async () => {
@@ -76,6 +81,12 @@ test('a página de atribuições mantém o mesmo HTML em prefixos de release dif
             (asset) => asset.fileName === 'third-party.html',
         ).source
         assert.match(page, /href="\.\/favicon\.ico"/)
+        assert.match(page, /src="\.\/brand\/guess-my-move-mark\.png"/)
+        assert.match(
+            page,
+            /srcset="(?:\.\/)?brand\/guess-my-move-mark-home\.gif"/,
+        )
+        assert.match(page, /src="\.\/assets\/[^"]+\.js"/)
         assert.match(page, /href="\.\/assets\/[^"]+\.css"/)
         pages.push(page)
     }

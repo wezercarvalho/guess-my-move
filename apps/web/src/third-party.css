@@ -1,40 +1,81 @@
 @import './styles.css';
+@import './shared/site-brand.css';
 
-.attributions {
-    max-width: 54rem;
+.attributions-shell {
+    max-width: 76rem;
+    margin-inline: auto;
+    padding-inline: clamp(1.125rem, 4vw, 3rem);
 }
 
-.attributions .ds-panel {
-    gap: var(--space-3);
+.attributions-intro {
+    padding-block: var(--space-5) clamp(var(--space-6), 4vw, var(--space-7));
 }
 
-.attributions .ds-panel > h2 {
+.attributions-intro .ds-button {
+    padding-inline: 0;
+}
+
+.attributions-intro h1 {
+    margin: var(--space-3) 0 var(--space-3);
+    font-size: clamp(2.25rem, 5vw, 4rem);
+    font-weight: var(--weight-bold);
+    letter-spacing: var(--tracking-display);
+    line-height: 1.08;
+}
+
+.attributions-intro p {
+    max-width: 62ch;
+    margin: 0;
+    color: var(--muted);
+    font-size: clamp(1rem, 2vw, 1.2rem);
+}
+
+.attributions-panels {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    align-items: start;
+    gap: clamp(var(--space-4), 2.5vw, var(--space-5));
+    margin-bottom: var(--space-5);
+}
+
+.attributions-panels h2 {
     font-size: var(--size-heading);
 }
 
-.attributions .ds-panel > :is(p, ul) {
+.attributions-panels p {
     margin: 0;
+    color: var(--muted);
 }
 
-.attributions .ds-panel li + li {
-    margin-top: var(--space-1);
+.attributions-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
 }
 
-.attributions a:not(.ds-button) {
+.attributions-list li {
+    border-top: 1px solid var(--line);
+    padding-block: var(--space-3);
+}
+
+.attributions-shell a:not(.ds-button) {
     color: var(--gold-bright);
     text-underline-offset: 0.2em;
 }
 
-.attributions a:not(.ds-button):hover {
+.attributions-shell a:not(.ds-button):hover {
     color: var(--gold-hover);
 }
 
 .attributions-footer {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-4);
+    margin-top: var(--space-6);
     border-top: 1px solid var(--line);
-    padding-top: var(--space-4);
+    padding-block: var(--space-4) var(--space-6);
+    font-size: var(--size-small);
+}
+
+@media (max-width: 43rem) {
+    .attributions-panels {
+        grid-template-columns: minmax(0, 1fr);
+    }
 }
