@@ -198,7 +198,7 @@ export function SwingScreen({
         <div className="swing-screen">
             <header className="swing-header">
                 <div className="swing-header__title">
-                    <h1>Arranha-Teia</h1>
+                    <h1>Teia Urbana</h1>
                     <p className="swing-lead">
                         {map.name} · {map.region}
                     </p>

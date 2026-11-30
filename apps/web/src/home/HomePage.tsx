@@ -39,12 +39,18 @@ export function HomePage() {
     return (
         <main className="home">
             <header className="home-brand">
-                <img
-                    src={`${import.meta.env.BASE_URL}brand/guess-my-move-mark.png`}
-                    width="32"
-                    height="32"
-                    alt=""
-                />
+                <picture>
+                    <source
+                        media="(prefers-reduced-motion: no-preference)"
+                        srcSet={`${import.meta.env.BASE_URL}brand/guess-my-move-mark-intro.gif`}
+                    />
+                    <img
+                        src={`${import.meta.env.BASE_URL}brand/guess-my-move-mark.png`}
+                        width="32"
+                        height="32"
+                        alt=""
+                    />
+                </picture>
                 <span>Guess My Move</span>
             </header>
 
@@ -62,17 +68,17 @@ export function HomePage() {
                 <h2 id="home-games-title">Escolha seu jogo</h2>
                 <div className="game-cards">
                     <GameCard
-                        title="Bolinhas de gude"
-                        description="Mire com a mão e jogue Bete, Triângulo e Cova. Desafie a meta ou enfrente o bot."
+                        title="Bolita"
+                        description="Bolinhas de gude com gestos. Jogue Bete, Triângulo e Cova contra a meta ou o bot."
                         href="marbles.html"
-                        action="Jogar bolinhas"
+                        action="Jogar Bolita"
                         cover={marblesCover}
                     />
                     <GameCard
-                        title="Arranha-Teia"
+                        title="Teia Urbana"
                         description="Escolha a cidade, lance teias com as mãos e balance entre os prédios."
                         href="swing.html"
-                        action="Jogar Arranha-Teia"
+                        action="Jogar Teia Urbana"
                         cover={swingCover}
                     />
                 </div>

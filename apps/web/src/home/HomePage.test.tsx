@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { HomePage } from './HomePage.js'
 
 describe('HomePage', () => {
-    it('mostra apenas Bolinhas de gude e Arranha-Teia no menu de jogos', () => {
+    it('mostra apenas Bolita e Teia Urbana no menu de jogos', () => {
         render(<HomePage />)
         expect(
             screen.getByRole('heading', {
@@ -19,9 +19,9 @@ describe('HomePage', () => {
         ).not.toBeInTheDocument()
     })
 
-    it('o card das bolinhas de gude leva a marbles.html', () => {
+    it('o card de Bolita leva a marbles.html', () => {
         render(<HomePage />)
-        const card = screen.getByRole('article', { name: /bolinhas de gude/i })
+        const card = screen.getByRole('article', { name: /bolita/i })
         expect(
             within(card).getByText(/Bete, Triângulo e Cova/i),
         ).toBeInTheDocument()
@@ -30,9 +30,9 @@ describe('HomePage', () => {
         ).toHaveAttribute('href', 'marbles.html')
     })
 
-    it('o card do Arranha-Teia leva a swing.html', () => {
+    it('o card de Teia Urbana leva a swing.html', () => {
         render(<HomePage />)
-        const card = screen.getByRole('article', { name: /arranha-teia/i })
+        const card = screen.getByRole('article', { name: /teia urbana/i })
         expect(within(card).getByText(/escolha a cidade/i)).toBeInTheDocument()
         expect(
             within(card).getByRole('link', { name: /jogar/i }),

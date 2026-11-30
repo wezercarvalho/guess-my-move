@@ -228,7 +228,7 @@ export function MarblesScreen({ cameraGetUserMedia, deps }: MarblesScreenProps) 
         <div className="marbles-screen">
             <header className="marbles-header">
                 <Eyebrow>Bolinhas de gude</Eyebrow>
-                <h1>Bolinhas de gude</h1>
+                <h1>Bolita</h1>
                 <p className="marbles-lead">
                     Escolha o modo e o adversário, mire com a mão e jogue as três rodadas.
                 </p>

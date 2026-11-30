@@ -75,7 +75,7 @@ async function openGame(h = harness()) {
 describe('SwingScreen', () => {
     it('mostra o título, a frase de apoio e o crédito do mapa', async () => {
         await openGame()
-        expect(screen.getByRole('heading', { level: 1, name: 'Arranha-Teia' })).toBeInTheDocument()
+        expect(screen.getByRole('heading', { level: 1, name: 'Teia Urbana' })).toBeInTheDocument()
         expect(screen.getByText(/Midtown Manhattan · Nova York, Estados Unidos/i)).toBeInTheDocument()
         expect(screen.getByTestId('map-credit')).toHaveTextContent(/OpenStreetMap \(ODbL\)/)
         expect(screen.getByRole('link', { name: /OpenStreetMap/ })).toHaveAttribute('href', 'swing/LICENSE.txt')
@@ -223,7 +223,7 @@ describe('SwingScreen', () => {
 
     it('o botão de depuração fica no cabeçalho e a gaveta não ocupa a página fechada', async () => {
         await openGame()
-        const header = screen.getByRole('heading', { level: 1, name: 'Arranha-Teia' }).closest('header')
+        const header = screen.getByRole('heading', { level: 1, name: 'Teia Urbana' }).closest('header')
         expect(header).not.toBeNull()
         expect(within(header as HTMLElement).getByRole('button', { name: 'Depuração' })).toBeInTheDocument()
         expect(screen.queryByRole('region', { name: 'Depuração' })).not.toBeInTheDocument()
