@@ -1,3 +1,4 @@
+import { deploymentRoomCode } from '../realtime/deployment-room-code.js'
 import { Module } from '@nestjs/common'
 import { RuntimeConfigModule } from '../runtime-config.module.js'
 import { SERVER_CONFIG, type ServerConfig } from '../server-config.js'
@@ -14,6 +15,14 @@ import { SwingRoomService } from './swing-room.service.js'
             inject: [SERVER_CONFIG, RoomBudget],
             useFactory: (config: ServerConfig, budget: RoomBudget) => {
                 const rooms = new SwingRoomService({
+                    ...(config.deploymentSlot
+                        ? {
+                              code: deploymentRoomCode(
+                                  'swing',
+                                  config.deploymentSlot,
+                              ),
+                          }
+                        : {}),
                     maxRooms: config.maxRooms,
                     canCreateRoom: () => budget.canCreate(config.maxRooms),
                     waitingTimeoutMs: config.waitingTimeoutMs,

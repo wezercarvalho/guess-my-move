@@ -1,3 +1,4 @@
+import { ensurePilotRelease } from '../realtime/pilotRelease.js'
 import { SwingOnline } from './SwingOnline.js'
 import { TRAINING_MAP } from './training.js'
 import { useCallback, useEffect, useState } from 'react'
@@ -63,6 +64,13 @@ export function SwingApp({
             active = false
         }
     }, [loadCatalog, attempt])
+
+    useEffect(() => {
+        if (online || selected || traveler) return
+        let active = true
+        void ensurePilotRelease(() => active)
+        return () => { active = false }
+    }, [online, selected, traveler])
 
     const select = useCallback((map: CityMap) => {
         setCityInUrl(map.id)

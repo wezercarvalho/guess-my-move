@@ -1,0 +1,10 @@
+[Unit]
+Description=Verificar a drenagem de salas do Guess My Move
+
+[Timer]
+OnStartupSec=1min
+OnUnitInactiveSec=30s
+Unit=guess-my-move-drain.service
+
+[Install]
+WantedBy=timers.target

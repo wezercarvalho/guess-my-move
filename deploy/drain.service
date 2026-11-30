@@ -1,0 +1,10 @@
+[Unit]
+Description=Encerrar slot drenado do Guess My Move
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/.config/guess-my-move-blue-green
+EnvironmentFile=%h/.config/guess-my-move-blue-green/receiver.env
+Environment=GMM_REQUIRE_CURRENT_MAIN=true
+ExecStart=/usr/bin/bash %h/.config/guess-my-move-blue-green/operate.sh drain
+SuccessExitStatus=75 76

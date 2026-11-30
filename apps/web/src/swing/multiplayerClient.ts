@@ -1,4 +1,9 @@
 import {
+    ensurePilotRelease,
+    pilotRevision,
+    releaseUnavailable,
+} from '../realtime/pilotRelease.js'
+import {
     swingAckSchema,
     swingRoomStateSchema,
     SWING_CLIENT_EVENTS as EVENTS,
@@ -8,8 +13,7 @@ import {
     type SwingInput,
     type SwingRoomState,
 } from '@guess-my-move/swing'
-import { io } from 'socket.io-client'
-import type { ClientSocket } from '../realtime/clientSocket.js'
+import { pilotSocket, type ClientSocket } from '../realtime/clientSocket.js'
 
 export interface SwingOnlineSnapshot {
     connection: 'connecting' | 'connected' | 'disconnected'
@@ -46,14 +50,9 @@ export class SwingMultiplayerClient implements SwingOnlineBridge {
     private generation = 0
     private updatesTimer: ReturnType<typeof setTimeout> | null = null
     private destroyed = false
+    private changingRoute = false
     private readonly pendingCommands = new Set<() => void>()
-    constructor(
-        private readonly socket: ClientSocket = io('/swing', {
-            transports: ['websocket'],
-            autoConnect: false,
-            reconnection: true,
-        }),
-    ) {
+    constructor(private readonly socket: ClientSocket = pilotSocket('swing')) {
         this.bind()
     }
     readonly subscribe = (listener: () => void) => {
@@ -306,6 +305,8 @@ export class SwingMultiplayerClient implements SwingOnlineBridge {
             })
             return false
         }
+        if (entering && ack.ok && ack.access)
+            this.socket.routeRoom?.(ack.access.roomCode, false)
         this.patch({
             pending: false,
             ...(ack.ok
@@ -316,15 +317,72 @@ export class SwingMultiplayerClient implements SwingOnlineBridge {
         })
         return ack.ok
     }
-    create(cityId: string, nickname: string): Promise<boolean> {
-        return this.action(EVENTS.create, { cityId, nickname })
+    async create(cityId: string, nickname: string): Promise<boolean> {
+        if (this.snapshot.access || this.snapshot.pending || this.destroyed)
+            return false
+        if (pilotRevision) {
+            const generation = this.generation
+            const release = await ensurePilotRelease(
+                () =>
+                    generation === this.generation &&
+                    !this.snapshot.access &&
+                    !this.snapshot.pending,
+            )
+            if (generation !== this.generation) return false
+            if (release !== 'ready') {
+                if (release === 'unavailable')
+                    this.patch({ error: releaseUnavailable })
+                return false
+            }
+        }
+        return this.enter(EVENTS.create, { cityId, nickname }, null)
     }
     join(roomCode: string, nickname: string): Promise<boolean> {
-        return this.action(EVENTS.join, {
-            roomCode: roomCode.trim().toUpperCase(),
-            nickname,
-        })
+        const code = roomCode.trim().toUpperCase()
+        return this.enter(EVENTS.join, { roomCode: code, nickname }, code)
     }
+    private async enter(
+        event: string,
+        payload: unknown,
+        code: string | null,
+    ): Promise<boolean> {
+        if (
+            this.changingRoute ||
+            this.snapshot.pending ||
+            this.snapshot.access ||
+            this.destroyed
+        )
+            return false
+        this.changingRoute = true
+        try {
+            this.socket.routeRoom?.(code, true)
+            if (!this.socket.connected && this.socket.routeRoom) {
+                const generation = this.generation
+                await new Promise<void>((resolve) => {
+                    const finish = () => {
+                        clearTimeout(timer)
+                        this.pendingCommands.delete(finish)
+                        this.socket
+                            .off('connect', finish)
+                            .off('connect_error', finish)
+                        resolve()
+                    }
+                    const timer = setTimeout(finish, 5000)
+                    this.pendingCommands.add(finish)
+                    this.socket
+                        .on('connect', finish)
+                        .on('connect_error', finish)
+                    this.connect()
+                })
+                if (generation !== this.generation || this.destroyed)
+                    return false
+            }
+            return this.action(event, payload)
+        } finally {
+            this.changingRoute = false
+        }
+    }
+
     ready(ready: boolean): Promise<boolean> {
         return this.action(EVENTS.ready, { ready })
     }

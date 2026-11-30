@@ -909,6 +909,29 @@ test('workflows mantêm Actions fixadas e credenciais fora do checkout', async (
                 }
             }
         }
+        if (name === 'pilot-images.yml') {
+            assert.deepEqual(workflow.on, { push: { branches: ['main'] } })
+            const { ci, images, delivery } = workflow.jobs
+            assert.equal(ci.environment, undefined)
+            assert.equal(images.environment, undefined)
+            assert.equal(images.needs, 'ci')
+            assert.equal(images.if, "vars.GMM_ENABLE_VPS_DEPLOY != 'true'")
+            assert.equal(delivery.needs, 'ci')
+            assert.equal(delivery.environment, 'main')
+            assert.equal(
+                delivery.if,
+                "github.ref == 'refs/heads/main' && vars.GMM_ENABLE_VPS_DEPLOY == 'true'",
+            )
+            const build = 'bash deploy/build-images.sh "$GITHUB_SHA"'
+            assert.equal(images.steps.at(-1).run, build)
+            assert.equal(delivery.steps.at(-2).run, build)
+            const step = delivery.steps.at(-1)
+            assert.equal(step.run, 'bash deploy/send-images.sh "$GITHUB_SHA"')
+            const { GMM_DEPLOY_KEY, GMM_DEPLOY_KNOWN_HOSTS, ...variables } = step.env
+            assert.equal(GMM_DEPLOY_KEY, '${{ secrets.GMM_DEPLOY_KEY }}')
+            assert.equal(GMM_DEPLOY_KNOWN_HOSTS, '${{ secrets.GMM_DEPLOY_KNOWN_HOSTS }}')
+            step.env = variables
+        }
         assert.doesNotMatch(JSON.stringify(workflow), /secrets\./, name)
     }
 })

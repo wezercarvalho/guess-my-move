@@ -40,6 +40,7 @@ export const metricsResponseSchema = z.strictObject({
     activeConnections: count(),
     activeTransports: count(),
     activeRooms: count(),
+    activeCardRounds: count(),
     operations: z.record(
         z.string(),
         z.strictObject({
