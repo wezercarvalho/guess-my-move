@@ -11,6 +11,18 @@ export default defineConfig({
     base: revision ? `/_releases/${revision}/` : '/',
     plugins: [react()],
     resolve: { conditions: ['source'] },
+    experimental: {
+        // O hash aprovado dos avisos depende do conteúdo, não do prefixo da release.
+        renderBuiltUrl(filename, { hostId, hostType }) {
+            if (hostType === 'html' && hostId === 'third-party.html') {
+                return `./${filename}`
+            }
+            if (hostType === 'css' && filename.endsWith('.woff2')) {
+                return { relative: true }
+            }
+            return undefined
+        },
+    },
     server: {
         proxy: {
             '/socket.io': { target: 'http://127.0.0.1:3000', ws: true },

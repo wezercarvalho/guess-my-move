@@ -51,6 +51,35 @@ test('a página de atribuições usa o tema local e mantém os avisos do build a
     assert.match(page, /href="index\.html"\s*>Voltar ao menu/)
 })
 
+test('a página de atribuições mantém o mesmo HTML em prefixos de release diferentes', async () => {
+    const { build, loadConfigFromFile } = await import('vite')
+    const { config } = await loadConfigFromFile(
+        { command: 'build', mode: 'production' },
+        join(webRoot, 'vite.config.ts'),
+    )
+    const pages = []
+    for (const revision of ['a'.repeat(40), 'b'.repeat(40)]) {
+        const { output } = await build({
+            configFile: false,
+            root: webRoot,
+            base: `/_releases/${revision}/`,
+            experimental: config.experimental,
+            logLevel: 'silent',
+            build: {
+                write: false,
+                rollupOptions: { input: join(webRoot, 'third-party.html') },
+            },
+        })
+        const page = output.find(
+            (asset) => asset.fileName === 'third-party.html',
+        ).source
+        assert.match(page, /href="\.\/favicon\.ico"/)
+        assert.match(page, /href="\.\/assets\/[^"]+\.css"/)
+        pages.push(page)
+    }
+    assert.equal(pages[0], pages[1])
+})
+
 test('todas as páginas usam o favicon local do Guess My Move', () => {
     const pages = [
         'index.html',
