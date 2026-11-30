@@ -1,0 +1,13 @@
+.site-brand {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding-block: var(--space-5);
+    border-bottom: 1px solid var(--line);
+    font: var(--weight-bold) 1.2rem/1.2 var(--font-display);
+    letter-spacing: -0.04em;
+}
+
+.site-brand img {
+    display: block;
+}

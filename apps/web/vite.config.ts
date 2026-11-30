@@ -17,7 +17,11 @@ export default defineConfig({
             if (hostType === 'html' && hostId === 'third-party.html') {
                 return `./${filename}`
             }
-            if (hostType === 'css' && filename.endsWith('.woff2')) {
+            if (
+                (hostType === 'css' && filename.endsWith('.woff2')) ||
+                (hostType === 'js' &&
+                    filename.startsWith('assets/favicon-frames-'))
+            ) {
                 return { relative: true }
             }
             return undefined
