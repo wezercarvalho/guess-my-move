@@ -37,6 +37,11 @@
 - **Razão:** A versão anterior abre o socket antes de escolher a sala e não possui os mecanismos de transição.
 - **Seções atualizadas em `spec.md`:** hipóteses e dependências.
 
+### CQ-004 — Rodadas HTTP durante trocas gerenciadas
+
+- **Decisão:** o mantenedor reafirmou que o piloto vazio pode receber a instalação inicial, com o legado preservado. Dentro do acordo de continuidade blue-green, autorizou manter cada rodada de Cartas no processo de origem durante troca e reversão e incluir as rodadas recuperáveis na drenagem.
+- **Limites:** coexistência de protocolos legados para migração de sessões ativas permanece fora desta entrega. A confirmação do piloto vazio não equivale a uma barreira contra novas admissões depois de uma leitura. Uso de câmera, margem e receptor seguem em validação pelo operador.
+
 ## Hipóteses remanescentes
 
 - Validar a revisão efetiva da VPS, o acesso à receita histórica, a ausência de salas na primeira instalação e a capacidade de rodar dois slots. São insumos para o desenho e para a decisão de habilitar, registrados na spec.

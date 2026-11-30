@@ -12,7 +12,7 @@ const { io } = createRequire(
 )('socket.io-client')
 const [blue, green] = process.argv.slice(2)
 const statePath = '/run/gmm/state.json'
-const origin = 'http://pilot.test'
+const origin = 'https://guess-my-move.intersectlogic.com'
 const upstreams = {
     blue: new URL('http://blue:8080'),
     green: new URL('http://green:8080'),
@@ -80,12 +80,47 @@ async function waitForHealth(slot) {
     throw new Error(`Slot ${slot} não ficou saudável`)
 }
 
-const count = async (slot) => {
+const metrics = async (slot) => {
     const response = await fetch(new URL('/api/metrics', upstreams[slot]), {
         headers: { Authorization: `Bearer ${token}` },
     })
     assert.equal(response.status, 200)
-    return (await response.json()).activeRooms
+    return response.json()
+}
+
+async function count(slot) {
+    const { activeRooms, activeCardRounds } = await metrics(slot)
+    assert(
+        Number.isSafeInteger(activeRooms) &&
+            Number.isSafeInteger(activeCardRounds),
+    )
+    return activeRooms + activeCardRounds
+}
+
+async function postCards(base, path, body, access, requestOrigin = origin) {
+    return fetch(new URL('/api/cards/rounds' + path, base), {
+        method: 'POST',
+        headers: {
+            Origin: requestOrigin,
+            'Content-Type': 'application/json',
+            ...(access
+                ? {
+                      Authorization: `Bearer ${access.token}`,
+                      'X-GMM-Release': access.release,
+                  }
+                : {}),
+        },
+        body: JSON.stringify(body),
+    })
+}
+const cardCommand = { cardId: 'wave-001', locale: 'pt-BR' }
+
+async function startCards(base, revision) {
+    const response = await postCards(base, '', cardCommand)
+    assert.equal(response.status, 201)
+    const release = response.headers.get('x-gmm-release')
+    assert.equal(release, revision)
+    return { ...(await response.json()), release }
 }
 
 await Promise.all([waitForHealth('blue'), waitForHealth('green')])
@@ -105,10 +140,100 @@ try {
             smoke({ url: upstreams[slot], origin, revision }),
         count,
         stop: async () => {},
+        minRollbackMs: 0,
     })
     await controller.bootstrap(blue)
     assert.equal((await stat(statePath)).mode & 0o777, 0o644)
     assert.equal(await active(), blue)
+
+    assert.equal(
+        (
+            await postCards(
+                base,
+                '',
+                cardCommand,
+                undefined,
+                'https://unauthorized.example',
+            )
+        ).status,
+        403,
+    )
+    const blueCard = await startCards(base, blue)
+    assert.equal(await controller.deploy(green), true)
+    const { activeRooms, activeCardRounds } = await metrics('blue')
+    assert.deepEqual(
+        { activeRooms, activeCardRounds },
+        { activeRooms: 0, activeCardRounds: 1 },
+    )
+    assert.equal(await controller.drain(), false)
+    assert.equal((await postCards(upstreams.blue, '', cardCommand)).status, 503)
+    assert.equal(
+        (
+            await postCards(
+                base,
+                `/${blueCard.roundId}/observe`,
+                { seq: 1, angleDeg: 0 },
+                {
+                    ...blueCard,
+                    token: 'c'.repeat(32),
+                },
+            )
+        ).status,
+        401,
+    )
+    assert.equal(
+        (
+            await postCards(
+                base,
+                `/${blueCard.roundId}/cancel`,
+                {},
+                {
+                    ...blueCard,
+                    release: 'f'.repeat(40),
+                },
+            )
+        ).status,
+        404,
+    )
+    assert.equal(
+        (
+            await postCards(
+                base,
+                `/${blueCard.roundId}/observe`,
+                { seq: 1, angleDeg: 0 },
+                blueCard,
+            )
+        ).status,
+        200,
+    )
+    assert.equal(
+        (await postCards(base, `/${blueCard.roundId}/cancel`, {}, blueCard))
+            .status,
+        200,
+    )
+    assert.equal(
+        await controller.drain(),
+        false,
+        'resultado final ainda é recuperável',
+    )
+    const expiryDeadline = Date.now() + 45_000
+    while ((await metrics('blue')).activeCardRounds !== 0) {
+        assert(
+            Date.now() < expiryDeadline,
+            'Rodada final não expirou no prazo de recuperação',
+        )
+        await delay(250)
+    }
+    assert.equal(await controller.drain(), true)
+    assert.equal(
+        (await postCards(base, `/${blueCard.roundId}/cancel`, {}, blueCard))
+            .status,
+        404,
+    )
+    assert.equal(await controller.deploy(blue), true)
+    assert.equal(await controller.drain(), true)
+    assert.equal(await active(), blue)
+
     async function create(base, game, nickname) {
         const socket = await connect(base, game.namespace)
         const access = await ack(socket, `${game.event}:create`, {
@@ -188,15 +313,32 @@ try {
         })
         assert.equal(roomSlot(game.name, next.roomCode), 'green')
     }
-    assert.equal(await count('blue'), 4)
+    assert.equal((await metrics('blue')).activeRooms, 4)
     assert.equal(await count('green'), 2)
     const oldAsset = await fetch(
         `${base}/_releases/${blue}/swing/paulista.json`,
     )
     assert.equal(oldAsset.status, 200)
     await oldAsset.body.cancel()
+    const greenCard = await startCards(base, green)
     await controller.rollback()
     assert.equal(await active(), blue)
+    assert.equal(
+        (
+            await postCards(
+                base,
+                `/${greenCard.roundId}/observe`,
+                { seq: 1, angleDeg: 0 },
+                greenCard,
+            )
+        ).status,
+        200,
+    )
+    assert.equal(
+        (await postCards(base, `/${greenCard.roundId}/cancel`, {}, greenCard))
+            .status,
+        200,
+    )
     const sockets = await Promise.all(
         scenarios.map((game) => connect(base, game.namespace)),
     )
@@ -208,13 +350,13 @@ try {
         })
         assert.equal(roomSlot(game.name, access.roomCode), 'blue')
     }
-    assert.equal(await count('green'), 2)
+    assert.equal(await count('green'), 3)
     assert.equal(
         JSON.parse(await readFile(statePath, 'utf8')).slots.green,
         green,
     )
     console.log(
-        'Bootstrap e promoção sob umask 077 com modo 0644. Smoke privado, troca com salas nos dois jogos, convites, reconexões, espera, ativos antigos e reversão passaram.',
+        'Bootstrap e promoção sob umask 077 com modo 0644. Cartas preservou rodadas na troca e na reversão, recusou origem e token inválidos e bloqueou a drenagem até a expiração. Bolinhas e Arranha-Teia passaram na troca, convites e reconexões. Ativos antigos e reversão verificados.',
     )
 } finally {
     for (const socket of cleanup) socket.disconnect()

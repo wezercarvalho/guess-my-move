@@ -7,6 +7,7 @@ import {
 import { CardsController } from './cards.controller.js'
 import { CardsOriginGuard } from './cards-origin.guard.js'
 import { CardRoundsService } from './card-rounds.service.js'
+import { RoomBudget } from '../realtime/room-budget.service.js'
 import { RealtimeModule } from '../realtime/realtime.module.js'
 import { ObservabilityModule } from '../observability/observability.module.js'
 import { HttpTimingInterceptor } from '../observability/http-timing.interceptor.js'
@@ -34,7 +35,11 @@ class CardsExpiry implements OnModuleInit, OnApplicationShutdown {
         CardsExpiry,
         {
             provide: CardRoundsService,
-            useFactory: () => new CardRoundsService(),
+            inject: [RoomBudget],
+            useFactory: (budget: RoomBudget) =>
+                new CardRoundsService({
+                    canStart: () => budget.canAdmitCreation(),
+                }),
         },
     ],
     exports: [CardRoundsService],

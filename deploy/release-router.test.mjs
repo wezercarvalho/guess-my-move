@@ -38,3 +38,23 @@ test('recusa destino ambíguo, slot encerrado e caminho de API interna', () => {
     assert.equal(routeRelease('/api/openapi.json', release), null)
     assert.equal(readRelease({ activeSlot: 'blue', slots: { green } }), null)
 })
+
+test('Cartas fixa o comando à revisão que iniciou a rodada', () => {
+    const current = readRelease({ activeSlot: 'green', slots: { blue, green } })
+    const observe =
+        '/api/cards/rounds/123e4567-e89b-42d3-a456-426614174000/observe'
+    assert.equal(routeRelease(observe, current, blue), 'blue')
+    assert.equal(routeRelease(observe, current, green), 'green')
+    assert.equal(routeRelease(observe, current), null)
+    assert.equal(routeRelease(observe, current, 'f'.repeat(40)), null)
+    assert.equal(routeRelease(observe, current, [blue, green]), null)
+    assert.equal(routeRelease('/api/cards/rounds', current, blue), 'green')
+    assert.equal(
+        routeRelease(
+            observe,
+            readRelease({ activeSlot: 'green', slots: { green } }),
+            blue,
+        ),
+        null,
+    )
+})

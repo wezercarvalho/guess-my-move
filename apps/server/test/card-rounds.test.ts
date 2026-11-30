@@ -89,6 +89,27 @@ describe('rodadas competitivas autoritativas', () => {
             }).state,
         ).toBe('detecting')
     })
+    it('fecha criações sem invalidar rodadas recuperáveis', () => {
+        let now = 0
+        let admitted = true
+        const rounds = new CardRoundsService({
+            now: () => now,
+            canStart: () => admitted,
+        })
+        const command = { cardId: 'wave-001', locale: 'pt-BR' as const }
+        const access = rounds.start(command)
+        admitted = false
+        expect(() => rounds.start(command)).toThrow(
+            'Crie a rodada na versão ativa.',
+        )
+        expect(rounds.cancel(access.roundId, access.token).state).toBe(
+            'user_cancelled',
+        )
+        expect(rounds.activeRounds).toBe(1)
+        now = 40_001
+        rounds.sweep()
+        expect(rounds.activeRounds).toBe(0)
+    })
     it('limita capacidade, expira mesmo sem tráfego e não aceita carta arbitrária', () => {
         const h = harness(1)
         expect(() =>

@@ -29,7 +29,7 @@ for slot in blue green; do
     docker run -d --name "$group-$slot-server" --network "container:$group-$slot" \
         --read-only --cpus .50 --memory 512m --memory-swap 512m \
         -v "$group:/run/gmm:ro" -e "DEPLOYMENT_SLOT=$slot" -e DEPLOYMENT_STATE_FILE=/run/gmm/state.json \
-        -e ALLOWED_ORIGINS=http://pilot.test -e TRUSTED_PROXY_IPS=127.0.0.1 \
+        -e ALLOWED_ORIGINS=https://guess-my-move.intersectlogic.com -e TRUSTED_PROXY_IPS=127.0.0.1 \
         -e "METRICS_TOKEN=$token" "intersectlogic/guess-my-move-server:$revision" >/dev/null
 done
 docker create --name "$group-runner" --network "$group" -v "$group:/run/gmm" -e "GMM_METRICS_TOKEN=$token" \

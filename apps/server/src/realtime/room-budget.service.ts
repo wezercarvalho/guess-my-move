@@ -9,7 +9,10 @@ export class RoomBudget {
     get activeRooms(): number {
         return [...this.sources.values()].reduce((sum, read) => sum + read(), 0)
     }
+    canAdmitCreation(): boolean {
+        return this.acceptsCreation()
+    }
     canCreate(maxRooms: number): boolean {
-        return this.activeRooms < maxRooms && this.acceptsCreation()
+        return this.activeRooms < maxRooms && this.canAdmitCreation()
     }
 }

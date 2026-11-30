@@ -39,7 +39,7 @@ A [issue #181](https://github.com/wezercarvalho/guess-my-move/issues/181) define
 
 ## Problema
 
-A atualização manual recria a única instância do servidor. As salas de Bolinhas e Arranha-Teia ficam em memória e são encerradas pela recriação. Uma página aberta também mantém os arquivos da versão que carregou.
+A atualização manual recria a única instância do servidor. As salas de Bolinhas e Arranha-Teia e as rodadas HTTP de Cartas ficam em memória e são encerradas pela recriação. Uma página aberta também mantém os arquivos da versão que carregou.
 
 ## Objetivos
 
@@ -107,9 +107,10 @@ Como mantenedor, quero acompanhar a drenagem, impedir sobreposição de deploys 
 - **FR-003:** A operação DEVE manter dois slots Docker Compose atrás do Traefik e testar frontend, API e Socket.IO da candidata de forma privada antes de expor tráfego público.
 - **FR-004:** A criação DEVE usar o slot ativo. Uma sala existente DEVE conservar o slot de origem, incluindo entrada com convite e reconexão pelo código.
 - **FR-005:** A versão aberta DEVE ter acesso aos arquivos de frontend de que ainda depende. Ao retornar ao lobby com uma versão anterior, a página DEVE atualizar automaticamente antes de criar outra sala, sem recarga durante partida ou repetição indefinida.
-- **FR-006:** A operação DEVE serializar deploys e preservar o slot em drenagem enquanto houver sala retida pelo ciclo de vida dos jogos. O estado e a duração da drenagem DEVEM ser observáveis.
+- **FR-006:** A operação DEVE serializar deploys e preservar o slot em drenagem enquanto houver uma sala ou rodada de Cartas ainda recuperável. O estado e a duração da drenagem DEVEM ser observáveis.
 - **FR-007:** Enquanto o slot anterior estiver disponível, a reversão DEVE devolver novas salas a ele sem recriá-lo. Salas que nasceram no outro slot continuam vinculadas a ele enquanto ele estiver alcançável. Falha que destrói seu processo pode perder as salas desse slot.
 - **FR-008:** A operação DEVE reter as imagens necessárias para a transição e para recuperação após a liberação de um slot. A validação DEVE distinguir reversão de rota sem recriação de recuperação a partir de uma imagem retida.
+- **FR-009:** O início de uma rodada de Cartas usa o ativo. Observação e cancelamento seguintes DEVEM continuar no processo que iniciou aquela rodada, inclusive após troca ou reversão. Só um destino identificado e disponível pode receber esses comandos.
 
 ## Requisitos não funcionais
 
@@ -119,6 +120,8 @@ Como mantenedor, quero acompanhar a drenagem, impedir sobreposição de deploys 
 
 ## Edge cases
 
+- Uma rodada de Cartas pode ser recuperável após o resultado final e com zero salas ou conexões de jogos. O operador preserva o processo até o prazo de recuperação. Um início em trânsito que chegue depois do fechamento de admissão é recusado antes de criar sessão.
+
 - Falha no pré-teste mantém as rotas públicas anteriores. Repetir ou sobrepor entregas não pode substituir o slot que contém salas.
 - Enquanto uma sala aceita reconexão pelo contrato vigente, sua ausência momentânea de conexões não basta para concluir a drenagem.
 - Uma versão ativa temporariamente indisponível ou uma recarga que ainda devolve a revisão anterior não deve produzir um ciclo de recargas ou criar uma sala com o cliente desatualizado.
@@ -127,7 +130,7 @@ Como mantenedor, quero acompanhar a drenagem, impedir sobreposição de deploys 
 ## Hipóteses e dependências
 
 - Reconfirmar acesso administrativo autorizado, configuração efetiva do piloto e a receita histórica. A revisão repassada é `b91f4199`. O piloto usa HTTPS e combina a configuração base, a exposição pública e os avisos.
-- A primeira instalação pode substituir o piloto inteiro depois de confirmar que ele segue sem salas, conforme autorizado pelo mantenedor. O roteamento e a drenagem passam a valer para as trocas seguintes.
+- A primeira instalação pode substituir o piloto inteiro depois de confirmar que ele segue sem salas, conforme autorizado pelo mantenedor. O roteamento e a drenagem passam a valer para as trocas seguintes. O mantenedor reafirmou que o piloto está vazio e ainda não foi divulgado. O legado permanece operacional para reversão. A observação de uma janela quieta não bloqueia novas admissões futuras.
 - A habilitação depende de validação de ponta a ponta e decisão do mantenedor sobre os limites operacionais. A [issue #179](https://github.com/wezercarvalho/guess-my-move/issues/179) deve ser considerada antes de ampliar a distribuição de artefatos.
 
 ## Critérios mensuráveis de sucesso

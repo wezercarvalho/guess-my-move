@@ -31,6 +31,7 @@ interface Session {
 interface Options {
     now?: () => number
     maxRounds?: number
+    canStart?: () => boolean
 }
 
 /** Ephemeral authority: only server clock, deck and referee can award points. */
@@ -38,7 +39,7 @@ export class CardRoundsService {
     private readonly sessions = new Map<string, Session>()
     private readonly now: () => number
     private readonly maxRounds: number
-    constructor(options: Options = {}) {
+    constructor(private readonly options: Options = {}) {
         this.now = options.now ?? (() => performance.now())
         this.maxRounds = options.maxRounds ?? 100
     }
@@ -51,6 +52,10 @@ export class CardRoundsService {
             if (now >= session.expiresAt) this.sessions.delete(id)
     }
     start(command: StartCardRound): CardRoundAccess {
+        if (this.options.canStart?.() === false)
+            throw new ServiceUnavailableException(
+                'Crie a rodada na versão ativa.',
+            )
         this.sweep()
         const card = getCardById(command.cardId, command.locale)
         if (!card) throw new NotFoundException('Carta indisponível.')

@@ -10,6 +10,8 @@
 - [x] T006 [US-004] [FR-006, FR-007, FR-008] Testar trava, segunda entrega, falhas parciais, drenagem e retorno de novas salas ao slot anterior. Implementar controlador, retenção e visibilidade.
 - [ ] T007 [US-004] [FR-003, FR-005, FR-006, FR-007] Exercitar troca, integração da migração inicial, dois jogos, falha de candidata, reversão e HTTPS. Registrar avisos, CPU, memória, duração, efeitos nas salas e pendências para validação conjunta.
 
+- [x] T008 [US-002, US-004] [FR-006, FR-007, FR-009] Reproduzir a perda de afinidade HTTP e verificar em Docker rootless a origem das rodadas após troca e reversão, o bloqueio de novas criações no slot em drenagem e a contagem de rodadas recuperáveis.
+
 ## Evidências previstas
 
 - SC-001: execução CI, metadados das imagens e falha privada, T001 e T005.

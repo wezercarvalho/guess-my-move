@@ -108,7 +108,14 @@ const count = async (slot) => {
         signal: AbortSignal.timeout(5000),
     })
     if (!response.ok) throw new Error('Sinal de drenagem indisponível')
-    return (await response.json()).activeRooms
+    const { activeRooms, activeCardRounds } = await response.json()
+    if (
+        ![activeRooms, activeCardRounds].every(
+            (count) => Number.isSafeInteger(count) && count >= 0,
+        )
+    )
+        throw new Error('Contagem de salas ou rodadas indisponível')
+    return activeRooms + activeCardRounds
 }
 
 const [operation, revision] = process.argv.slice(2)

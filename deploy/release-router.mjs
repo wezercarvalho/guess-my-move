@@ -6,6 +6,9 @@ import { fileURLToPath } from 'node:url'
 const slots = ['blue', 'green']
 const sha = /^[0-9a-f]{40}$/
 const manifestPath = '/.well-known/guess-my-move-release'
+const releaseHeader = 'x-gmm-release'
+const cardsStart = /^\/api\/cards\/rounds\/?$/
+const cardsCommand = /^\/api\/cards\/rounds\/[^/]+\/(?:observe|cancel)\/?$/
 
 export function readRelease(value) {
     if (!slots.includes(value?.activeSlot) || !value.slots) return null
@@ -39,7 +42,7 @@ function target(path) {
     }
 }
 
-export function routeRelease(path, release) {
+export function routeRelease(path, release, cardRevision) {
     const parsed = target(path)
     if (!parsed || !release) return null
     const { pathname, query } = parsed
@@ -57,6 +60,13 @@ export function routeRelease(path, release) {
     if (pathname.startsWith('/_releases/')) {
         const revision = pathname.split('/')[2]
         return slots.find((slot) => release.slots[slot] === revision) ?? null
+    }
+    if (cardsCommand.test(pathname)) {
+        if (typeof cardRevision !== 'string' || !sha.test(cardRevision))
+            return null
+        return (
+            slots.find((slot) => release.slots[slot] === cardRevision) ?? null
+        )
     }
     if (pathname === '/api' || pathname.startsWith('/api/')) {
         if (
@@ -90,6 +100,7 @@ function headersFor(req, trustedPeer, upgrade) {
     const forwarded =
         peer === trustedPeer ? req.headers['x-forwarded-for'] : null
     headers['x-forwarded-for'] = [forwarded, peer].filter(Boolean).join(', ')
+    delete headers[releaseHeader]
     delete headers.forwarded
     delete headers['x-forwarded-proto']
     if (upgrade) {
@@ -126,7 +137,7 @@ export function createReleaseRouter({ stateFile, upstreams, trustedPeer }) {
                 )
         }
         if (!state) return res.writeHead(503).end()
-        const slot = routeRelease(req.url, state)
+        const slot = routeRelease(req.url, state, req.headers[releaseHeader])
         if (!slot) return res.writeHead(404).end()
         const upstream = request(
             upstreams[slot],
@@ -142,7 +153,16 @@ export function createReleaseRouter({ stateFile, upstreams, trustedPeer }) {
                         ([name]) => !hopHeaders.has(name),
                     ),
                 )
-                if (!target(req.url)?.pathname.startsWith('/_releases/'))
+                const path = target(req.url)?.pathname
+                delete headers[releaseHeader]
+                if (
+                    req.method === 'POST' &&
+                    reply.statusCode === 201 &&
+                    path &&
+                    cardsStart.test(path)
+                )
+                    headers[releaseHeader] = state.slots[slot]
+                if (!path?.startsWith('/_releases/'))
                     headers['cache-control'] = 'no-store'
                 res.writeHead(reply.statusCode ?? 502, headers)
                 reply.pipe(res)
