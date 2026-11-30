@@ -111,6 +111,8 @@ Como mantenedor, quero acompanhar a drenagem, impedir sobreposição de deploys 
 - **FR-007:** Enquanto o slot anterior estiver disponível, a reversão DEVE devolver novas salas a ele sem recriá-lo. Salas que nasceram no outro slot continuam vinculadas a ele enquanto ele estiver alcançável. Falha que destrói seu processo pode perder as salas desse slot.
 - **FR-008:** A operação DEVE reter as imagens necessárias para a transição e para recuperação após a liberação de um slot. A validação DEVE distinguir reversão de rota sem recriação de recuperação a partir de uma imagem retida.
 - **FR-009:** O início de uma rodada de Cartas usa o ativo. Observação e cancelamento seguintes DEVEM continuar no processo que iniciou aquela rodada, inclusive após troca ou reversão. Só um destino identificado e disponível pode receber esses comandos.
+- **FR-010:** A implantação pública DEVE ser visível no Docker padrão da VPS. A identidade de publicação só pode solicitar operações para a aplicação. As imagens recebidas DEVEM ser verificadas quanto à revisão, ao conteúdo e ao workflow autorizado antes de entrar no daemon principal.
+- **FR-011:** A troca de daemon DEVE permitir pausar novas admissões sem interromper partidas em andamento. O tráfego público só pode migrar quando as salas e rodadas recuperáveis nos slots anteriores chegarem a zero.
 
 ## Requisitos não funcionais
 
@@ -140,3 +142,4 @@ Como mantenedor, quero acompanhar a drenagem, impedir sobreposição de deploys 
 - **SC-003:** Uma aba anterior mantém uma partida e carrega os arquivos necessários. Ao voltar ao lobby, ela atualiza sem intervenção, sem loop, e cria a próxima sala na ativa.
 - **SC-004:** Evidência registra segunda entrega aguardando, duração da drenagem, liberação após a última sala e reversão sem recriar o slot anterior ainda disponível. A validação demonstra o efeito de indisponibilidade nas salas dos dois slots.
 - **SC-005:** Evidência de ponta a ponta registra HTTPS, avisos, CPU e memória em sobreposição, além do resultado dos testes privados.
+- **SC-006:** O Docker padrão e o painel da VPS exibem a implantação pública. Uma entrega automática atestada publica uma revisão. Pedidos fora do escopo e imagens sem atestação são recusados. A verificação após a troca confirma limites por contêiner e portas privadas.

@@ -1,0 +1,20 @@
+[Unit]
+Description=Roteamento dos slots do Guess My Move no Docker padrão
+Requires=guess-my-move-ingress.service
+After=guess-my-move-ingress.service
+
+[Service]
+User=guess-my-move-deploy
+Group=guess-my-move-deploy
+EnvironmentFile=/etc/guess-my-move-system/router.env
+Environment=GMM_STATE_FILE=/var/lib/guess-my-move-system/state/state.json
+ExecStart=/opt/guess-my-move-system/bin/node /opt/guess-my-move-system/release-router.mjs
+Restart=on-failure
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+[Install]
+WantedBy=multi-user.target

@@ -29,3 +29,8 @@ Ao final do cenário com os quatro contêineres, a amostra registrou 65,12 MiB e
 ## Gate 3
 
 **Status:** pendente. O teste conjunto requer acesso ao daemon de produção, confirmação da conta de entrega e do Traefik, preservação dos avisos atuais, teste de câmera real, verificação da primeira instalação com piloto vazio, carga representativa e decisão do mantenedor. O workflow fica desabilitado para entrega à VPS até esse aceite.
+
+## Migração para o Docker padrão
+
+- Os testes de entrega verificam que uma revisão antiga ou um arquivo sem atestação não chega ao Docker e que a preparação inicial não promove o artefato. A regra de acesso foi validada com `visudo`.
+- A configuração dos dois slots foi exercitada no Docker padrão local. Permanecem pendentes a instalação administrativa na VPS, a primeira validação com atestação real, a drenagem do rootless e a validação da aplicação no painel.

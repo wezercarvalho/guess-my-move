@@ -8,7 +8,10 @@ import { RealtimePolicy } from './realtime-policy.service.js'
 import { BackendMetrics } from './backend-metrics.service.js'
 import { SERVER_CONFIG, type ServerConfig } from '../server-config.js'
 
-const deploymentState = z.object({ activeSlot: z.enum(['blue', 'green']) })
+const deploymentState = z.object({
+    activeSlot: z.enum(['blue', 'green']),
+    admissionsPaused: z.boolean().optional(),
+})
 
 function roomBudget({
     deploymentSlot,
@@ -21,7 +24,9 @@ function roomBudget({
             const state = deploymentState.parse(
                 JSON.parse(readFileSync(deploymentStateFile, 'utf8')),
             )
-            return state.activeSlot === deploymentSlot
+            return (
+                state.activeSlot === deploymentSlot && !state.admissionsPaused
+            )
         } catch {
             // Uma falha de leitura nunca permite criar salas fora do slot ativo.
             return false

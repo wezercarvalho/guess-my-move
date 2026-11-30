@@ -11,6 +11,9 @@
 - [ ] T007 [US-004] [FR-003, FR-005, FR-006, FR-007] Exercitar troca, integração da migração inicial, dois jogos, falha de candidata, reversão e HTTPS. Registrar avisos, CPU, memória, duração, efeitos nas salas e pendências para validação conjunta.
 
 - [x] T008 [US-002, US-004] [FR-006, FR-007, FR-009] Reproduzir a perda de afinidade HTTP e verificar em Docker rootless a origem das rodadas após troca e reversão, o bloqueio de novas criações no slot em drenagem e a contagem de rodadas recuperáveis.
+- [x] T010 [FR-010] Preparar o receptor de escopo restrito, a verificação do arquivo antes da carga e os limites dos slots do Docker padrão.
+- [x] T011 [FR-011] Permitir pausar admissões e preservar as sessões em curso. Consultar a contagem protegida nos slots.
+- [ ] T012 [FR-010, FR-011, SC-006] Instalar na VPS, verificar uma entrega atestada, esperar os slots anteriores drenarem, trocar o roteador e conferir o painel.
 
 ## Evidências previstas
 
@@ -18,6 +21,7 @@
 - SC-002 e SC-003: testes de transporte e cliente contra dois slots, T002 a T004.
 - SC-004: testes do controlador e exercício com duas entregas e reversão, T006 e T007.
 - SC-005 e NFR-001 a NFR-003: smoke HTTPS, verificação dos avisos, controles de segredo e capacidade, T005 a T007.
+- SC-006: validação da conta de publicação, entrega atestada, Docker e painel da VPS, T010 a T012.
 
 ## Análise de consistência
 

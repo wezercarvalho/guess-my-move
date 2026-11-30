@@ -86,7 +86,33 @@ function verifyCompose(slot, revision) {
     assertPublicationCompose(JSON.parse(normalized.stdout))
 }
 
+async function verifyAttestedImages(revision) {
+    const [verifiedRevision, frontend, server] = (
+        await readFile(env.GMM_ATTESTED_IMAGES, 'utf8')
+    )
+        .trim()
+        .split('\n')
+    if (verifiedRevision !== revision)
+        throw new Error('A revisão ainda precisa de imagens atestadas')
+    for (const [target, expected] of Object.entries({ frontend, server })) {
+        const id = execFileSync(
+            'docker',
+            [
+                'image',
+                'inspect',
+                '--format',
+                '{{.Id}}',
+                `intersectlogic/guess-my-move-${target}:${revision}`,
+            ],
+            { encoding: 'utf8', timeout: 15_000 },
+        ).trim()
+        if (!/^sha256:[0-9a-f]{64}$/.test(expected ?? '') || id !== expected)
+            throw new Error(`Imagem atestada divergente: ${target}`)
+    }
+}
+
 async function start(slot, revision) {
+    if (env.GMM_ATTESTED_IMAGES) await verifyAttestedImages(revision)
     if (production) {
         verifyCompose(slot, revision)
         const floor = Number(env.GMM_MIN_AVAILABLE_MB)
@@ -199,7 +225,13 @@ async function deployRevision(sha) {
 
 switch (operation) {
     case 'bootstrap':
-        await controller.bootstrap(revision)
+        if (env.GMM_ATTESTED_IMAGES && !isCurrent(revision)) {
+            process.exitCode = 76
+            break
+        }
+        await controller.bootstrap(revision, {
+            admissionsPaused: Boolean(env.GMM_ATTESTED_IMAGES),
+        })
         break
     case 'check-config':
         verifyCompose('blue', revision)
@@ -210,6 +242,15 @@ switch (operation) {
     case 'rollback':
         await controller.rollback()
         break
+    case 'pause-admissions':
+        await controller.setAdmissionsPaused(true)
+        break
+    case 'resume-admissions':
+        await controller.setAdmissionsPaused(false)
+        break
+    case 'status':
+        console.log(JSON.stringify(await controller.status()))
+        break
     case 'drain': {
         const pending = await readOptional(queueFile)
         if (pending) process.exitCode = await deployRevision(pending.trim())
@@ -217,5 +258,5 @@ switch (operation) {
         break
     }
     default:
-        throw new Error('Use bootstrap, deploy, rollback ou drain')
+        throw new Error('Operação de deploy inválida')
 }

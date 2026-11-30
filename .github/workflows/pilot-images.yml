@@ -3,6 +3,12 @@ name: Imagens do piloto
 on:
     push:
         branches: [main]
+    workflow_dispatch:
+        inputs:
+            stage_only:
+                description: Carregar imagens atestadas para a instalação inicial
+                type: boolean
+                default: true
 
 permissions:
     contents: read
@@ -27,7 +33,7 @@ jobs:
 
     images:
         name: Construir frontend e servidor da revisão
-        if: vars.GMM_ENABLE_VPS_DEPLOY != 'true'
+        if: vars.GMM_ENABLE_VPS_DEPLOY != 'true' && !(inputs.stage_only && vars.GMM_DOCKER_STANDARD == 'true')
         needs: ci
         runs-on: ubuntu-latest
         timeout-minutes: 45
@@ -39,16 +45,35 @@ jobs:
 
     delivery:
         name: Entregar as imagens ao piloto
-        if: github.ref == 'refs/heads/main' && vars.GMM_ENABLE_VPS_DEPLOY == 'true'
+        if: >-
+            github.ref == 'refs/heads/main' &&
+            (vars.GMM_ENABLE_VPS_DEPLOY == 'true' ||
+            (inputs.stage_only && vars.GMM_DOCKER_STANDARD == 'true'))
         needs: ci
         environment: main
         runs-on: ubuntu-latest
         timeout-minutes: 45
+        permissions:
+            contents: read
+            id-token: write
+            attestations: write
         steps:
             - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
               with:
                   persist-credentials: false
             - run: bash deploy/build-images.sh "$GITHUB_SHA"
+            - name: Preparar o arquivo que será transferido
+              if: vars.GMM_DOCKER_STANDARD == 'true'
+              run: |
+                  set -o pipefail
+                  docker image save "intersectlogic/guess-my-move-frontend:$GITHUB_SHA" \
+                    "intersectlogic/guess-my-move-server:$GITHUB_SHA" |
+                    gzip -1 > "$RUNNER_TEMP/gmm-images.tar.gz"
+            - name: Atestar o arquivo a partir da main
+              if: vars.GMM_DOCKER_STANDARD == 'true'
+              uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+              with:
+                  subject-path: ${{ runner.temp }}/gmm-images.tar.gz
             - name: Transferir imagens e solicitar promoção
               env:
                   GMM_DEPLOY_HOST: ${{ vars.GMM_DEPLOY_HOST }}
@@ -56,4 +81,15 @@ jobs:
                   GMM_DEPLOY_PORT: ${{ vars.GMM_DEPLOY_PORT }}
                   GMM_DEPLOY_KEY: ${{ secrets.GMM_DEPLOY_KEY }}
                   GMM_DEPLOY_KNOWN_HOSTS: ${{ secrets.GMM_DEPLOY_KNOWN_HOSTS }}
-              run: bash deploy/send-images.sh "$GITHUB_SHA"
+                  GMM_DOCKER_STANDARD: ${{ vars.GMM_DOCKER_STANDARD }}
+                  GMM_STAGE_ONLY: ${{ inputs.stage_only }}
+              run: |
+                  if [[ $GMM_DOCKER_STANDARD == true ]]; then
+                    mode=publish
+                    if [[ $GMM_STAGE_ONLY == true ]]; then mode=stage; fi
+                    bash deploy/send-images.sh "$GITHUB_SHA" "$RUNNER_TEMP/gmm-images.tar.gz" "$mode"
+                  elif [[ $GMM_STAGE_ONLY != true ]]; then
+                    bash deploy/send-images.sh "$GITHUB_SHA"
+                  else
+                    exit 64
+                  fi

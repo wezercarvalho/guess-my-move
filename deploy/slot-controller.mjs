@@ -77,7 +77,7 @@ export async function openController({
     }
 
     return {
-        async bootstrap(revision) {
+        async bootstrap(revision, { admissionsPaused = false } = {}) {
             if (!/^[0-9a-f]{40}$/.test(revision ?? ''))
                 throw new Error('SHA inválido')
             const existing = await readFile(statePath, 'utf8').catch(
@@ -96,9 +96,33 @@ export async function openController({
                     activeSlot: 'blue',
                     slots: { blue: revision },
                     switchedAt: now(),
+                    ...(admissionsPaused ? { admissionsPaused } : {}),
                 },
                 true,
             )
+        },
+        async setAdmissionsPaused(paused) {
+            const current = await state()
+            if (current.pendingPublication)
+                throw new Error(
+                    'Conclua a publicação pendente antes da migração',
+                )
+            await writeState(statePath, {
+                ...current,
+                admissionsPaused: paused,
+            })
+        },
+        async status() {
+            const current = await state()
+            const sessions = Object.fromEntries(
+                await Promise.all(
+                    Object.keys(current.slots).map(async (slot) => [
+                        slot,
+                        await count(slot),
+                    ]),
+                ),
+            )
+            return { ...current, sessions }
         },
         async drain() {
             const current = await state()
@@ -114,6 +138,7 @@ export async function openController({
             else if (isActive)
                 await verifyPublic?.(current.activeSlot, revision)
             if (isActive) return true
+            if (current.admissionsPaused) return false
             if (!(await reap(current))) return false
             const candidate = other(current.activeSlot)
             await start(candidate, revision)

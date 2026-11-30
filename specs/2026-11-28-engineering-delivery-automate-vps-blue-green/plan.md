@@ -33,3 +33,8 @@
 - PASS. A solução mantém salas em seus processos e preserva estado de compatibilidade sem transmissão de segredos por URL.
 - PASS. Testes isolados e aceite final foram distinguidos. A migração inicial deve preservar as condições autorizadas na clarificação. A operação em produção depende do aceite final.
 - PASS. A sequência de testes e evidências cobre a spec. Nenhuma exceção test-first para código.
+
+## Migração para o Docker padrão
+
+- FR-010 e SC-006. Instalar um receptor administrado pelo host. A conta SSH tem uma única entrada privilegiada sem argumentos e o receptor admite somente as três operações do piloto sobre um SHA. O arquivo recebido fica em área privada com tamanho e prazo finitos. A importação exige atestação da revisão na `main` e a promoção verifica os IDs resultantes. O Compose é fixo e mantém os limites e as restrições dos slots.
+- FR-011. A revisão que entende a pausa de admissões entra primeiro pelo fluxo atual. Subir a implantação candidata no Docker padrão com admissões pausadas. Enquanto o roteador anterior atende, pausar novas criações e aguardar as métricas protegidas zerarem. Reaproveitar a entrada privada do Traefik na troca e validar HTTPS, arquivos e saúde antes de reabrir admissões.

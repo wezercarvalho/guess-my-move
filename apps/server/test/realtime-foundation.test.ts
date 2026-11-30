@@ -158,6 +158,17 @@ describe('drenagem entre namespaces reais', () => {
                 modeId: 'bete',
             })) as { ok: boolean; access: { roomCode: string } }
             expect(created).toMatchObject({ ok: true })
+            await writeFile(
+                file,
+                JSON.stringify({ activeSlot: 'blue', admissionsPaused: true }),
+            )
+            expect(
+                await ack(swing, 'swing:create', {
+                    cityId: 'aurora',
+                    nickname: 'Ana',
+                }),
+            ).toMatchObject({ ok: false, error: { code: 'capacity' } })
+            expect(app.get(RoomBudget).activeRooms).toBe(1)
             await writeFile(file, JSON.stringify({ activeSlot: 'green' }))
             expect(
                 await ack(swing, 'swing:create', {

@@ -4,6 +4,19 @@ umask 077
 
 revision=${1:-}
 [[ $revision =~ ^[0-9a-f]{40}$ ]]
+archive=${2:-}
+mode=${3:-publish}
+[[ $# -le 3 && ( $mode == publish || $mode == stage ) ]]
+[[ $mode == publish || -n $archive ]]
+check=check-verified
+upload=upload
+promote=promote-verified
+if [[ -n $archive ]]; then
+    [[ -f $archive && -s $archive ]]
+    check=check-attested
+    upload=upload-attested
+    promote=promote-attested
+fi
 [[ ${GMM_DEPLOY_HOST:-} =~ ^[A-Za-z0-9][A-Za-z0-9.-]+$ ]]
 [[ ${GMM_DEPLOY_USER:-} =~ ^[a-z_][a-z0-9_-]*$ ]]
 port=${GMM_DEPLOY_PORT:-22}
@@ -20,7 +33,7 @@ ssh_command=(ssh -F /dev/null -T -p "$port" -i "$directory/identity"
     -o StrictHostKeyChecking=yes -o GlobalKnownHostsFile=/dev/null
     -o "UserKnownHostsFile=$directory/known_hosts" "${GMM_DEPLOY_USER}@${GMM_DEPLOY_HOST}")
 
-if "${ssh_command[@]}" "check-verified $revision"; then
+if "${ssh_command[@]}" "$check $revision"; then
     :
 else
     result=$?
@@ -28,14 +41,22 @@ else
     exit "$result"
 fi
 
-docker image save "intersectlogic/guess-my-move-frontend:$revision" \
-    "intersectlogic/guess-my-move-server:$revision" |
-    gzip -1 | "${ssh_command[@]}" "upload $revision"
+if [[ -n $archive ]]; then
+    "${ssh_command[@]}" "$upload $revision" < "$archive"
+else
+    docker image save "intersectlogic/guess-my-move-frontend:$revision" \
+        "intersectlogic/guess-my-move-server:$revision" |
+        gzip -1 | "${ssh_command[@]}" "$upload $revision"
+fi
+if [[ $mode == stage ]]; then
+    printf 'Imagens da revisão %s verificadas e carregadas na VPS.\n' "$revision"
+    exit 0
+fi
 
 deadline=$((SECONDS + 600))
 for (( attempt = 1; attempt <= 30 && SECONDS < deadline; attempt++ )); do
     result=0
-    timeout 180 "${ssh_command[@]}" "promote-verified $revision" || result=$?
+    timeout 180 "${ssh_command[@]}" "$promote $revision" || result=$?
     case "$result" in
         0) printf 'Publicação confirmada: %s\n' "$revision"; exit 0 ;;
         75) printf '%s\n' 'Revisão enfileirada na VPS. Aguardando publicação.' ;;
