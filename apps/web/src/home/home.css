@@ -7,15 +7,8 @@
 }
 
 .home-intro {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(15rem, 20rem);
-    align-items: end;
-    gap: var(--space-5);
+    margin: 0;
     padding-block: clamp(2.25rem, 5vw, 4.25rem) clamp(2rem, 4vw, 3.5rem);
-}
-
-.home-intro h1 {
-    margin: 0 0 var(--space-3);
     font-size: clamp(2.75rem, 6vw, 5rem);
     font-weight: var(--weight-bold);
     line-height: 1.02;
@@ -26,12 +19,6 @@
     color: var(--gold-bright);
     font-style: normal;
     white-space: nowrap;
-}
-
-.home-intro div > p {
-    margin: 0;
-    color: var(--muted);
-    font-size: clamp(1rem, 2vw, 1.2rem);
 }
 
 .home-games > h2 {
@@ -98,7 +85,6 @@
 }
 
 @media (max-width: 43rem) {
-    .home-intro,
     .game-cards {
         grid-template-columns: minmax(0, 1fr);
     }

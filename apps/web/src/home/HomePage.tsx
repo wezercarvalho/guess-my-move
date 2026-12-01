@@ -1,6 +1,5 @@
 import { useId } from 'react'
 
-import { PrivacyNotice } from '../shared/PrivacyNotice.js'
 import marblesCover from './art/marbles.webp'
 import swingCover from './art/swing.webp'
 
@@ -54,15 +53,9 @@ export function HomePage() {
                 <span>Guess My Move</span>
             </header>
 
-            <div className="home-intro">
-                <div>
-                    <h1>
-                        Jogue com <em>as mãos.</em>
-                    </h1>
-                    <p>A webcam capta seus gestos para controlar o jogo.</p>
-                </div>
-                <PrivacyNotice />
-            </div>
+            <h1 className="home-intro">
+                Jogue com <em>as mãos.</em>
+            </h1>
 
             <section className="home-games" aria-labelledby="home-games-title">
                 <h2 id="home-games-title">Escolha seu jogo</h2>
