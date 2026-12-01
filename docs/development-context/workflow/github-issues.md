@@ -40,35 +40,36 @@ Para investigação, documentação ou medição, prefira critérios diretos ("R
 
 ## Metadados fora do corpo
 
-Use o recurso nativo do GitHub quando ele representar o significado; labels são o fallback.
+Use o status nativo da própria issue para acompanhar a entrega. As labels registram tipo, área, prioridade e estratégia.
 
 | Metadado   | Convenção de labels                                                                                                                              |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Tipo       | `type:feature`, `type:bug`, `type:technical-debt`, `type:refactor`, `type:investigation`                                                         |
 | Área       | `area:vision`, `area:game-engine`, `area:referee`, `area:frontend`, `area:backend`, `area:privacy`, `area:cost`, `area:docs`, `area:engineering` |
 | Prioridade | `priority:p0` (comprova viabilidade), `priority:p1` (torna jogável), `priority:p2` (evolução orientada por resultados)                           |
-| Status     | Uma única label: `status:triage`, `status:ready`, `status:in-progress`, `status:review` ou `status:done`                                         |
 | Estratégia | `strategy:sdd` quando aplicável pelo [roteador](../../development-strategies/README.md)                                                          |
 
 A prioridade acompanha o backlog do [`PROJECT_SPEC.md`](../../product/PROJECT_SPEC.md) (P0/P1/P2). Uma issue tem um tipo, uma prioridade quando decidida e uma área principal. Não crie todas as labels antecipadamente nem renomeie labels alheias. A label `strategy:sdd` não autoriza implementação.
 
 ## Fluxo de trabalho
 
-**Triagem → Ready → In Progress → Review → Done.**
+**Backlog → Todo → In progress → In review → Done.**
 
-| Estado      | Condição                                                                                                                             |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Triagem     | Problema registrado, sujeito a confirmação, prioridade ou divisão.                                                                   |
-| Ready       | Contexto, objetivo, limites e aceite claros; dependências e riscos conhecidos; pequeno o bastante. Ready não substitui os gates SDD. |
-| In Progress | Há responsável identificável e branch/spec vinculada.                                                                                |
-| Review      | Resultado e evidências disponíveis; limitações materiais explícitas.                                                                 |
-| Done        | Aceite comprovado e revisão concluída; para código, integrado à `main`.                                                              |
+| Status      | Condição                                                                                                                    |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Backlog     | Problema registrado, sujeito a confirmação, prioridade ou divisão.                                                          |
+| Todo        | Contexto, objetivo, limites e aceite claros. Dependências e riscos conhecidos. Os gates SDD seguem o processo de aprovação. |
+| In progress | Trabalho iniciado com responsável identificável e branch ou spec vinculada.                                                 |
+| In review   | Resultado e evidências disponíveis para revisão, com limitações explícitas.                                                 |
+| Done        | Aceite comprovado e revisão concluída. Para código, requer integração à `main`.                                             |
 
-Issues novas começam em Triagem. Substitua a label de status a cada transição. Um bloqueio mantém o estágio real e registra a dependência. Duplicadas, substituídas ou "not planned" fecham com justificativa, sem fingir entrega.
+Issues novas começam em `Backlog`. Confira o status persistido após criar ou atualizar uma issue. Um bloqueio mantém o estágio real e registra a dependência. Use `Not planned` para trabalho que não seguirá e `Duplicate` com vínculo à issue original.
+
+Atribuição, vínculos de PR e fechamento podem atualizar o status no GitHub. Confira o resultado após a transição. Registre decisões de aceite e aprovações SDD nas evidências da entrega. Use `is:issue is:open status:Todo` para o trabalho pronto e `is:issue is:open no:status` para identificar issues antigas que ainda precisam de reconciliação.
 
 ## Branches e PRs
 
-- Use branches de curta duração por entrega: `feat/<tema>`, `fix/<tema>`, `docs/<tema>`, `chore/<tema>`. Reaproveite o branch existente da iniciativa; não crie branches paralelos sem necessidade.
+- Use branches de curta duração no formato `<tipo>/<issue>-<tema>`, por exemplo, `docs/192-adotar-status-nativos`. Reaproveite o branch existente da iniciativa; não crie branches paralelos sem necessidade.
 - Depois do commit inicial de bootstrap, não faça push direto na `main`: abra PR.
 - Commits seguem Conventional Commits em português (`docs(specs): …`, `feat(capture): …`), pequenos e rastreáveis.
 
@@ -100,7 +101,7 @@ Após o merge feito pelo maintainer:
 1. Confirme a branch padrão, o destino real das PRs e a presença do commit/conteúdo na `main`. Para merges com squash/rebase, compare conteúdo e não dependa só de ancestralidade.
 2. Confira os critérios de cada issue, a revisão do maintainer, os gates finais e as limitações. Separe novos bugs e trabalho futuro; mantenha issues parciais abertas com responsável e evidência faltante.
 3. Quando uma PR intermediária usa `Closes`, redirecione a PR ainda aberta para `main` antes da integração final, se esse for o fluxo escolhido, ou transfira os vínculos de fechamento para a PR que efetivamente chega à branch padrão. Depois confirme o resultado no GitHub.
-4. Se a entrega já chegou à `main` e o fechamento não ocorreu, registre um comentário com PRs, commit integrado e aceite conferido; encerre manualmente apenas as issues concluídas e substitua a label de status por `status:done`. Preserve metadados alheios. Não acrescente palavras de fechamento retroativamente esperando que um evento de merge seja reexecutado.
+4. Se a entrega já chegou à `main` e o fechamento não ocorreu, registre um comentário com PRs, commit integrado e aceite conferido; encerre manualmente as issues com aceite comprovado e confirme o status nativo `Done`. Preserve metadados alheios. Não acrescente palavras de fechamento retroativamente esperando que um evento de merge seja reexecutado.
 5. Confirme o Gate 3 na própria PR de implementação. Quando a PR declarar o aceite por merge, a integração na `main` pelo maintainer, após os checks aplicáveis, efetiva a aprovação dos resultados e riscos não bloqueadores explicitados. Confira a autoria, data e commit do merge no GitHub. Se faltar evidência, declaração de aceite ou decisão sobre risco bloqueador, não considere a spec validada.
 6. Confirme por leitura no GitHub os estados finais de PRs e issues. Não encerre iniciativas em standby, de prazo futuro ou sem aceite completo.
 
@@ -112,6 +113,7 @@ Selecione a estratégia no [roteador](../../development-strategies/README.md). P
 
 ## Fontes
 
+- [Status nativos de issues — GitHub](https://docs.github.com/en/issues/tracking-your-work-with-issues/learning-about-issues/about-issue-statuses)
 - [INVEST — Agile Alliance](https://agilealliance.org/glossary/invest/)
 - [Referência Gherkin — Cucumber](https://cucumber.io/docs/gherkin/reference/)
 - [Templates de issues — GitHub](https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/configuring-issue-templates-for-your-repository)
