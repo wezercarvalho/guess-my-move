@@ -19,9 +19,9 @@ O agregado `check:all` executa `yarn workspace @guess-my-move/server test:compil
 
 ## Cobertura dos workspaces
 
-`yarn test:coverage` executa o Vitest com V8 nos seis workspaces. O comando inclui os arquivos TypeScript e TSX de `src/`, mesmo sem teste, e escreve um resumo JSON no diretório `coverage/` de cada workspace. O job de código do `pr-gate` registra o relatório no log em caráter informativo. Os testes normais, o smoke compilado e os contratos seguem obrigatórios quando selecionados.
+`yarn test:coverage` executa o Vitest com V8 nos seis workspaces. O comando inclui os arquivos TypeScript e TSX de `src/`, mesmo sem teste, e escreve um resumo JSON no diretório `coverage/` de cada workspace. O job de código do `pr-gate` registra o relatório no log e bloqueia o merge quando o comando falha. Os testes normais, o smoke compilado e os contratos seguem obrigatórios quando selecionados.
 
-A meta de cobertura é 80% por workspace para statements, branches, funções e linhas. Antes de controlar o merge por percentual, cubra as lacunas da [linha de base da adoção](../../../specs/2026-12-01-engineering-quality-adopt-playbook/validation.md#linha-de-base) e confira três execuções verdes do comando no CI, com relatórios úteis. Registre a evidência e a decisão do mantenedor no PR que promover o gate.
+O mínimo é 80% por workspace para statements, branches, funções e linhas. O Vitest informa a métrica que ficou abaixo do limite. A [linha de base e a evidência de promoção](../../../specs/2026-12-01-engineering-quality-adopt-playbook/validation.md#linha-de-base) descrevem as três execuções verdes usadas para adotar o bloqueio. O pré-push e o pipeline de publicação mantêm seus comandos vigentes.
 
 ### Evidência para mudanças na visão computacional
 

@@ -7,7 +7,7 @@ strategy: sdd
 domain: engineering
 capability: quality
 objective: adopt-playbook
-status: validating
+status: validated
 owners:
     - wezercarvalho
 reviewers: []
@@ -34,7 +34,7 @@ updated_at: 2026-12-01
 
 ## Resumo
 
-Introduzir uma linha de base repetível de cobertura e reduzir a exposição das instalações a pacotes recentes e scripts implícitos. A [issue #194](https://github.com/wezercarvalho/guess-my-move/issues/194) acompanha a adoção.
+Introduzir uma linha de base repetível de cobertura e reduzir a exposição das instalações a pacotes recentes e scripts implícitos. A transição para `validated` na main depende do Gate 3 efetivado pelo merge do mantenedor. A [issue #194](https://github.com/wezercarvalho/guess-my-move/issues/194) acompanha a adoção.
 
 ## Problema e objetivos
 

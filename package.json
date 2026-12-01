@@ -19,7 +19,7 @@
         "typecheck": "yarn workspaces foreach --all --topological run typecheck",
         "lint": "oxlint",
         "test": "yarn workspaces foreach --all --topological run test",
-        "test:coverage": "yarn workspaces foreach --all --exclude guess-my-move --topological -v exec vitest run --coverage --testTimeout=30000 --coverage.reporter=text-summary --coverage.reporter=json-summary --coverage.include='src/**/*.{ts,tsx}'",
+        "test:coverage": "yarn workspaces foreach --all --exclude guess-my-move --topological -v exec vitest run --coverage --testTimeout=30000 --coverage.reporter=text-summary --coverage.reporter=json-summary --coverage.include='src/**/*.{ts,tsx}' --coverage.thresholds.statements=80 --coverage.thresholds.branches=80 --coverage.thresholds.functions=80 --coverage.thresholds.lines=80",
         "build": "yarn workspaces foreach --all --topological run build",
         "check:static": "yarn typecheck && yarn lint",
         "check:all": "yarn check:static && yarn test && yarn build && yarn workspace @guess-my-move/server test:compiled && yarn contracts:check",

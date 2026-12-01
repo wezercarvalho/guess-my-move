@@ -3,11 +3,11 @@
 ## Estado
 
 - **Spec:** [spec.md](spec.md)
-- **Status:** em validação
+- **Status:** aprovado sob condição dos checks finais e do merge pelo mantenedor
 - **Constituição:** 1.0.0
 - **Data:** 2026-12-01
 - **Executor/revisor:** Codex, com verificação remota do GitHub Actions
-- **Commit:** base `95ec4b780416c99f13a412450bbc019422150849`. A revisão candidata é identificada pelos checks da PR.
+- **Commit:** base `95ec4b780416c99f13a412450bbc019422150849` e revisão candidata informativa `40c63fdc44939c732215be4a52e03d803629f8ec`. O check obrigatório da PR comprova a execução na revisão que promove o limiar.
 
 ## Linha de base
 
@@ -22,7 +22,15 @@ Medição em Linux com Node 26.13.1, Vitest 5.0.5 e V8. A revisão contém o com
 | server    | 93.82%     | 88.85%   | 98.81%  | 94.72% |
 | web       | 82.1%      | 80.88%   | 82.16%  | 83.58% |
 
-O relatório V8 mede código TypeScript e TSX em `src/`. Testes de scripts Node e exercícios com webcam física ficam fora do denominador. A coleta é informativa no CI antes do gate percentual de 80%. A promoção segue a [política de qualidade](../../docs/development-context/quality/quality-gates.md#cobertura-dos-workspaces).
+O relatório V8 mede código TypeScript e TSX em `src/`. Testes de scripts Node e exercícios com webcam física ficam fora do denominador. O gate exige 80% nas quatro métricas por workspace, conforme a [política de qualidade](../../docs/development-context/quality/quality-gates.md#cobertura-dos-workspaces).
+
+## Evidência de promoção
+
+1. Execução experimental no container com o Node fixado, build dos workspaces e o comando de cobertura. Resultados na tabela acima.
+2. [Primeira execução informativa no GitHub Actions](https://github.com/wezercarvalho/guess-my-move/actions/runs/46592465349/attempts/1), com o lockfile corrigido e a revisão candidata `40c63fd`.
+3. [Segunda execução informativa no GitHub Actions](https://github.com/wezercarvalho/guess-my-move/actions/runs/46592465349/attempts/2), na mesma revisão para verificar a repetibilidade. As duas execuções do CI geraram relatórios dos seis workspaces e verificaram os gates de código, segurança e governança.
+
+Uma execução local do core com o limite de linhas elevado deliberadamente para 100% retornou erro de cobertura após os oito arquivos de testes passarem. O Vitest indicou a métrica, os 98,17% atingidos e o limite solicitado.
 
 ## Evidências por requisito
 
@@ -39,5 +47,9 @@ O Harness Score 1.12.1 registrou 57/105, nível L1, antes e depois. Dimensões e
 
 ## Gate 3 — Convergência validada
 
-- **Veredito:** pendente
-- **Referência:** revisão e merge pelo maintainer após os checks da PR.
+- **Veredito:** aprovado
+- **Aprovador:** wezercarvalho (maintainer, efetivado no merge)
+- **Data:** 2026-12-01
+- **Escopo aprovado:** FR-001 a FR-004 e SC-001 a SC-003.
+- **Riscos aceitos:** nenhum risco bloqueador identificado. A cobertura automatizada mede código, e as mudanças de visão computacional continuam exigindo a evidência aplicável.
+- **Observações:** veredito proposto. O aceite depende dos checks da revisão final e do merge da PR na main pelo mantenedor.

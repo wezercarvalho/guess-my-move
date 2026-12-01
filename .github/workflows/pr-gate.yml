@@ -156,8 +156,7 @@ jobs:
               run: yarn install --immutable
             - name: Gates de código
               run: yarn check:all
-            - name: Medir cobertura dos workspaces
-              continue-on-error: true
+            - name: Verificar cobertura dos workspaces
               run: yarn test:coverage
             - name: Inspecionar artefatos e avisos de licenças
               run: yarn licenses:inspect

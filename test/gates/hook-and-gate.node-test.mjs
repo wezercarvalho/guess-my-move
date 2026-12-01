@@ -115,12 +115,15 @@ test('instalação usa quarentena de 24 horas e scripts de terceiros por opção
     assert.equal(yarn.enableScripts, false)
 })
 
-test('CI mede cobertura dos workspaces sem tornar a meta percentual obrigatória', () => {
+test('gate de código exige 80% de cobertura em cada workspace', () => {
     const step = prGate.jobs.code.steps.find((item) => item.run === 'yarn test:coverage')
     assert.ok(step)
-    assert.equal(step['continue-on-error'], true)
-    assert.match(packageJson.scripts['test:coverage'], /workspaces foreach .* --coverage/)
-    assert.doesNotMatch(packageJson.scripts['test:coverage'], /--coverage\.thresholds/)
+    assert.equal(step['continue-on-error'], undefined)
+    const command = packageJson.scripts['test:coverage']
+    assert.match(command, /workspaces foreach .* --coverage/)
+    for (const metric of ['statements', 'branches', 'functions', 'lines']) {
+        assert.ok(command.split(' ').includes(`--coverage.thresholds.${metric}=80`))
+    }
 })
 
 test('o escopo code é um job condicional que roda yarn check:all como os demais jobs', () => {
