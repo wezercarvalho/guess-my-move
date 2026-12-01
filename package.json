@@ -19,6 +19,7 @@
         "typecheck": "yarn workspaces foreach --all --topological run typecheck",
         "lint": "oxlint",
         "test": "yarn workspaces foreach --all --topological run test",
+        "test:coverage": "yarn workspaces foreach --all --exclude guess-my-move --topological -v exec vitest run --coverage --testTimeout=30000 --coverage.reporter=text-summary --coverage.reporter=json-summary --coverage.include='src/**/*.{ts,tsx}'",
         "build": "yarn workspaces foreach --all --topological run build",
         "check:static": "yarn typecheck && yarn lint",
         "check:all": "yarn check:static && yarn test && yarn build && yarn workspace @guess-my-move/server test:compiled && yarn contracts:check",
@@ -38,10 +39,13 @@
         "licenses:inspect": "node scripts/lib/license-inventory.mjs --server-dist && python3 apps/web/scripts/inspect-license-assets.py"
     },
     "devDependencies": {
+        "@vitest/coverage-v8": "5.0.5",
         "oxlint": "1.89.0",
         "oxlint-tsgolint": "7.0.2004",
         "prettier": "3.9.10",
         "typescript": "7.0.2",
+        "vite": "8.3.4",
+        "vitest": "5.0.5",
         "yaml": "2.9.0"
     }
 }
