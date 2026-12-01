@@ -80,3 +80,7 @@ Procure por título, domínio, capacidade, objetivo ou aliases no frontmatter de
 ## Confirmação da publicação do piloto
 
 [`2026-11-30-engineering-delivery-verify-pilot-publication`](2026-11-30-engineering-delivery-verify-pilot-publication/spec.md) — `validating`; integridade dos arquivos da revisão e validação automática no HTTPS público.
+
+## Padronização visual dos jogos
+
+[`2026-12-01-frontend-design-system-align-game-screens`](2026-12-01-frontend-design-system-align-game-screens/spec.md) — `specified`; consistência visual, preservação dos fluxos e comparativos nas quatro entradas de jogo ([#191](https://github.com/wezercarvalho/guess-my-move/issues/191)).
