@@ -39,9 +39,10 @@ describe('HomePage', () => {
         ).toHaveAttribute('href', 'swing.html')
     })
 
-    it('avisa que tudo roda no navegador, sem enviar imagens', () => {
+    it('omite o aviso de privacidade e o texto sobre a webcam na tela inicial', () => {
         render(<HomePage />)
-        expect(screen.getByRole('note')).toHaveTextContent(/nada é enviado/i)
+        expect(screen.queryByRole('note')).not.toBeInTheDocument()
+        expect(screen.queryByText(/a webcam capta/i)).not.toBeInTheDocument()
     })
 })
 
