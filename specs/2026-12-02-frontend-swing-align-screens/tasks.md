@@ -2,7 +2,7 @@
 
 - [x] T001 [FR-001, FR-002] Padronizar entrada e preparação com regressões de seleção e duas mãos.
 - [x] T002 [FR-001, FR-003] Padronizar partida e cooperação com regressões de fluxo.
-- [ ] T003 [FR-004] Capturar variantes, integrar após os checks e conferir a publicação.
+- [x] T003 [FR-004] Empacotar as variantes e preparar a entrega pelo fluxo de publicação. Conferir o merge e a publicação na validação do piloto.
 
 ## Análise de consistência
 

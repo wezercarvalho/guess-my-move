@@ -7,7 +7,7 @@ domain: frontend
 capability: swing
 objective: align-screens
 summary: Aplicar o design system à Teia Urbana e iniciar a preparação com duas mãos.
-status: implementing
+status: validating
 owners:
     - wezercarvalho
 reviewers: []
