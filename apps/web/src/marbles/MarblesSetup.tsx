@@ -61,6 +61,10 @@ export function ShotControlSelection({
                                 aria-describedby={`${id}-${value}-help`}
                                 onChange={() => game.setShotControl(value)}
                             />
+                            <span
+                                className="marbles-choice-marker"
+                                aria-hidden="true"
+                            />
                             <span>
                                 <strong id={`${id}-${value}-label`}>
                                     {label}
@@ -133,7 +137,7 @@ export function MarblesSetup({
                                 />
                                 <span className="marbles-mode-copy">
                                     <span
-                                        className="marbles-mode-marker"
+                                        className="marbles-choice-marker"
                                         aria-hidden="true"
                                     />
                                     <span>
