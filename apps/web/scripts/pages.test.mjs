@@ -28,7 +28,7 @@ test('swing.html carrega Teia Urbana e volta ao menu', () => {
     const page = read('swing.html')
     assert.match(page, /<title>Teia Urbana<\/title>/)
     assert.match(page, /\/src\/swing\/main\.tsx/)
-    assert.match(page, /href="\.\/"/)
+    assert.match(read('src/swing/main.tsx'), /<SiteHeader homeHref="\.\/" \/>/)
 })
 
 test('guitar.html carrega o Violão no Ar e volta ao menu', () => {

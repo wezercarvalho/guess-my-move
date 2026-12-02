@@ -11,7 +11,6 @@ import { useCamera } from '../camera/useCamera.js'
 import {
     Button,
     DrawerPanel,
-    DrawerToggle,
     Eyebrow,
     Panel,
     SegmentedControl,
@@ -73,6 +72,38 @@ const SIDE_NAMES = { '-1': 'esquerda', '0': 'centro', '1': 'direita' } as const
 const LOOK_MODE_OPTIONS = [
     { value: 'face', label: 'Rosto' },
     { value: 'auto', label: 'Automática' },
+] as const
+
+const CONTROL_OPTIONS = [
+    {
+        value: 'face',
+        label: 'Rosto e mãos',
+        description: 'Mova a cabeça para olhar e use gestos para lançar teias.',
+    },
+    {
+        value: 'hands',
+        label: 'Mãos e olhar automático',
+        description:
+            'Use gestos para lançar teias enquanto o jogo ajusta o olhar.',
+    },
+    {
+        value: 'keyboard',
+        label: 'Somente teclado',
+        description: 'Use as teclas para se mover e lançar teias.',
+    },
+] as const
+
+const HAND_OPTIONS = [
+    {
+        value: '2',
+        label: 'Duas mãos',
+        description: 'Use cada mão para controlar a teia do seu lado.',
+    },
+    {
+        value: '1',
+        label: 'Uma mão',
+        description: 'Use qualquer mão para lançar e soltar a teia.',
+    },
 ] as const
 
 /** Mãos com teia presa, para o medidor da tela. */
@@ -141,14 +172,6 @@ export function SwingScreen({
     }, [stream, stopCamera])
     const { resize } = game
 
-    // Marca o body enquanto a tela do jogo está montada: o link "← Menu" passa a flutuar no cabeçalho.
-    useEffect(() => {
-        document.body.classList.add('swing-playing')
-        return () => {
-            document.body.classList.remove('swing-playing')
-        }
-    }, [])
-
     useEffect(() => {
         const stage = stageRef.current
         if (!stage || typeof ResizeObserver === 'undefined') return
@@ -196,7 +219,10 @@ export function SwingScreen({
 
     return (
         <div className="swing-screen">
-            <header className="swing-header">
+            <header
+                className="swing-header"
+                data-ready={game.preparation.ready}
+            >
                 <div className="swing-header__title">
                     <h1>Teia Urbana</h1>
                     <p className="swing-lead">
@@ -218,10 +244,11 @@ export function SwingScreen({
                     {!online ? (
                         <Button
                             variant="secondary"
+                            className="swing-restart"
                             onClick={game.restart}
                             disabled={game.phase !== 'playing'}
                         >
-                            Voltar ao início
+                            Reiniciar passeio
                         </Button>
                     ) : null}
                     {onChangeMap ? (
@@ -229,17 +256,10 @@ export function SwingScreen({
                             Trocar mapa
                         </Button>
                     ) : null}
-                    <DrawerToggle
-                        open={debugDrawer.open}
-                        panelId={debugDrawer.panelId}
-                        onToggle={debugDrawer.toggle}
-                    >
-                        Depuração
-                    </DrawerToggle>
                 </div>
             </header>
 
-            <div className="swing-layout">
+            <div className="swing-layout" data-ready={game.preparation.ready}>
                 <Panel aria-label="Cidade" className="swing-stage-panel">
                     <div
                         ref={stageRef}
@@ -316,134 +336,156 @@ export function SwingScreen({
                         {game.preparation.ready && (
                             <SwingFeedback input={feedbackInput} />
                         )}
-                        <div
-                            className="swing-preparation-surface"
-                            data-ready={game.preparation.ready}
-                        >
-                            <Panel
-                                raised
-                                aria-label="Preparação dos controles"
-                                className="swing-preparation"
-                                hidden={game.preparation.ready}
-                            >
-                                <h2>Preparar para jogar</h2>
-                                <label>
-                                    Controles
-                                    <select
-                                        aria-label="Controles"
-                                        value={game.preparation.mode}
-                                        onChange={(event) => {
-                                            const value =
-                                                event.currentTarget.value
-                                            if (
-                                                value === 'face' ||
-                                                value === 'hands' ||
-                                                value === 'keyboard'
-                                            )
-                                                game.setControlMode(value)
-                                            if (value === 'keyboard')
-                                                camera.stop()
-                                        }}
-                                    >
-                                        <option value="face">
-                                            Rosto e mãos
-                                        </option>
-                                        <option value="hands">
-                                            Mãos e olhar automático
-                                        </option>
-                                        <option value="keyboard">
-                                            Somente teclado
-                                        </option>
-                                    </select>
-                                </label>
-                                {game.preparation.mode !== 'keyboard' && (
-                                    <label>
-                                        Mãos para jogar
-                                        <select
-                                            aria-label="Mãos para jogar"
-                                            value={game.preparation.handCount}
-                                            onChange={(event) =>
-                                                game.setPreparationHands(
-                                                    event.currentTarget
-                                                        .value === '2'
-                                                        ? 2
-                                                        : 1,
-                                                )
-                                            }
-                                        >
-                                            <option value="1">
-                                                Uma mão (qualquer uma)
-                                            </option>
-                                            <option value="2">Duas mãos</option>
-                                        </select>
-                                    </label>
-                                )}
-                            </Panel>
-                            {!game.preparation.ready && (
-                                <div className="swing-calibration-cue">
-                                    <span
-                                        className="swing-calibration-center"
-                                        aria-hidden="true"
-                                    >
-                                        +
-                                    </span>
-                                    <p
-                                        className="swing-preparation-instruction"
-                                        aria-live="polite"
-                                    >
-                                        {game.trackerFailure ||
-                                            game.faceTrackerFailure ||
-                                            (game.trackerStatus === 'loading' ||
-                                            game.faceTrackerStatus === 'loading'
-                                                ? 'Carregando reconhecimento…'
-                                                : game.preparation.mode !==
-                                                        'keyboard' &&
-                                                    !camera.isActive
-                                                  ? 'Ative a câmera aqui e olhe para o centro da cidade.'
-                                                  : game.preparation.message)}
-                                    </p>
-                                    {!game.preparation.ready && (
-                                        <progress
-                                            aria-label="Progresso da etapa"
-                                            max={1}
-                                            value={game.preparation.progress}
-                                        />
-                                    )}
-                                    {game.preparation.mode === 'keyboard' &&
-                                        !game.preparation.ready && (
-                                            <Button
-                                                disabled={
-                                                    game.phase !== 'playing'
-                                                }
-                                                onClick={() => {
-                                                    game.confirmPreparation()
-                                                    sceneRef.current?.focus()
-                                                }}
-                                            >
-                                                Iniciar com teclado
-                                            </Button>
-                                        )}
-                                    {(game.trackerFailure ||
-                                        game.faceTrackerFailure) && (
-                                        <>
-                                            <Button
-                                                onClick={game.retryTrackers}
-                                            >
-                                                Tentar detectores novamente
-                                            </Button>
-                                        </>
-                                    )}
-                                </div>
+                        {!game.preparation.ready &&
+                            game.preparation.mode !== 'keyboard' && (
+                                <span
+                                    className="swing-calibration-center"
+                                    aria-hidden="true"
+                                >
+                                    +
+                                </span>
                             )}
+                    </div>
+                    <div className="swing-stage-footer">
+                        <p className="swing-credit" data-testid="map-credit">
+                            {game.attribution.includes('OpenStreetMap') ? (
+                                <a href="swing/LICENSE.txt">
+                                    {game.attribution}
+                                </a>
+                            ) : (
+                                game.attribution
+                            )}
+                        </p>
+                    </div>
+                </Panel>
+
+                <div className="swing-side">
+                    <div
+                        className="swing-preparation-surface"
+                        data-ready={game.preparation.ready}
+                    >
+                        <Panel
+                            raised
+                            aria-label="Preparação dos controles"
+                            className="swing-preparation"
+                            hidden={game.preparation.ready}
+                        >
+                            <h2>Preparar para jogar</h2>
+                            {game.preparation.mode !== 'keyboard' && (
+                                <SegmentedControl
+                                    legend="Mãos para jogar"
+                                    name="swing-preparation-hands"
+                                    value={
+                                        game.preparation.handCount === 2
+                                            ? '2'
+                                            : '1'
+                                    }
+                                    options={HAND_OPTIONS}
+                                    onChange={(count) =>
+                                        game.setPreparationHands(
+                                            count === '2' ? 2 : 1,
+                                        )
+                                    }
+                                />
+                            )}
+                            <details className="swing-control-details">
+                                <summary>
+                                    <span>Tipo de controle</span>
+                                    <small>
+                                        {
+                                            CONTROL_OPTIONS.find(
+                                                ({ value }) =>
+                                                    value ===
+                                                    game.preparation.mode,
+                                            )?.label
+                                        }
+                                    </small>
+                                </summary>
+                                <SegmentedControl
+                                    legend="Controles"
+                                    name="swing-control-mode"
+                                    hideLegend
+                                    value={game.preparation.mode}
+                                    options={CONTROL_OPTIONS}
+                                    onChange={(mode) => {
+                                        game.setControlMode(mode)
+                                        if (mode === 'keyboard') camera.stop()
+                                    }}
+                                />
+                            </details>
+                        </Panel>
+                        {!game.preparation.ready && (
+                            <div className="swing-calibration-cue">
+                                <p
+                                    className="swing-preparation-instruction"
+                                    aria-live="polite"
+                                >
+                                    {game.trackerFailure ||
+                                        game.faceTrackerFailure ||
+                                        (game.trackerStatus === 'loading' ||
+                                        game.faceTrackerStatus === 'loading'
+                                            ? 'Carregando reconhecimento…'
+                                            : game.preparation.mode !==
+                                                    'keyboard' &&
+                                                !camera.isActive
+                                              ? 'Ative a câmera para preparar os gestos.'
+                                              : game.preparation.message)}
+                                </p>
+                                {!game.preparation.ready && (
+                                    <progress
+                                        aria-label="Progresso da etapa"
+                                        max={1}
+                                        value={game.preparation.progress}
+                                    />
+                                )}
+                                {game.preparation.mode === 'keyboard' &&
+                                    !game.preparation.ready && (
+                                        <Button
+                                            disabled={game.phase !== 'playing'}
+                                            onClick={() => {
+                                                game.confirmPreparation()
+                                                sceneRef.current?.focus()
+                                            }}
+                                        >
+                                            Iniciar com teclado
+                                        </Button>
+                                    )}
+                                {(game.trackerFailure ||
+                                    game.faceTrackerFailure) && (
+                                    <>
+                                        <Button onClick={game.retryTrackers}>
+                                            Tentar detectores novamente
+                                        </Button>
+                                    </>
+                                )}
+                            </div>
+                        )}
+                        <div
+                            hidden={
+                                game.preparation.mode === 'keyboard' ||
+                                undefined
+                            }
+                        >
                             <CameraPanel
                                 camera={camera}
                                 videoRef={videoRef}
+                                hideInactivePreview
+                                collapsiblePreview={game.preparation.ready}
+                                footer={<PrivacyNotice />}
                                 overlay={
                                     <>
                                         <HandOverlay canvasRef={overlayRef} />
                                         {camera.isActive &&
                                             !game.preparation.ready && (
                                                 <PreparationOverlay
+                                                    handCount={
+                                                        game.preparation
+                                                            .handCount
+                                                    }
+                                                    showFace={
+                                                        game.preparation
+                                                            .mode === 'face'
+                                                    }
                                                     videoRef={videoRef}
                                                 />
                                             )}
@@ -452,19 +494,7 @@ export function SwingScreen({
                             />
                         </div>
                     </div>
-                    <div className="swing-stage-footer">
-                        <p className="swing-credit" data-testid="map-credit">
-                            {game.attribution.includes('OpenStreetMap') ? (
-                                <a href="swing/LICENSE.txt">{game.attribution}</a>
-                            ) : (
-                                game.attribution
-                            )}
-                        </p>
-                        <PrivacyNotice />
-                    </div>
-                </Panel>
 
-                <div className="swing-side">
                     <Button variant="secondary" onClick={game.recalibrate}>
                         Recalibrar controles
                     </Button>
@@ -664,6 +694,16 @@ export function SwingScreen({
                             ))}
                         </ul>
                     </Panel>
+                    <div>
+                        <Button
+                            variant="text"
+                            aria-expanded={debugDrawer.open}
+                            aria-controls={debugDrawer.panelId}
+                            onClick={debugDrawer.toggle}
+                        >
+                            Depuração
+                        </Button>
+                    </div>
                 </div>
             </div>
             <DrawerPanel open={debugDrawer.open} panelId={debugDrawer.panelId}>

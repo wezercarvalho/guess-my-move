@@ -3,6 +3,7 @@ import { Button, Panel } from '../design/index.js'
 import { type CityCatalog } from './cityCatalog.js'
 import { TRAINING_MAP } from './training.js'
 import { SwingScreen } from './SwingScreen.js'
+import { SwingPageHeading } from './SwingPageHeading.js'
 import { SwingMultiplayerClient } from './multiplayerClient.js'
 import { type SwingDeps } from './useSwingGame.js'
 
@@ -21,6 +22,7 @@ export function SwingOnline({
     const view = useSyncExternalStore(client.subscribe, client.getSnapshot)
     const [nickname, setNickname] = useState('')
     const [code, setCode] = useState('')
+    const [copyFeedback, setCopyFeedback] = useState('')
     const [city, setCity] = useState(TRAINING_MAP.id)
     const [prepared, setPrepared] = useState(false)
     const [preparationEpoch, setPreparationEpoch] = useState(0)
@@ -42,6 +44,17 @@ export function SwingOnline({
     const map = maps.find((candidate) => candidate.id === room?.cityId)
     const connected = view.connection === 'connected'
     const busy = view.pending || !connected || view.stale
+    const canCreate = !busy && nickname.trim().length >= 2
+    const canJoin = canCreate && code.trim().length === 6
+
+    async function copyRoomCode(roomCode: string) {
+        try {
+            await navigator.clipboard.writeText(roomCode)
+            setCopyFeedback('Código copiado.')
+        } catch {
+            setCopyFeedback('Selecione o código para copiar.')
+        }
+    }
     useEffect(() => {
         if (
             room?.status === 'finished' &&
@@ -93,106 +106,142 @@ export function SwingOnline({
                       ? 'Coletem juntos os sinais luminosos pela cidade.'
                       : 'A partida começa quando as duas pessoas estiverem prontas.'
     const feedback = (
-        <Panel
-            raised
-            aria-label="Sala cooperativa"
-            className="swing-online-feedback"
-        >
-            <h2 className="swing-online-feedback__title">
-                Cooperativo online{room ? ` · Sala ${room.roomCode}` : ''}
-            </h2>
-            <p
-                className="swing-online-feedback__status"
-                role="status"
-                aria-live="polite"
-            >
-                {room || !connected
-                    ? status
-                    : 'Conectado. Crie ou entre em uma sala.'}
-            </p>
-            {view.error ? (
+        <Panel aria-label="Sala cooperativa" className="swing-online-feedback">
+            <div className="swing-room-heading">
+                <h2 className="swing-online-feedback__title">
+                    {room?.status === 'finished'
+                        ? 'Objetivos concluídos'
+                        : 'Cooperativo online'}
+                    {room && <span> · Sala {room.roomCode}</span>}
+                </h2>
+                <p
+                    className="swing-online-feedback__status"
+                    role="status"
+                    aria-live="polite"
+                >
+                    {room || !connected
+                        ? status
+                        : 'Conectado. Crie ou entre em uma sala.'}
+                </p>
+            </div>
+            {view.error && (
                 <p className="swing-online-feedback__error" role="alert">
                     {view.error}
                 </p>
-            ) : null}
-            {view.connection === 'disconnected' && view.access ? (
+            )}
+            {view.connection === 'disconnected' && view.access && (
                 <Button onClick={() => client.connect()}>Tentar retomar</Button>
-            ) : null}
-            {room ? (
+            )}
+            {room && (
                 <>
-                    <ul className="swing-online-feedback__players">
+                    <ul
+                        className="swing-online-feedback__players"
+                        aria-label="Jogadores na sala"
+                    >
                         {room.players.map((player, index) => (
                             <li key={player.id}>
                                 <span
-                                    style={{
-                                        color:
-                                            index === 0 ? '#00d5ff' : '#ffb84d',
-                                    }}
+                                    className="swing-room-player"
+                                    data-player={index}
+                                    aria-hidden="true"
                                 >
                                     ●
-                                </span>{' '}
-                                {player.nickname}
-                                {player.id === me?.id ? ' (você)' : ''} ·{' '}
-                                {!player.connected
-                                    ? 'desconectado'
-                                    : room.status === 'finished'
-                                      ? player.rematchReady
-                                          ? 'nova partida confirmada'
-                                          : 'aguardando confirmação'
-                                      : player.ready
-                                        ? 'pronto'
-                                        : 'preparando'}
+                                </span>
+                                <strong>
+                                    {player.nickname}
+                                    {player.id === me?.id ? ' (você)' : ''}
+                                </strong>
+                                <span className="swing-room-player-state">
+                                    {!player.connected
+                                        ? 'Desconectado'
+                                        : room.status === 'finished'
+                                          ? player.rematchReady
+                                              ? 'Nova partida confirmada'
+                                              : 'Aguardando confirmação'
+                                          : player.ready
+                                            ? 'Pronto'
+                                            : 'Preparando'}
+                                </span>
                             </li>
                         ))}
+                        {room.players.length < 2 && (
+                            <li>
+                                <strong>Vaga disponível</strong>
+                                <span className="swing-room-player-state">
+                                    Aguardando entrada
+                                </span>
+                            </li>
+                        )}
                     </ul>
-                    {room.players.length < 2 ? (
-                        <p className="swing-online-feedback__hint">
-                            Aguardando a segunda pessoa. Compartilhe o código da
-                            sala.
+                    {room.status !== 'waiting' && (
+                        <p className="swing-online-feedback__progress">
+                            Objetivos:{' '}
+                            <strong>
+                                {
+                                    room.objectives.filter(
+                                        (objective) =>
+                                            objective.collectedBy !== null,
+                                    ).length
+                                }
+                                /{room.objectives.length}
+                            </strong>
                         </p>
-                    ) : null}
-                    <p className="swing-online-feedback__progress">
-                        Objetivos:{' '}
-                        {
-                            room.objectives.filter(
-                                (objective) => objective.collectedBy !== null,
-                            ).length
-                        }
-                        /{room.objectives.length}
-                    </p>
-                    {room.status === 'waiting' ? (
-                        <Button
-                            disabled={busy || !me || !prepared}
-                            onClick={() => {
-                                void client.ready(!me?.ready)
-                            }}
-                        >
-                            {me?.ready
-                                ? 'Ainda não estou pronto'
-                                : 'Estou pronto'}
+                    )}
+                    <div className="swing-room-actions">
+                        {room.status === 'waiting' && (
+                            <>
+                                <Button
+                                    variant={
+                                        room.players.length < 2
+                                            ? 'primary'
+                                            : 'secondary'
+                                    }
+                                    onClick={() =>
+                                        void copyRoomCode(room.roomCode)
+                                    }
+                                >
+                                    Copiar código
+                                </Button>
+                                <Button
+                                    variant={
+                                        room.players.length < 2
+                                            ? 'secondary'
+                                            : 'primary'
+                                    }
+                                    disabled={busy || !me || !prepared}
+                                    onClick={() =>
+                                        void client.ready(!me?.ready)
+                                    }
+                                >
+                                    {me?.ready
+                                        ? 'Ainda não estou pronto'
+                                        : 'Estou pronto'}
+                                </Button>
+                            </>
+                        )}
+                        {room.status === 'finished' && (
+                            <Button
+                                disabled={
+                                    busy || !prepared || !!me?.rematchReady
+                                }
+                                onClick={() => void client.rematch()}
+                            >
+                                {me?.rematchReady
+                                    ? 'Aguardando outra confirmação'
+                                    : 'Nova partida'}
+                            </Button>
+                        )}
+                        <Button variant="text" onClick={exit}>
+                            Sair do cooperativo
                         </Button>
-                    ) : null}
-                    {room.status === 'finished' ? (
-                        <Button
-                            disabled={busy || !prepared || !!me?.rematchReady}
-                            onClick={() => {
-                                void client.rematch()
-                            }}
-                        >
-                            {me?.rematchReady
-                                ? 'Aguardando outra confirmação'
-                                : 'Nova partida'}
-                        </Button>
-                    ) : null}
+                    </div>
+                    {copyFeedback && room.status === 'waiting' && (
+                        <p className="swing-room-copy-feedback" role="status">
+                            {copyFeedback}
+                        </p>
+                    )}
                 </>
-            ) : null}
-            <Button
-                className="swing-online-feedback__leave"
-                variant="text"
-                onClick={exit}
-            >
-                Sair do cooperativo
-            </Button>
+            )}
         </Panel>
     )
     if (room && view.access && map)
@@ -210,89 +259,135 @@ export function SwingOnline({
             </main>
         )
     return (
-        <main className="app app-wide swing-online-lobby">
-            {feedback}
+        <main
+            className="app app-wide swing-online-lobby"
+            aria-labelledby="swing-online-title"
+        >
             {!room ? (
-                <Panel raised>
-                    <label>
-                        Seu apelido
-                        <input
-                            value={nickname}
-                            onChange={(event) =>
-                                setNickname(event.target.value)
-                            }
-                            minLength={2}
-                            maxLength={20}
-                            autoComplete="off"
-                        />
-                    </label>
-                    <form
-                        onSubmit={(event) => {
-                            event.preventDefault()
-                            void client.create(city, nickname)
-                        }}
-                    >
-                        <label>
-                            Cidade
-                            <select
-                                value={city}
-                                onChange={(event) =>
-                                    setCity(event.target.value)
-                                }
+                <>
+                    <SwingPageHeading
+                        id="swing-online-title"
+                        title="Cooperativo online"
+                        description="Crie uma sala ou entre pelo código de quem te convidou."
+                    />
+                    <Panel aria-label="Entrar pelo código">
+                        <p
+                            className="swing-online-feedback__status"
+                            role="status"
+                        >
+                            {connected ? 'Conectado' : status}
+                        </p>
+                        {view.error && (
+                            <p
+                                className="swing-online-feedback__error"
+                                role="alert"
                             >
-                                {maps.map((candidate) => (
-                                    <option
-                                        key={candidate.id}
-                                        value={candidate.id}
-                                    >
-                                        {candidate.name}
-                                    </option>
-                                ))}
-                            </select>
-                        </label>
-                        <Button
-                            type="submit"
-                            disabled={busy || nickname.trim().length < 2}
+                                {view.error}
+                            </p>
+                        )}
+                        <form
+                            className="swing-online-entry"
+                            onSubmit={(event) => {
+                                event.preventDefault()
+                                if (canJoin) void client.join(code, nickname)
+                            }}
                         >
-                            Criar sala
-                        </Button>
-                    </form>
-                    <form
-                        onSubmit={(event) => {
-                            event.preventDefault()
-                            void client.join(code, nickname)
-                        }}
-                    >
-                        <label>
-                            Código da sala
-                            <input
-                                value={code}
-                                onChange={(event) =>
-                                    setCode(event.target.value.toUpperCase())
-                                }
-                                maxLength={6}
-                                autoComplete="off"
-                            />
-                        </label>
-                        <Button
-                            type="submit"
-                            disabled={
-                                busy ||
-                                nickname.trim().length < 2 ||
-                                code.trim().length !== 6
-                            }
+                            <div className="swing-online-nickname">
+                                <label htmlFor="swing-nickname">
+                                    Seu apelido
+                                </label>
+                                <input
+                                    id="swing-nickname"
+                                    value={nickname}
+                                    onChange={(event) =>
+                                        setNickname(event.target.value)
+                                    }
+                                    minLength={2}
+                                    maxLength={20}
+                                    autoComplete="off"
+                                    aria-describedby="swing-nickname-help"
+                                />
+                                <small id="swing-nickname-help">
+                                    2 a 20 caracteres. Visível só na sala.
+                                </small>
+                            </div>
+                            <div className="swing-online-join">
+                                <label>
+                                    Código da sala
+                                    <input
+                                        value={code}
+                                        onChange={(event) =>
+                                            setCode(
+                                                event.target.value.toUpperCase(),
+                                            )
+                                        }
+                                        maxLength={6}
+                                        autoComplete="off"
+                                        autoCapitalize="characters"
+                                    />
+                                </label>
+                                <Button
+                                    type="submit"
+                                    variant="secondary"
+                                    disabled={!canJoin}
+                                >
+                                    Entrar na sala
+                                </Button>
+                            </div>
+                        </form>
+                    </Panel>
+                    <Panel aria-label="Criar uma sala">
+                        <form
+                            className="swing-online-create"
+                            onSubmit={(event) => {
+                                event.preventDefault()
+                                if (canCreate)
+                                    void client.create(city, nickname)
+                            }}
                         >
-                            Entrar na sala
+                            <label>
+                                Cidade
+                                <select
+                                    value={city}
+                                    onChange={(event) =>
+                                        setCity(event.target.value)
+                                    }
+                                >
+                                    {maps.map((candidate) => (
+                                        <option
+                                            key={candidate.id}
+                                            value={candidate.id}
+                                        >
+                                            {candidate.name}
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
+                            <Button type="submit" disabled={!canCreate}>
+                                Criar sala
+                            </Button>
+                        </form>
+                    </Panel>
+                    <div>
+                        <Button variant="text" onClick={exit}>
+                            ← Trocar modo
                         </Button>
-                    </form>
-                </Panel>
-            ) : null}
-            {room && !map ? (
-                <p role="alert">
-                    Esta cidade não está disponível nesta versão. Saia da sala e
-                    atualize o aplicativo.
-                </p>
-            ) : null}
+                    </div>
+                </>
+            ) : (
+                <>
+                    <SwingPageHeading
+                        id="swing-online-title"
+                        title="Sala cooperativa"
+                        description="Confira o estado da conexão."
+                    />
+                    {feedback}
+                    <p role="alert">
+                        Esta cidade não está disponível nesta versão. Saia da
+                        sala e atualize o aplicativo.
+                    </p>
+                </>
+            )}
         </main>
     )
 }

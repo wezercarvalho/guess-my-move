@@ -162,7 +162,7 @@ describe('SwingScreen', () => {
         expect(screen.getByTestId('guide-hint')).toHaveTextContent(/Sem câmera.*Z e X/i)
     })
 
-    it('Voltar ao início zera o contador de teias', async () => {
+    it('Reiniciar passeio zera o contador de teias', async () => {
         const h = await openGame()
         h.run(2)
         h.press(' ')
@@ -171,7 +171,7 @@ describe('SwingScreen', () => {
         await waitFor(() => {
             expect(screen.getByTestId('web-counter')).toHaveTextContent('Teias: 1')
         })
-        fireEvent.click(screen.getByRole('button', { name: /voltar ao início/i }))
+        fireEvent.click(screen.getByRole('button', { name: /reiniciar passeio/i }))
         expect(screen.getByTestId('web-counter')).toHaveTextContent('Teias: 0')
     })
 
@@ -183,7 +183,7 @@ describe('SwingScreen', () => {
             />,
         )
         expect(await screen.findByRole('alert')).toHaveTextContent(/HTTP 404/)
-        expect(screen.getByRole('button', { name: /voltar ao início/i })).toBeDisabled()
+        expect(screen.getByRole('button', { name: /reiniciar passeio/i })).toBeDisabled()
     })
 
     it('avisa que a câmera é processada no navegador', async () => {
@@ -221,25 +221,12 @@ describe('SwingScreen', () => {
         })
     })
 
-    it('o botão de depuração fica no cabeçalho e a gaveta não ocupa a página fechada', async () => {
+    it('a depuração aparece depois do guia e a gaveta começa fechada', async () => {
         await openGame()
-        const header = screen.getByRole('heading', { level: 1, name: 'Teia Urbana' }).closest('header')
-        expect(header).not.toBeNull()
-        expect(within(header as HTMLElement).getByRole('button', { name: 'Depuração' })).toBeInTheDocument()
+        const guide = screen.getByRole('region', { name: 'Passeio' })
+        const debug = screen.getByRole('button', { name: 'Depuração' })
+        expect(guide.compareDocumentPosition(debug) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
         expect(screen.queryByRole('region', { name: 'Depuração' })).not.toBeInTheDocument()
-    })
-
-    it('marca o body enquanto a tela está montada e limpa ao sair', () => {
-        const { unmount } = render(<SwingScreen cameraGetUserMedia={null} deps={harness().deps} />)
-        expect(document.body).toHaveClass('swing-playing')
-        unmount()
-        expect(document.body).not.toHaveClass('swing-playing')
-    })
-
-    it('a tela do jogo usa o contêiner que preenche a janela', async () => {
-        await openGame()
-        expect(document.querySelector('.swing-screen')).not.toBeNull()
-        expect(screen.getByTestId('swing-stage')).toBeInTheDocument()
     })
 
     it('com a câmera ativa, mostra o seletor de direção do olhar e troca para Automática', async () => {
@@ -350,14 +337,16 @@ it('guia preparação por padrão e oferece teclado sem exigir câmera ou ocular
     render(<SwingScreen cameraGetUserMedia={null} deps={h.deps} />)
     await waitFor(()=>expect(screen.getByTestId('game-status')).not.toHaveTextContent('Carregando'))
     expect(screen.getByRole('checkbox',{name:/Controle ocular/})).not.toBeChecked()
-    const city = within(screen.getByTestId('swing-stage'))
-    expect(city.getByRole('region', {name:'Preparação dos controles'})).toBeInTheDocument()
-    expect(city.getByRole('button', {name:'Ativar câmera'})).toBeInTheDocument()
-    expect(city.getByRole('progressbar', {name:'Progresso da etapa'})).toBeInTheDocument()
+    const preparation = screen.getByRole('region', {name:'Preparação dos controles'})
+    expect(within(preparation).getByRole('radio', {name:'Duas mãos'})).toBeChecked()
+    expect(screen.getByRole('button', {name:'Ativar câmera'})).toBeInTheDocument()
+    expect(screen.getByRole('progressbar', {name:'Progresso da etapa'})).toBeInTheDocument()
     expect(screen.getByRole('checkbox',{name:/Controle ocular/})).toBeDisabled()
     h.press(' ');h.run(3,150)
     expect(screen.getByTestId('web-counter')).toHaveTextContent('Teias: 0')
-    fireEvent.change(screen.getByLabelText('Controles',{exact:true}),{target:{value:'keyboard'}})
+    expect(screen.getByRole('radio', { name: 'Duas mãos' })).toBeChecked()
+    fireEvent.click(screen.getByText('Tipo de controle'))
+    fireEvent.click(screen.getByRole('radio',{name:'Somente teclado'}))
     fireEvent.click(screen.getByRole('button',{name:'Iniciar com teclado'}))
     h.run(2,150);h.press(' ');h.run(3,150)
     expect(screen.getByTestId('web-counter')).toHaveTextContent('Teias: 1')

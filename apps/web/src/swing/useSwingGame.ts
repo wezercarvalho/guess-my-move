@@ -107,13 +107,14 @@ export function useSwingGame(options: UseSwingGameOptions): SwingGameView {
         effectsRef,
         deps,
     } = options
-    const [controller] = useState(
-        () =>
-            new SwingController({
-                ...resolveEnv(map, deps),
-                ...(options.online ? { online: options.online } : {}),
-            }),
-    )
+    const [controller] = useState(() => {
+        const instance = new SwingController({
+            ...resolveEnv(map, deps),
+            ...(options.online ? { online: options.online } : {}),
+        })
+        instance.setPreparationHands(2)
+        return instance
+    })
     const snapshot = useSyncExternalStore(
         controller.subscribe,
         controller.getSnapshot,
