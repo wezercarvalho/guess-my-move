@@ -18,6 +18,7 @@ export function lockRows(source, workspaces) {
     const rows = new Map()
     const descriptors = new Map()
     const names = new Map()
+    const resolutions = Object.entries(workspaces['.']?.resolutions ?? {})
     for (const [key, entry] of Object.entries(parse(source))) {
         if (key === '__metadata') continue
         if (!entry?.resolution || !entry.version) throw new Error('Entrada inválida no lock: ' + key)
@@ -38,11 +39,23 @@ export function lockRows(source, workspaces) {
         names.get(name).add(locator)
         for (const descriptor of key.split(', ')) descriptors.set(descriptor, locator)
     }
-    function findDependency(name, range) {
-        const exact = descriptors.get(name + '@' + range)
-        const npm = descriptors.get(name + '@npm:' + range)
-        if (exact || npm) return exact ?? npm
-        throw new Error('Descriptor não encontrado: ' + name + '@' + range)
+    function findDependency(parent, name, range) {
+        const descriptor = name + '@' + range
+        const normalized = name + '@' + (range.includes(':') ? range : 'npm:' + range)
+        // O lock registra o descriptor resolvido, enquanto as arestas podem conservar
+        // o intervalo original. Aplique a primeira regra correspondente do manifesto.
+        const candidates = [name, descriptor, normalized]
+        const parents = [parent, packageName.exec(parent)?.[1]].filter(Boolean)
+        const override = resolutions.find(([key]) =>
+            candidates.includes(key) ||
+            parents.some((owner) => candidates.some((candidate) => key === owner + '/' + candidate)),
+        )?.[1]
+        const selected = override
+            ? name + '@' + (override.includes(':') ? override : 'npm:' + override)
+            : normalized
+        const locator = descriptors.get(selected)
+        if (locator) return locator
+        throw new Error('Descriptor não encontrado: ' + selected)
     }
     for (const [path, manifest] of Object.entries(workspaces)) {
         for (const [kind, deps] of Object.entries({
@@ -50,7 +63,7 @@ export function lockRows(source, workspaces) {
             dev: manifest.devDependencies ?? {},
         })) {
             for (const [name, range] of Object.entries(deps)) {
-                rows.get(findDependency(name, range)).direct.add(path + ':' + kind)
+                rows.get(findDependency(manifest.name + '@workspace:' + path, name, range)).direct.add(path + ':' + kind)
             }
         }
     }
@@ -66,7 +79,7 @@ export function lockRows(source, workspaces) {
                 ? { ...workspace.dependencies, ...workspace.optionalDependencies }
                 : row.dependencies
             for (const [name, range] of Object.entries(deps)) {
-                queue.push(rows.get(findDependency(name, range)))
+                queue.push(rows.get(findDependency(row.locator, name, range)))
             }
             // Peers podem ter múltiplas versões/virtualizações. Marca todos os candidatos,
             // não uma garantia de inclusão no bundle.

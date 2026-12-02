@@ -30,6 +30,21 @@ test('inventário diferencia runtime direto, transitivo, tooling e versões reso
     assert.throws(() => lockRows(source, { ...manifests, 'apps/web': { dependencies: { missing: '1' } } }), /Descriptor não encontrado/)
 })
 
+test('inventário segue resoluções do manifesto raiz para dependências transitivas', () => {
+    const source = JSON.stringify({
+        'web@workspace:apps/web': { version: '0.0.0', resolution: 'web@workspace:apps/web' },
+        'server@workspace:apps/server': { version: '0.0.0', resolution: 'server@workspace:apps/server' },
+        'client@npm:1': { version: '1', resolution: 'client@npm:1', dependencies: { ws: 'npm:~8.21.0' } },
+        'ws@npm:8.23.1': { version: '8.23.1', resolution: 'ws@npm:8.23.1' },
+    })
+    const rows = lockRows(source, {
+        '.': { resolutions: { 'client/ws@npm:~8.21.0': '8.23.1' } },
+        'apps/web': { dependencies: { client: '1' } },
+        'apps/server': {},
+    })
+    assert.deepEqual(rows.find((row) => row.name === 'ws').scope, ['web-candidate'])
+})
+
 test('inspeção distingue licença declarada de arquivo de aviso e preserva versões', () => {
     const dir = mkdtempSync(join(tmpdir(), 'gmm-licenses-'))
     try {
