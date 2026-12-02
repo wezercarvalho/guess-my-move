@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { SwingPreparation, isPositive, faceUsable } from '../src/preparation.js'
+import { SwingPreparation, faceUsable } from '../src/preparation.js'
 import type { FaceReading } from '../src/headLook.js'
 import type { HandPoint } from '../src/pose.js'
 const face = (yaw = 0, pitch = 0): FaceReading => ({
@@ -9,7 +9,7 @@ const face = (yaw = 0, pitch = 0): FaceReading => ({
         { x: 0.6, y: 0.7 },
     ],
 })
-export function palm(positive = false): HandPoint[] {
+function palm(): HandPoint[] {
     const points = Array.from({ length: 21 }, () => ({ x: 0.5, y: 0.5 }))
     points[0] = { x: 0.5, y: 0.8 }
     for (const [base, tip, x] of [
@@ -19,24 +19,14 @@ export function palm(positive = false): HandPoint[] {
         [17, 20, 0.7],
     ]) {
         points[base] = { x: x, y: 0.6 }
-        points[tip] = { x: x, y: positive ? 0.62 : 0.25 }
+        points[tip] = { x: x, y: 0.25 }
     }
     points[2] = { x: 0.35, y: 0.65 }
     points[3] = { x: 0.35, y: 0.48 }
-    points[4] = { x: 0.35, y: positive ? 0.25 : 0.5 }
+    points[4] = { x: 0.35, y: 0.5 }
     return points
 }
 describe('preparação guiada', () => {
-    it('positivo exige polegar vertical e quatro dedos fechados', () => {
-        expect(isPositive(palm(true))).toBe(true)
-        expect(isPositive(palm())).toBe(false)
-        const side = palm(true)
-        side[4] = { x: 0.1, y: 0.65 }
-        expect(isPositive(side)).toBe(false)
-        expect(isPositive([])).toBe(false)
-        side[4] = { x: NaN, y: 0.2 }
-        expect(isPositive(side)).toBe(false)
-    })
     it('rosto precisa enquadramento e matriz válida', () => {
         expect(faceUsable(face())).toBe(true)
         expect(faceUsable({ ...face(), orientation: null })).toBe(false)
@@ -44,7 +34,7 @@ describe('preparação guiada', () => {
             faceUsable({ ...face(), landmarks: [{ x: -0.1, y: 0.4 }] }),
         ).toBe(false)
     })
-    it('frames repetidos não calibram; face ausente reinicia', () => {
+    it('frames repetidos não calibram e uma perda breve preserva a etapa', () => {
         const p = new SwingPreparation()
         for (let i = 0; i < 30; i++)
             p.sample({ at: 0, face: face(), hands: [] })
@@ -53,7 +43,9 @@ describe('preparação guiada', () => {
             p.sample({ at: i * 60, face: face(), hands: [] })
         expect(p.view.step).toBe('left')
         p.sample({ at: 1300, face: null, hands: [] })
-        expect(p.view.step).toBe('face')
+        expect(p.view.step).toBe('left')
+        expect(p.view.progress).toBe(0)
+        expect(p.view.message).toMatch(/rosto não encontrado/i)
     })
     it('confere sentidos invertidos e retorna ao centro antes das mãos', () => {
         const p = new SwingPreparation()
@@ -77,26 +69,30 @@ describe('preparação guiada', () => {
             pitch: 0.2,
         })
     })
-    it('consome positivo apenas após preparar e soltar; libera com palma neutra', () => {
+    it('conclui com as palmas e permite baixar as mãos para tocar no botão', () => {
         const p = new SwingPreparation()
-        p.configure('hands', 1)
-        let at = 0
-        const hold = (h: HandPoint[], n: number) => {
-            for (let i = 0; i < n; i++)
-                p.sample({ at: (at += 60), face: null, hands: [h] })
-        }
-        hold(palm(true), 20)
-        expect(p.view.step).toBe('hands')
-        hold(palm(), 12)
-        expect(p.view.step).toBe('confirm')
-        hold(palm(true), 15)
-        expect(p.view.step).toBe('release')
-        hold(palm(true), 20)
-        expect(p.view.ready).toBe(false)
-        hold(palm(), 5)
+        p.configure('hands', 2)
+        for (let at = 0; at <= 600; at += 60)
+            p.sample({ at, face: null, hands: [palm(), palm()] })
+        expect(p.view.step).toBe('ready')
         expect(p.view.ready).toBe(true)
-        p.sample({ at: (at += 60), face: null, hands: [] })
+        p.sample({ at: 660, face: null, hands: [] })
+        p.expire(5000)
+        expect(p.view.ready).toBe(true)
+        p.restart()
         expect(p.view.ready).toBe(false)
+    })
+    it('usa a mesma leitura para o feedback e a progressão da calibragem', () => {
+        const p = new SwingPreparation()
+        p.configure('hands', 2)
+        const valid = palm().map(({ x, y }) => ({ x: x + 0.15, y }))
+        const cropped = palm().map(({ x, y }) => ({ x, y: y - 0.3 }))
+        for (let at = 0; at <= 660; at += 60)
+            p.sample({ at, face: null, hands: [cropped, valid] })
+        expect(p.view.palms).toEqual({ left: true, right: false })
+        expect(p.view.ready).toBe(false)
+        p.expire(1200)
+        expect(p.view.palms).toEqual({ left: false, right: false })
     })
     it('teclado exige confirmação explícita e não exige câmera', () => {
         const p = new SwingPreparation()
@@ -128,9 +124,12 @@ it('reiniciar no meio da conferência não dispensa os sentidos restantes', () =
     expect(p.view.step).toBe('face')
 })
 
-it('não confirma um sentido alternando lados durante a janela',()=>{
-    const p=new SwingPreparation();let at=0
-    for(let i=0;i<22;i++)p.sample({at:at+=60,face:face(),hands:[]})
-    for(let i=0;i<20;i++)p.sample({at:at+=60,face:face(i%2?.2:-.2),hands:[]})
+it('não confirma um sentido alternando lados durante a janela', () => {
+    const p = new SwingPreparation()
+    let at = 0
+    for (let i = 0; i < 22; i++)
+        p.sample({ at: (at += 60), face: face(), hands: [] })
+    for (let i = 0; i < 20; i++)
+        p.sample({ at: (at += 60), face: face(i % 2 ? 0.2 : -0.2), hands: [] })
     expect(p.view.step).toBe('left')
 })

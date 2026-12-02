@@ -38,75 +38,75 @@ try{
     const {createServerApp}=await import(pathToFileURL(resolve(root,'apps/server/dist/app.setup.js')).href)
     app=await createServerApp({logger:false});await app.listen(0,'127.0.0.1');apiOrigin=`http://127.0.0.1:${app.getHttpServer().address().port}`
     browser=await chromium.launch({headless:true,...(process.env.GMM_CHROMIUM_PATH?{executablePath:process.env.GMM_CHROMIUM_PATH}:{}),args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream']})
-    const context=await browser.newContext({viewport:{width:1280,height:720},permissions:['camera']})
-    const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message))
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, permissions: ['camera'] })
+    const trackedPage = async () => {
+        const page = await context.newPage()
+        page.on('pageerror', error => errors.push(error.message))
+        return page
+    }
+    const prepareWithKeyboard = async (page) => {
+        await page.getByRole('button', { name: 'Usar teclado', exact: true }).click()
+        await page.getByRole('button', { name: 'Iniciar com teclado', exact: true }).click()
+    }
+    const cameraButton = (page) => page.getByRole('button', { name: 'Ativar câmera', exact: true })
+    const page = await trackedPage()
     await page.goto(`${origin}/swing.html?mode=training&delegate=CPU`)
-    await page.getByLabel('Controles',{exact:true}).waitFor()
-    await page.waitForFunction(()=>!document.querySelector('[data-testid="game-status"]')?.textContent?.includes('Carregando'))
-    await page.keyboard.press('Space');await page.waitForTimeout(300)
-    assert.match(await page.getByTestId('web-counter').textContent(),/Teias: 0/)
-    assert.equal(await page.getByRole('checkbox',{name:/Controle ocular/}).isChecked(),false)
-    assert.equal(await page.getByRole('checkbox',{name:/Controle ocular/}).isDisabled(),true)
-    await page.getByLabel('Controles',{exact:true}).selectOption('keyboard')
-    await page.getByRole('button',{name:'Iniciar com teclado',exact:true}).click()
-    assert.equal(await page.evaluate(()=>document.activeElement?.tagName),'CANVAS')
-    await page.keyboard.down('Space');await page.waitForFunction(()=>document.querySelector('[data-testid="web-counter"]')?.textContent==='Teias: 1');await page.keyboard.up('Space')
-    assert.match(await page.getByTestId('web-counter').textContent(),/Teias: 1/)
-    await page.getByRole('button',{name:'Voltar ao início',exact:true}).click()
-    assert.equal(await page.getByRole('button',{name:'Iniciar com teclado',exact:true}).count(),1)
-    const checkCalibrationLayout = async () => {
-    for(const viewport of [{width:1280,height:720},{width:1920,height:1080},{width:640,height:360}]){
+    await cameraButton(page).waitFor()
+    assert.match(await page.getByTestId('web-counter').textContent(), /Teias: 0/)
+    await page.keyboard.press('Space')
+    assert.match(await page.getByTestId('web-counter').textContent(), /Teias: 0/)
+    assert.equal(await page.getByText(/controle ocular/i).count(), 0)
+    assert.equal(await page.getByText(/faça um positivo/i).count(), 0)
+    for (const viewport of [{ width: 320, height: 568 }, { width: 844, height: 390 }, { width: 1280, height: 800 }]) {
         await page.setViewportSize(viewport)
-        await page.getByTestId('swing-stage').scrollIntoViewIfNeeded()
-        const geometry = await page.evaluate(() => {
-            const stage=document.querySelector('[data-testid="swing-stage"]').getBoundingClientRect()
-            const center=document.querySelector('.swing-calibration-center').getBoundingClientRect()
-            const cue=document.querySelector('.swing-calibration-cue').getBoundingClientRect()
-            const camera=document.querySelector('.swing-preparation-surface .camera-panel').getBoundingClientRect()
-            return {viewport:[innerWidth,innerHeight],stage:stage.toJSON(),cue:cue.toJSON(),camera:camera.toJSON(),dx: Math.abs(center.x+center.width/2-stage.x-stage.width/2),dy:Math.abs(center.y+center.height/2-stage.y-stage.height/2),inside:cue.x>=stage.x && cue.right<=stage.right && camera.bottom<=stage.bottom,overlap:cue.bottom>camera.top}
-        })
-        assert.ok(geometry.dx<2 && geometry.dy<2,JSON.stringify(geometry))
-        assert.equal(geometry.inside,true)
-        assert.equal(geometry.overlap,false,JSON.stringify(geometry))
-        assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true)
+        const box = await cameraButton(page).boundingBox()
+        assert.ok(box && box.y >= 0 && box.y + box.height <= viewport.height, JSON.stringify({ viewport, box }))
     }
-    }
-    await checkCalibrationLayout()
-    await page.setViewportSize({width:1280,height:720})
-    if(process.env.GMM_SCREENSHOT_PATH)await page.screenshot({path:process.env.GMM_SCREENSHOT_PATH,fullPage:true})
-    await page.getByLabel('Controles',{exact:true}).selectOption('face')
-    await page.getByRole('button',{name:'Ativar câmera',exact:true}).click()
-    await page.getByRole('button',{name:'Parar câmera',exact:true}).waitFor()
-    assert.equal(await page.getByTestId('swing-stage').getByTestId('camera-preview').count(),1)
-    await page.waitForFunction(()=>!document.body.textContent.includes('Carregando reconhecimento'),null,{timeout:60000})
-    assert.equal(await page.getByRole('button',{name:'Tentar detectores novamente'}).count(),0)
-    await checkCalibrationLayout()
-    await page.setViewportSize({width:1280,height:720})
+    await cameraButton(page).click()
+    const video = page.getByTestId('camera-preview')
+    await page.getByRole('button', { name: 'Parar câmera', exact: true }).waitFor()
+    await page.getByText(/Rosto não encontrado/).waitFor({ timeout: 60000 })
+    const [cue, preview] = await Promise.all([page.locator('.swing-calibration-copy').boundingBox(), video.boundingBox()])
+    assert.ok(cue && preview && cue.y + cue.height < preview.y)
+    assert.ok(Math.abs(cue.x + cue.width / 2 - preview.x - preview.width / 2) < 2)
+    if (process.env.GMM_SCREENSHOT_PATH) await page.screenshot({ path: process.env.GMM_SCREENSHOT_PATH })
+    const persistentVideo = await video.elementHandle()
+    await prepareWithKeyboard(page)
+    await page.getByRole('heading', { name: 'Teia Urbana', exact: true }).waitFor()
+    assert.equal(await persistentVideo.evaluate(element => element.isConnected), true)
+    assert.equal(await page.evaluate(() => document.activeElement?.tagName), 'CANVAS')
+    await page.keyboard.down('Space')
+    await page.waitForFunction(() => document.querySelector('[data-testid="web-counter"]')?.textContent === 'Teias: 1')
+    await page.keyboard.up('Space')
 
-    assert.match(await page.getByTestId('web-counter').textContent(),/Teias: 0/)
-    await page.getByRole('button',{name:'Parar câmera',exact:true}).click()
-    const other=await context.newPage();other.on('pageerror',e=>errors.push(e.message))
-    for(const [p,name] of [[page,'Pessoa A'],[other,'Pessoa B']]){
-        await p.goto(`${origin}/swing.html`)
-        await p.getByRole('button',{name:'Cooperativo online',exact:true}).click()
-        await p.getByLabel('Seu apelido').fill(name)
+    const guest = await trackedPage()
+    for (const [client, name] of [[page, 'Pessoa A'], [guest, 'Pessoa B']]) {
+        await client.goto(`${origin}/swing.html`)
+        await client.getByRole('button', { name: 'Abrir cooperativo online', exact: true }).click()
+        await client.getByLabel('Seu apelido').fill(name)
     }
-    await page.getByRole('button',{name:'Criar sala',exact:true}).click()
-    const heading=page.getByRole('heading',{name:/Sala [A-Z0-9]{6}/})
-    await heading.waitFor();const code=(await heading.textContent()).match(/Sala ([A-Z0-9]{6})/)[1]
-    await other.getByLabel('Código da sala').fill(code);await other.getByRole('button',{name:'Entrar na sala',exact:true}).click()
-    for(const p of [page,other])await p.getByLabel('Controles',{exact:true}).waitFor()
-    const video=await page.getByTestId('camera-preview').elementHandle()
-    await page.getByLabel('Controles',{exact:true}).selectOption('keyboard');await page.getByRole('button',{name:'Iniciar com teclado',exact:true}).click()
-    await page.waitForFunction(()=>document.querySelector('.swing-online-feedback__players')?.textContent?.includes('pronto'))
-    assert.match(await page.locator('.swing-online-feedback__status').textContent(),/duas pessoas/)
-    await other.getByLabel('Controles',{exact:true}).selectOption('keyboard');await other.getByRole('button',{name:'Iniciar com teclado',exact:true}).click()
-    await page.waitForFunction(()=>document.querySelector('.swing-online-feedback__status')?.textContent?.includes('Coletem juntos'))
-    assert.equal(await video.evaluate(el=>el.isConnected),true)
-    assert.deepEqual(errors,[])
-    const report={result:'PASS',browser:browser.version(),scenarios:['local input gate','keyboard explicit start','restart confirmation','ocular off by default','responsive widths and centered city calibration without overlap','real MediaPipe assets with synthetic camera/no face','cooperative two-client readiness','persistent camera element lobby to playing'],limitations:['no physical camera or ocular accuracy measurement','software WebGL','loopback only']}
-    if(process.argv[2])await writeFile(resolve(process.argv[2]),JSON.stringify(report,null,2)+'\n')
-    console.log(JSON.stringify(report));await context.close()
+    await page.getByRole('button', { name: 'Criar sala', exact: true }).click()
+    const heading = page.getByRole('heading', { name: /Sala [A-Z0-9]{6}/ })
+    const code = (await heading.textContent()).match(/Sala ([A-Z0-9]{6})/)[1]
+    await guest.getByLabel('Código da sala').fill(code)
+    await guest.getByRole('button', { name: 'Entrar na sala', exact: true }).click()
+    await guest.getByText('Pessoa B (você)', { exact: true }).waitFor()
+    const roomVideo = await page.getByTestId('camera-preview').elementHandle()
+    await prepareWithKeyboard(page)
+    await page.getByText('Pronto', { exact: true }).waitFor()
+    await prepareWithKeyboard(guest)
+    await page.getByText(/Coletem juntos/).first().waitFor()
+    assert.equal(await roomVideo.evaluate(element => element.isConnected), true)
+    assert.deepEqual(errors, [])
+    const report = {
+        result: 'PASS',
+        browser: browser.version(),
+        scenarios: ['activation above the fold', 'aligned instruction and camera', 'MediaPipe with synthetic camera', 'keyboard start', 'two-client cooperative with a persistent video element'],
+        limitations: ['software WebGL', 'loopback only', 'no physical camera or gesture accuracy measurement'],
+    }
+    if (process.argv[2]) await writeFile(resolve(process.argv[2]), JSON.stringify(report, null, 2) + '\n')
+    console.log(JSON.stringify(report))
+    await context.close()
 }catch(error){
     console.error('Browser errors:',errors)
     for(const context of browser?.contexts()??[])for(const page of context.pages())console.error('Visible page:',(await page.locator('body').innerText()).slice(0,2000))

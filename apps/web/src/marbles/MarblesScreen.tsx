@@ -1,7 +1,7 @@
 import { modes, type Outcome } from '@guess-my-move/marbles'
 import { useRef } from 'react'
 
-import { CameraPanel } from '../camera/CameraPanel.js'
+import { CameraActivation, CameraPanel } from '../camera/CameraPanel.js'
 import { type GetUserMedia } from '../camera/cameraService.js'
 import { useCamera } from '../camera/useCamera.js'
 import {
@@ -319,6 +319,9 @@ export function MarblesScreen({
                             : 'Sala online'}
                 </Eyebrow>
                 <h1>Bolita</h1>
+                {!finished && (!camera.isActive || game.choosing) && (
+                    <CameraActivation camera={camera} />
+                )}
                 {!game.choosing && (
                     <div className="marbles-context">
                         <p className="match-mode" data-testid="match-mode">
@@ -508,6 +511,7 @@ export function MarblesScreen({
                             overlay={<HandOverlay canvasRef={overlayRef} />}
                             hideInactivePreview
                             collapsiblePreview={Boolean(match)}
+                            externalActivation={!finished}
                             footer={<PrivacyNotice />}
                         />
                         {!match && game.failureReason && (

@@ -1,4 +1,4 @@
-import { EyeAssist, SwingPreparation, type ControlMode } from '@guess-my-move/swing'
+import { EyeAssist, pointsVisible, SwingPreparation, type ControlMode } from '@guess-my-move/swing'
 import { AsyncTrackerResource } from '../capture/asyncTrackerResource.js'
 import { VideoFrameGate } from '../capture/videoFrameGate.js'
 import { OnlineSwingSession } from './onlineSession.js'
@@ -156,7 +156,7 @@ export class SwingController {
     private appliedEye = {yaw:0,pitch:0}
     private readonly preparation = new SwingPreparation()
     private controlsWereSuspended = true
-    private preparationWasReady = false
+    private waitingForHands = false
     private lastFaceAt = -Infinity
     private readonly headLook: HeadLook = createHeadLook()
     private readonly headTurn = createHeadTurn()
@@ -307,7 +307,7 @@ export class SwingController {
         this.eye.enable(false)
         this.preparationAccepted = false
         this.preparation.configure(mode, this.preparation.view.handCount)
-        this.preparationWasReady = false
+        this.waitingForHands = false
         this.setLookMode(mode === 'face' ? 'face' : 'auto')
         this.clearControls()
         this.emit()
@@ -315,7 +315,7 @@ export class SwingController {
     readonly setPreparationHands = (count: 1 | 2): void => {
         this.preparationAccepted = false
         this.preparation.configure(this.preparation.view.mode, count)
-        this.preparationWasReady = false
+        this.waitingForHands = false
         this.clearControls()
         this.emit()
     }
@@ -324,17 +324,16 @@ export class SwingController {
         if (!this.preparation.view.ready) return
         this.preparationAccepted = true
         this.clearControls()
-        if (this.preparation.view.mode === 'keyboard') {
-            this.controlsWereSuspended = false
-            this.preparationWasReady = true
-        }
+        const keyboard = this.preparation.view.mode === 'keyboard'
+        this.waitingForHands = !keyboard && this.env.confirmGestureEntry === true
+        if (keyboard) this.controlsWereSuspended = false
         this.emit()
     }
     readonly recalibrate = (): void => {
         this.eye.invalidate()
         this.preparationAccepted = false
         this.preparation.reset()
-        this.preparationWasReady = false
+        this.waitingForHands = false
         this.clearControls()
         this.emit()
     }
@@ -396,7 +395,8 @@ export class SwingController {
         if (mode !== 'face') this.eye.enable(false)
         if (this.preparation.view.mode !== 'keyboard' && this.preparation.view.mode !== (mode === 'face' ? 'face' : 'hands')) {
             this.preparation.configure(mode === 'face' ? 'face' : 'hands', this.preparation.view.handCount)
-            this.preparationWasReady = false
+            this.preparationAccepted = false
+            this.waitingForHands = false
             this.clearControls()
         }
         if (mode === 'auto' && this.faceTracker) this.releaseFaceTracker()
@@ -441,7 +441,7 @@ export class SwingController {
             this.preparationAccepted = false
             this.preparation.restart()
         }
-        this.preparationWasReady = false
+        if (!preservePreparation) this.waitingForHands = false
         this.keys.clear()
         this.eye.invalidate()
         this.appliedEye = {yaw:0,pitch:0}
@@ -603,15 +603,12 @@ export class SwingController {
         const dt = this.lastNow === null ? 0 : (now - this.lastNow) / 1000
         this.lastNow = now
 
-        const onlineRoom = this.env.online?.getSnapshot().room
-        this.preparation.setLive(this.preparationWasReady && (!this.env.online || onlineRoom?.status === 'playing' || onlineRoom?.status === 'paused'))
         this.readHand(now)
         this.preparation.expire(now)
         if (!this.preparation.view.ready) this.preparationAccepted = false
         const eyeCalibrating = this.eye.view.phase === 'calibrating' || this.eye.view.phase === 'validating'
         if (!this.controlsReady || eyeCalibrating) {
             this.controlsWereSuspended = true
-            if (!this.controlsReady) this.preparationWasReady = false
             this.clearControls()
             this.headState = this.headLook.update(this.lastFace?.orientation ? this.preparation.correct(this.lastFace.orientation) : null, dt, false, this.faceSamplePending)
             this.faceSamplePending = false
@@ -634,7 +631,6 @@ export class SwingController {
             this.appliedHead = {yaw:this.headState.yawOffset,pitch:this.headState.pitchOffset}
         }
         this.controlsWereSuspended = false
-        this.preparationWasReady = true
         const touchingWall = world.state.touchingWall
         const gripped = world.state.grip !== null
         // Precedência da palma aberta: só agarra em contato com a parede; senão a palma segue
@@ -871,7 +867,10 @@ export class SwingController {
                 this.lastHandAt = now
                 this.hands = hands
                 this.hand = hands[0] ?? null
-                this.applyTriggers(this.signalsBySide(hands), now)
+                if (this.waitingForHands) {
+                    const present = hands.filter((hand) => pointsVisible(hand.landmarks, 21)).length
+                    this.waitingForHands = present < this.preparation.view.handCount
+                } else this.applyTriggers(this.signalsBySide(hands), now)
             }
             this.preparation.sample({at:now, face:this.lastFace, hands:hands.map(h => h.landmarks)})
             this.drawOverlay(video, hands)
@@ -1047,6 +1046,7 @@ export class SwingController {
             gestureHeld: this.held.left || this.held.right,
             held: { ...this.held },
             handsVisible: this.hands.length,
+            waitingForHands: this.waitingForHands,
             pulling: this.pulls.left || this.pulls.right,
             handDebug: [...this.handDebug],
             headClimb: {

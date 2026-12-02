@@ -1,5 +1,5 @@
 import type { FaceReading, HeadOrientation } from './headLook.js'
-import { isFist, isOpenPalm, type HandPoint } from './pose.js'
+import { handSide, isOpenPalm, type HandPoint } from './pose.js'
 
 export type ControlMode = 'face' | 'hands' | 'keyboard'
 export type PreparationStep =
@@ -11,7 +11,6 @@ export type PreparationStep =
     | 'down'
     | 'hands'
     | 'confirm'
-    | 'release'
     | 'ready'
 export interface PreparationView {
     step: PreparationStep
@@ -20,6 +19,8 @@ export interface PreparationView {
     handCount: 1 | 2
     ready: boolean
     message: string
+    issue: string | null
+    palms: Readonly<{ left: boolean; right: boolean }>
 }
 const rad = Math.PI / 180
 const directions = [
@@ -64,34 +65,15 @@ export function faceUsable(face: FaceReading | null): boolean {
     const y = (Math.min(...ys) + Math.max(...ys)) / 2
     return x >= 0.25 && x <= 0.75 && y >= 0.25 && y <= 0.75
 }
-/** Up is vertical in the camera image, independent of handedness/mirroring. */
-export function isPositive(points: readonly HandPoint[]): boolean {
-    if (!pointsVisible(points, 21) || !isFist(points)) return false
-    const wrist = points[0],
-        base = points[9],
-        thumbBase = points[2],
-        joint = points[3],
-        tip = points[4]
-    const scale = Math.hypot(wrist.x - base.x, wrist.y - base.y)
-    const rise = thumbBase.y - tip.y
-    return (
-        scale > 0.01 &&
-        rise >= scale * 0.9 &&
-        rise > Math.abs(tip.x - thumbBase.x) * 1.4 &&
-        tip.y < joint.y &&
-        joint.y < thumbBase.y
-    )
-}
 const messages: Record<PreparationStep, string> = {
-    face: 'Olhe para o centro da cidade e mantenha a cabeça parada por 1 segundo.',
+    face: 'Centralize o rosto e mantenha a cabeça parada por 1 segundo.',
     left: '← Vire a cabeça para a sua esquerda.',
     right: 'Vire a cabeça para a sua direita. →',
     up: '↑ Incline a cabeça para cima.',
     down: '↓ Incline a cabeça para baixo.',
-    center: 'Volte a olhar para o centro da cidade e mantenha a cabeça parada.',
-    hands: 'Mostre a palma aberta à câmera, mantendo o olhar na cidade.',
-    confirm: 'Faça positivo: polegar para cima, demais dedos fechados.',
-    release: 'Positivo confirmado. Abra a palma para liberar os controles.',
+    center: 'Volte ao centro e mantenha a cabeça parada.',
+    hands: 'Mostre a palma inteira à câmera, com os dedos estendidos.',
+    confirm: 'Clique em Iniciar com teclado.',
     ready: 'Controles preparados.',
 }
 /** Pure machine. Calls use camera timestamps, never render-frame counts. */
@@ -110,9 +92,8 @@ export class SwingPreparation {
     private candidateSign = 0
     private firstYaw = 0
     private firstPitch = 0
-    private armed = false
-    private live = false
     private reason: string | null = null
+    private palms = { left: false, right: false }
     get view(): PreparationView {
         return {
             step: this.step,
@@ -120,17 +101,14 @@ export class SwingPreparation {
             mode: this.mode,
             handCount: this.handCount,
             ready: this.step === 'ready',
+            issue: this.reason,
+            palms: this.palms,
             message:
                 this.reason ??
-                (this.mode === 'keyboard' && this.step === 'confirm'
-                    ? 'Clique em Iniciar com teclado.'
-                    : this.step === 'hands' && this.handCount === 2
-                      ? 'Mostre as duas palmas abertas ao mesmo tempo.'
-                      : messages[this.step]),
+                (this.step === 'hands' && this.handCount === 2
+                    ? 'Mostre as duas palmas inteiras, com os dedos estendidos.'
+                    : messages[this.step]),
         }
-    }
-    setLive(live: boolean): void {
-        this.live = live
     }
     configure(mode: ControlMode, handCount: 1 | 2): void {
         this.mode = mode
@@ -148,16 +126,16 @@ export class SwingPreparation {
         this.oriented = false
         this.directionIndex = 0
         this.signs = { yaw: 1, pitch: 1 }
-        this.armed = false
-        this.live = false
+        this.palms = { left: false, right: false }
         this.reason = null
         this.lastAt = -Infinity
         this.clearWindow()
     }
     restart(): void {
-        this.live = false
-        this.armed = false
         this.clearWindow()
+        this.palms = { left: false, right: false }
+        this.reason = null
+        this.lastAt = -Infinity
         this.step =
             this.mode === 'face' && !this.oriented
                 ? 'face'
@@ -176,9 +154,14 @@ export class SwingPreparation {
         }
     }
     expire(at: number): void {
-        if (this.mode === 'keyboard' || this.live || at - this.lastAt <= 250)
+        if (
+            this.mode === 'keyboard' ||
+            this.step === 'ready' ||
+            at - this.lastAt <= 250
+        )
             return
-        this.invalidate()
+        this.clearWindow()
+        this.palms = { left: false, right: false }
         this.reason =
             'Imagem sem atualização. Reposicione-se ou reinicie a câmera.'
     }
@@ -199,23 +182,18 @@ export class SwingPreparation {
         }
         this.since ??= at
         this.count++
-        this.progress = Math.min(1, (at - this.since) / duration)
-        return this.progress >= 1 && this.count >= minimum
+        this.progress = Math.min(
+            1,
+            (at - this.since) / duration,
+            this.count / minimum,
+        )
+        return this.progress >= 1
     }
     private next(step: PreparationStep): void {
         this.step = step
         this.candidateSign = 0
         this.clearWindow()
         this.reason = null
-    }
-    private invalidate(): void {
-        if (this.mode === 'face') {
-            this.neutral = null
-            this.oriented = false
-            this.directionIndex = 0
-            this.next('face')
-        } else this.next('hands')
-        this.armed = false
     }
     sample(input: {
         at: number
@@ -227,14 +205,15 @@ export class SwingPreparation {
             !Number.isFinite(at) ||
             at <= this.lastAt ||
             this.mode === 'keyboard' ||
-            this.live
+            this.step === 'ready'
         )
             return
         if (at - this.lastAt > 250) this.clearWindow()
         this.lastAt = at
         this.reason = null
         if (this.mode === 'face' && !faceUsable(face)) {
-            this.invalidate()
+            this.clearWindow()
+            this.palms = { left: false, right: false }
             this.reason = face?.landmarks.length
                 ? 'Enquadre o rosto inteiro e olhe para a câmera.'
                 : 'Rosto não encontrado. Posicione-se no guia.'
@@ -312,34 +291,22 @@ export class SwingPreparation {
             }
             return
         }
-        const visible = hands.filter((h) => pointsVisible(h, 21))
-        const enough = visible.length >= this.handCount
-        const open =
-            enough && visible.filter(isOpenPalm).length >= this.handCount
-        const positive = visible.some(isPositive)
         if (this.step === 'hands') {
-            if (this.hold(open, at, 500)) {
-                this.armed = false
-                this.next('confirm')
+            const visible = hands.filter((hand) => pointsVisible(hand, 21))
+            const [left, right] = visible.sort(
+                (a, b) => (b[9]?.x ?? 0.5) - (a[9]?.x ?? 0.5),
+            )
+            const palms = { left: false, right: false }
+            if (left && right) {
+                palms.left = isOpenPalm(left)
+                palms.right = isOpenPalm(right)
+            } else if (left) {
+                palms[handSide(left)] = isOpenPalm(left)
             }
-        } else if (this.step === 'confirm') {
-            if (!enough) {
-                this.next('hands')
-                this.armed = false
-                return
-            }
-            if (!positive) this.armed = true
-            if (this.hold(this.armed && positive, at, 800)) this.next('release')
-        } else if (this.step === 'release') {
-            if (!enough) {
-                this.next('hands')
-                this.armed = false
-                return
-            }
-            if (this.hold(open, at, 200)) this.next('ready')
-        } else if (this.step === 'ready' && !enough) {
-            this.next('hands')
-            this.armed = false
+            this.palms = palms
+            const recognized = Number(palms.left) + Number(palms.right)
+            if (this.hold(recognized >= this.handCount, at, 500))
+                this.next('ready')
         }
     }
     private advanceDirection(): void {

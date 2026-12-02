@@ -314,13 +314,13 @@ describe('preparação antes dos controles', () => {
 })
 
 it.each([false, true])('executa o percurso facial e respeita a entrada explícita quando exigida (%s)', async (confirmGestureEntry) => {
-    const makePalm=(positive=false): TrackedHand => {
+    const makePalm=(): TrackedHand => {
         const landmarks=Array.from({length:21},()=>({x:.5,y:.5}))
         landmarks[0]={x:.5,y:.8}
         for(const [base,tip,x] of [[5,8,.4],[9,12,.5],[13,16,.6],[17,20,.7]]){
-            landmarks[base]={x,y:.6};landmarks[tip]={x,y:positive?.62:.25}
+            landmarks[base]={x,y:.6};landmarks[tip]={x,y:.25}
         }
-        landmarks[2]={x:.35,y:.65};landmarks[3]={x:.35,y:.48};landmarks[4]={x:.35,y:positive?.25:.5}
+        landmarks[2]={x:.35,y:.65};landmarks[3]={x:.35,y:.48};landmarks[4]={x:.35,y:.5}
         return {landmarks}
     }
     let orientation={yaw:0,pitch:0}
@@ -333,19 +333,21 @@ it.each([false, true])('executa o percurso facial e respeita a entrada explícit
     hold(-.2,0);hold(0,0);hold(.2,0);hold(0,0);hold(0,.2);hold(0,0);hold(0,-.2);hold(0,0)
     expect(g.controller.getSnapshot().preparation.step).toBe('hands')
     g.tracker.detect.mockReturnValue(makePalm());hold(0,0,12)
-    expect(g.controller.getSnapshot().preparation.step).toBe('confirm')
-    g.tracker.detect.mockReturnValue(makePalm(true));hold(0,0,18)
-    expect(g.controller.getSnapshot().preparation.step).toBe('release')
-    expect(g.controller.getSnapshot().hud.webs).toBe(0)
-    g.tracker.detect.mockReturnValue(makePalm());hold(0,0,8)
     expect(g.controller.getSnapshot().preparation.step).toBe('ready')
     expect(g.controller.getSnapshot().preparation.ready).toBe(!confirmGestureEntry)
     if (confirmGestureEntry) {
         g.press(' ');hold(0,0,8);g.release(' ')
         expect(g.controller.getSnapshot().hud.webs).toBe(0)
+        g.tracker.detect.mockReturnValue(null)
+        hold(0,0,30)
+        expect(g.controller.getSnapshot().preparation.step).toBe('ready')
         g.controller.confirmPreparation()
         hold(0,0)
         expect(g.controller.getSnapshot().preparation.ready).toBe(true)
+        expect(g.controller.getSnapshot().waitingForHands).toBe(true)
+        g.tracker.detect.mockReturnValue(makePalm())
+        hold(0,0)
+        expect(g.controller.getSnapshot().waitingForHands).toBe(false)
     }
     expect(g.controller.getSnapshot().hud.webs).toBe(0)
     g.press(' ');hold(0,0,8)

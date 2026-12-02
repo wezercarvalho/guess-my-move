@@ -267,10 +267,7 @@ it('guia rosto e duas mãos por padrão e permite escolher teclado sem câmera',
     const h = harness({ guidedPreparation: true })
     render(<SwingScreen cameraGetUserMedia={null} deps={h.deps} />)
     await screen.findByRole('heading', { name: 'Calibrar controles' })
-    const steps = screen.getByRole('list', { name: 'Etapas de calibragem' })
-    expect(within(steps).getByText('Rosto')).toHaveAttribute('aria-current', 'step')
-    expect(within(steps).getByText('Mãos')).toBeInTheDocument()
-    expect(within(steps).getByText('Confirmação')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Prepare os controles' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Ativar câmera' })).toBeInTheDocument()
     expect(screen.queryByText(/Controle ocular/)).not.toBeInTheDocument()
     h.press(' '); h.run(3, 150)
@@ -314,4 +311,88 @@ it('expande a cidade preservando o canvas e oferece uma dica dispensável', asyn
     expect(screen.queryByText(/Gire o celular/)).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Sair da tela cheia' }))
     expect(screen.getByTestId('swing-stage')).toBe(stage)
+})
+
+it('orienta a direção, recupera o enquadramento e deixa baixar as mãos para entrar', async () => {
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
+    const { stream } = createFakeStream()
+    let orientation: { yaw: number; pitch: number } | null = { yaw: 0, pitch: 0 }
+    const detectFace = vi.fn(() =>
+        orientation
+            ? { orientation, landmarks: [{ x: 0.4, y: 0.3 }, { x: 0.6, y: 0.7 }] }
+            : null,
+    )
+    const palm = (x: number) => {
+        const landmarks = Array.from({ length: 21 }, () => ({ x, y: 0.5 }))
+        landmarks[0] = { x, y: 0.8 }
+        for (const [base, tip, dx] of [[5, 8, -0.09], [9, 12, 0], [13, 16, 0.08], [17, 20, 0.14]] as const) {
+            landmarks[base] = { x: x + dx, y: 0.6 }
+            landmarks[tip] = { x: x + dx, y: 0.25 }
+        }
+        return { landmarks }
+    }
+    let hands: ReturnType<typeof palm>[] = []
+    const h = harness({
+        guidedPreparation: true,
+        createTracker: () => Promise.resolve({
+            delegate: 'CPU',
+            detect: () => null,
+            detectAll: () => hands,
+            close() {},
+        }),
+        createFaceTracker: () => Promise.resolve({
+            delegate: 'CPU',
+            detect: detectFace,
+            close() {},
+        }),
+    })
+    render(<SwingScreen cameraGetUserMedia={() => Promise.resolve(stream)} deps={h.deps} />)
+    const video = screen.getByTestId('camera-preview') as HTMLVideoElement
+    let frame = 0
+    Object.defineProperties(video, {
+        readyState: { value: 4 },
+        videoWidth: { value: 640 },
+        videoHeight: { value: 480 },
+        currentTime: { get: () => ++frame },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Ativar câmera' }))
+    await screen.findByRole('button', { name: 'Parar câmera' })
+    h.run(24, 60)
+    const direction = screen.getByRole('heading', { name: 'Vire a cabeça para a esquerda' })
+    expect(direction.compareDocumentPosition(video) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.getByRole('progressbar', { name: 'Progresso da etapa' })).toBeInTheDocument()
+    orientation = null
+    h.run(4, 60)
+    expect(screen.getByRole('heading', { name: 'Reposicione-se na câmera' })).toBeInTheDocument()
+    expect(screen.getByText('Aguardando rosto no quadro')).toBeInTheDocument()
+    orientation = { yaw: 0, pitch: 0 }
+    h.run(4, 60)
+    expect(screen.getByRole('heading', { name: 'Vire a cabeça para a esquerda' })).toBeInTheDocument()
+    for (const pose of [
+        { yaw: -0.2, pitch: 0 },
+        { yaw: 0.2, pitch: 0 },
+        { yaw: 0, pitch: 0.2 },
+        { yaw: 0, pitch: -0.2 },
+    ]) {
+        orientation = pose
+        h.run(10, 60)
+        expect(screen.getByRole('heading', { name: 'Volte ao centro' })).toBeInTheDocument()
+        orientation = { yaw: 0, pitch: 0 }
+        h.run(10, 60)
+    }
+    expect(screen.getByRole('heading', { name: 'Mostre as duas palmas abertas' })).toBeInTheDocument()
+    hands = [palm(0.72)]
+    h.run(14, 60)
+    expect(screen.getByText('Palma reconhecida')).toBeInTheDocument()
+    expect(screen.getByText('Mostre a palma inteira')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Entrar na cidade' })).not.toBeInTheDocument()
+    hands = [palm(0.72), palm(0.31)]
+    h.run(14, 60)
+    const enter = screen.getByRole('button', { name: 'Entrar na cidade' })
+    hands = []
+    orientation = null
+    h.run(36, 60)
+    expect(enter).toBeEnabled()
+    fireEvent.click(enter)
+    expect(screen.getByTestId('game-status')).toHaveTextContent('Mostre as duas mãos à câmera para jogar.')
 })

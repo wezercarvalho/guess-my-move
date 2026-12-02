@@ -62,7 +62,6 @@
 .marbles-side .camera-preview {
     max-height: none;
     height: 100%;
-    object-fit: cover;
 }
 
 /* Guia "Como jogar". */
@@ -836,4 +835,10 @@ body:has(.marbles-field-panel:modal) {
 .marbles-result-heading p {
     margin: var(--space-2) 0 0;
     color: var(--muted);
+}
+
+.marbles-header .camera-activation-status {
+    margin: 0;
+    color: var(--success);
+    font-size: var(--size-small);
 }
