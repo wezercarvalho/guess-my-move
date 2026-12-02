@@ -602,13 +602,6 @@
 /* Identidade e estado ficam visíveis durante toda a partida, sem cobrir o campo. */
 .marbles-lobby__header, .marbles-lobby__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 
-.marbles-lobby__header h2 {
-    margin: 0;
-    margin-inline-end: auto;
-    font-size: var(--size-heading);
-}
-
-.marbles-lobby__connection,
 .marbles-lobby__entry small,
 .marbles-lobby__hint {
     color: var(--muted);
@@ -616,7 +609,8 @@
 }
 
 .marbles-lobby__entry,
-.marbles-lobby__field {
+.marbles-lobby__field,
+.marbles-lobby__join {
     display: grid;
     gap: var(--space-2);
     min-width: 0;
@@ -624,13 +618,6 @@
 
 .marbles-lobby__entry {
     gap: var(--space-4);
-}
-
-.marbles-lobby__entry-action {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: var(--space-2);
 }
 
 .marbles-lobby__entry [role="alert"] {
@@ -641,30 +628,23 @@
     text-transform: none;
 }
 
-.marbles-lobby__join {
-    display: grid;
-    align-items: end;
-    gap: var(--space-3);
-    border-top: 1px solid var(--line);
-    padding-top: var(--space-4);
+.marbles-lobby__join .ds-button {
+    justify-self: start;
 }
 
 @media (min-width: 40rem) {
     .marbles-lobby__entry {
-        grid-template-columns: minmax(12rem, 20rem) minmax(0, 1fr);
-        align-items: end;
-    }
-
-    .marbles-lobby__nickname {
-        grid-column: 1 / -1;
-        max-width: 20rem;
+        grid-template-columns: minmax(0, 20rem) minmax(0, 1fr);
+        align-items: start;
     }
 
     .marbles-lobby__join {
         grid-template-columns: minmax(0, 15rem) auto;
         justify-content: start;
-        border-top: 0;
-        padding-top: 0;
+    }
+
+    .marbles-lobby__join label {
+        grid-column: 1 / -1;
     }
 }
 .marbles-players { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); list-style: none; padding: 0; margin: 0; }

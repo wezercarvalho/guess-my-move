@@ -602,7 +602,13 @@ describe('MarblesScreen: online', () => {
         expect(lobby.compareDocumentPosition(mode) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
         fireEvent.click(screen.getByRole('radio', { name: 'Cova' }))
         const create = screen.getByRole('button', { name: 'Criar sala' })
-        expect(create).toHaveAccessibleDescription('Modo: Cova')
+        expect(
+            within(lobby).queryByRole('button', { name: 'Criar sala' }),
+        ).not.toBeInTheDocument()
+        expect(
+            within(screen.getByRole('region', { name: 'Opções da partida' }))
+                .getByRole('button', { name: 'Criar sala' }),
+        ).toBe(create)
         fireEvent.click(create)
         await screen.findByText('ABCDEF')
         expect(screen.getByText(/aguardando outra pessoa/i)).toBeInTheDocument()

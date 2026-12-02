@@ -18,7 +18,7 @@ Aplica-se a qualquer mudança que toque câmera, quadros, landmarks, logs ou doc
 ## Salas online de bolinhas
 
 - No modo online, o servidor recebe código/acesso da sala, apelido efêmero, prontidão, confirmação de revanche e tiros (número da partida, sequência e vetor). Isso não altera o processamento local da câmera: nenhuma imagem, vídeo ou landmark é enviado.
-- Apelidos são texto público apenas para as duas pessoas da sala, limitado e validado; não exigem nome real, conta ou perfil. Ficam nos slots em memória e são descartados ao encerrar/expirar a sala. Não registrar apelidos, credenciais ou payloads completos em logs. A retomada recupera o mesmo slot sem persistir o apelido no navegador.
+- Apelidos são texto público apenas para as duas pessoas da sala, limitado e validado; não exigem nome real, conta ou perfil. Ficam nos slots em memória e são descartados ao encerrar/expirar a sala. Não registrar apelidos, credenciais ou payloads completos em logs. A retomada recupera o apelido do mesmo slot. Para preencher uma próxima entrada, a Bolita guarda o texto digitado no navegador e remove esse valor quando o campo é limpo.
 
 ## Arranha-Teia cooperativo
 

@@ -273,13 +273,11 @@ export function MarblesScreen({
                                     onChange={game.setPlayType}
                                 />
                             )}
-                            {online && (
-                                <MultiplayerLobby
-                                    game={game}
-                                    modeName={selectedMode.name}
-                                />
+                            {online ? (
+                                <MultiplayerLobby game={game} />
+                            ) : (
+                                <MarblesSetup game={game} />
                             )}
-                            {game.choosing && <MarblesSetup game={game} />}
                         </section>
                     )}
                     {!game.choosing && (

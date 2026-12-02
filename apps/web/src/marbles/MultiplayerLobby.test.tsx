@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
     createMatchSession,
     modes,
@@ -46,28 +46,32 @@ const room: RoomState = {
 }
 
 describe('MultiplayerLobby: compreensão da sala', () => {
-    it('pede apelido e o envia junto da criação', () => {
+    afterEach(() => localStorage.removeItem('guess-my-move:marbles-nickname'))
+
+    it('lembra o apelido digitado e remove a preferência ao limpar o campo', () => {
         const game = view()
-        render(<MultiplayerLobby game={game} modeName="Bete" />)
-        expect(
-            screen.getByRole('button', { name: 'Criar sala' }),
-        ).toBeDisabled()
-        expect(
-            screen.getByLabelText('Seu apelido'),
-        ).toHaveAccessibleDescription('2 a 20 caracteres. Visível só na sala.')
-        expect(
-            screen.getByRole('button', { name: 'Criar sala' }),
-        ).toHaveAccessibleDescription('Modo: Bete')
+        const first = render(<MultiplayerLobby game={game} />)
+        const nickname = screen.getByLabelText('Seu apelido')
+        fireEvent.change(nickname, { target: { value: 'Lia' } })
+        expect(game.createRoom).not.toHaveBeenCalled()
+        expect(game.joinRoom).not.toHaveBeenCalled()
+        first.unmount()
+
+        const second = render(<MultiplayerLobby game={game} />)
+        expect(screen.getByLabelText('Seu apelido')).toHaveValue('Lia')
         fireEvent.change(screen.getByLabelText('Seu apelido'), {
-            target: { value: 'Lia' },
+            target: { value: '' },
         })
-        fireEvent.click(screen.getByRole('button', { name: 'Criar sala' }))
-        expect(game.createRoom).toHaveBeenCalledWith('Lia')
+        expect(
+            localStorage.getItem('guess-my-move:marbles-nickname'),
+        ).toBeNull()
+        second.unmount()
+
+        render(<MultiplayerLobby game={game} />)
+        expect(screen.getByLabelText('Seu apelido')).toHaveValue('')
     })
     it('mostra nomes, marca local e prontidão por vaga', () => {
-        render(
-            <MultiplayerLobby game={view(room, 'opponent')} modeName="Bete" />,
-        )
+        render(<MultiplayerLobby game={view(room, 'opponent')} />)
         const roster = screen.getByRole('list', { name: 'Jogadores na sala' })
         expect(within(roster).getByText('Ana')).toBeInTheDocument()
         expect(within(roster).getByText('Bia (Você)')).toBeInTheDocument()
@@ -93,7 +97,7 @@ describe('MultiplayerLobby: compreensão da sala', () => {
             },
         }
         const game = view(final, 'opponent')
-        render(<MultiplayerLobby game={game} modeName="Bete" />)
+        render(<MultiplayerLobby game={game} />)
         expect(screen.getByText(/Ana quer jogar novamente/)).toBeInTheDocument()
         fireEvent.click(screen.getByRole('button', { name: 'Jogar novamente' }))
         expect(game.setRematchReady).toHaveBeenCalledWith(true)

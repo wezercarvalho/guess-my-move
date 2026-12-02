@@ -23,7 +23,7 @@ supersedes: []
 branch: feat/191-refinar-preparacao
 constitution_version: 1.0.0
 created_at: 2026-12-01
-updated_at: 2026-12-01
+updated_at: 2026-12-02
 ---
 
 # Refinar a preparação da Bolita e padronizar conexões das páginas
@@ -44,6 +44,9 @@ A primeira revisão da opção B mostrou um resumo de rodada duplicado, seleçã
 - **FR-004:** As páginas HTML do Guess My Move recebem uma política HTTP de conexões na própria origem. O mesmo limite vale em desenvolvimento e preview. A câmera, os modelos locais, as APIs e o Socket.IO continuam operando.
 - **FR-005:** O padrão de revisão visual registra desktop e celular, as variantes pertinentes e os trechos sucessivos quando houver rolagem.
 
+- **FR-006:** Na preparação online, a área acima de Modo oferece apelido e entrada por código. Entrar usa a configuração da sala existente. Quem cria escolhe o modo e usa Criar sala na mesma posição de Começar partida no fluxo local.
+- **FR-007:** O navegador lembra o apelido conforme a pessoa digita e remove o valor salvo quando o campo é apagado. O apelido só é enviado ao criar ou entrar em uma sala, sujeito à validação já existente.
+
 ## Limites e aceite
 
-Preservar regras, protocolos, controle de câmera das outras telas e o comportamento do lobby. A revisão demonstra o fluxo local e o online no navegador e confere o cabeçalho nas entradas diretas e com prefixo da revisão. O onboarding aprofundado fica para uma próxima entrega.
+Preservar regras, protocolos, controle de câmera das outras telas e o comportamento de uma sala já criada. A revisão demonstra o fluxo local e o online no navegador e confere o cabeçalho nas entradas diretas e com prefixo da revisão. O onboarding aprofundado fica para uma próxima entrega.

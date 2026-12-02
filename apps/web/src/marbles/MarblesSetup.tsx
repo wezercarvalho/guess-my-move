@@ -86,7 +86,13 @@ export function ShotControlSelection({
     )
 }
 
-export function MarblesSetup({ game }: { game: MarblesGameView }) {
+export function MarblesSetup({
+    game,
+    createRoom,
+}: {
+    game: MarblesGameView
+    createRoom?: { disabled: boolean; onClick: () => void }
+}) {
     const id = useId()
     const online = game.playType === 'online'
     const bot = game.opponent === 'bot'
@@ -190,16 +196,17 @@ export function MarblesSetup({ game }: { game: MarblesGameView }) {
                         · {shotLabel}
                     </p>
                     {!online && (
-                        <>
-                            <p>
-                                A câmera é usada para reconhecer o gesto durante
-                                o jogo.
-                            </p>
-                            <Button onClick={game.startMatch}>
-                                Começar partida
-                            </Button>
-                        </>
+                        <p>
+                            A câmera é usada para reconhecer o gesto durante o
+                            jogo.
+                        </p>
                     )}
+                    <Button
+                        disabled={createRoom?.disabled}
+                        onClick={createRoom?.onClick ?? game.startMatch}
+                    >
+                        {createRoom ? 'Criar sala' : 'Começar partida'}
+                    </Button>
                 </div>
             </Panel>
         </>
