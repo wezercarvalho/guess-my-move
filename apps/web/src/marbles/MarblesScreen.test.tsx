@@ -312,7 +312,7 @@ describe('MarblesScreen: tela inicial', () => {
         expect(screen.queryByText(/intersect/i)).not.toBeInTheDocument()
         expect(screen.getByRole('heading', { name: /bolita/i })).toBeInTheDocument()
         expect(screen.getByRole('note')).toHaveTextContent(/nada é enviado/i)
-        expect(screen.getByRole('group', { name: /controle de tiro/i })).toBeInTheDocument()
+        expect(screen.getByText('Opções de tiro')).toBeInTheDocument()
         expect(screen.getByRole('group', { name: /^modo$/i })).toBeInTheDocument()
         expect(screen.getByRole('group', { name: /adversário/i })).toBeInTheDocument()
         expect(screen.getByRole('button', { name: /começar partida/i })).toBeInTheDocument()
@@ -324,6 +324,17 @@ describe('MarblesScreen: tela inicial', () => {
         for (const m of modes) {
             expect(within(group).getByRole('radio', { name: new RegExp(m.name, 'i') })).toBeInTheDocument()
         }
+    })
+
+    it('explica os três modos e confirma a configuração selecionada', () => {
+        renderScreen(harness())
+        const cova = screen.getByRole('radio', { name: /cova/i })
+        expect(cova).toHaveAccessibleDescription('Complete as três covas.')
+        fireEvent.click(cova)
+        expect(cova).toBeChecked()
+        expect(screen.getByRole('status', { name: 'Configuração da partida' })).toHaveTextContent(
+            'Cova · Contra a meta · Pinça',
+        )
     })
 
     it('a depuração começa recolhida e abre pelo botão', () => {
@@ -358,6 +369,7 @@ describe('MarblesScreen: nível do bot', () => {
         fireEvent.click(
             within(screen.getByRole('group', { name: /adversário/i })).getByRole('radio', { name: /contra o bot/i }),
         )
+        fireEvent.click(screen.getByText('Dificuldade'))
         const group = screen.getByRole('group', { name: /nível do bot/i })
         expect(within(group).getAllByRole('radio')).toHaveLength(3)
         expect(within(group).getByRole('radio', { name: /médio/i })).toBeChecked()
@@ -406,6 +418,7 @@ describe('MarblesScreen: o que aparece durante a partida', () => {
         fireEvent.click(
             within(screen.getByRole('group', { name: /adversário/i })).getByRole('radio', { name: /contra o bot/i }),
         )
+        fireEvent.click(screen.getByText('Dificuldade'))
         fireEvent.click(
             within(screen.getByRole('group', { name: /nível do bot/i })).getByRole('radio', { name: /difícil/i }),
         )
@@ -526,6 +539,7 @@ describe('MarblesScreen: vez do bot', () => {
 describe('MarblesScreen: controle de tiro e fim de partida', () => {
     it('o controle de tiro é um segmentado com a pinça marcada e o estalo como alpha', () => {
         renderScreen(harness())
+        fireEvent.click(screen.getByText('Opções de tiro'))
         const group = screen.getByRole('group', { name: /controle de tiro/i })
         expect(within(group).getByRole('radio', { name: /pinça/i })).toBeChecked()
         const flick = within(group).getByRole('radio', { name: /estalo/i })
@@ -539,6 +553,7 @@ describe('MarblesScreen: controle de tiro e fim de partida', () => {
         await activateCamera()
         fireEvent.click(screen.getByRole('button', { name: /depuração/i }))
         expect(screen.queryByText('Velocidade da abertura')).not.toBeInTheDocument()
+        fireEvent.click(screen.getByText('Opções de tiro'))
         fireEvent.click(screen.getByRole('radio', { name: /estalo/i }))
         expect(screen.getByText('Velocidade da abertura')).toBeInTheDocument()
         expect(screen.getByText('Força do último estalo')).toBeInTheDocument()

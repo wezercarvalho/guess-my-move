@@ -1,3 +1,37 @@
+/* Navegação da entrada Bolita. */
+.marbles-navigation {
+    border-bottom: 1px solid var(--line);
+}
+
+.marbles-navigation-inner {
+    width: min(calc(100% - 2 * var(--space-5)), 1140px);
+    min-height: 3.5rem;
+    margin-inline: auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+}
+
+.marbles-navigation a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--touch-target);
+    gap: var(--space-2);
+    color: var(--paper);
+    font-size: var(--size-small);
+    text-decoration: none;
+}
+
+.marbles-navigation a:hover {
+    text-decoration: underline;
+}
+
+.marbles-brand {
+    font-family: var(--font-display);
+    font-weight: var(--weight-bold);
+}
+
 /* Estilos exclusivos do bete; tokens e componentes vêm de ../design e o restante de ../styles.css. */
 .marbles-screen {
     display: flex;
@@ -17,6 +51,11 @@
     font-weight: var(--weight-medium);
     letter-spacing: var(--tracking-display);
     line-height: var(--leading-display);
+}
+
+.marbles-header--setup h1 {
+    font-size: clamp(2.75rem, 6vw, 4.75rem);
+    font-weight: var(--weight-bold);
 }
 
 .marbles-lead {
@@ -147,13 +186,199 @@
     font-size: var(--size-small);
 }
 
-/* Tela inicial de escolha (modo, adversário, começar). */
-.marbles-setup {
-    display: flex;
-    flex-direction: column;
+.marbles-primary,
+.marbles-setup,
+.marbles-setup-settings,
+.marbles-setup-start {
+    display: grid;
     gap: var(--space-4);
-    align-items: flex-start;
-    padding: var(--space-5) 0;
+    min-width: 0;
+}
+
+.marbles-layout--setup {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.marbles-layout--setup .marbles-side {
+    max-width: none;
+}
+
+.marbles-layout--setup .camera-panel {
+    max-width: 22rem;
+    align-self: start;
+}
+
+.marbles-setup > .ds-segmented,
+.marbles-setup-settings > .ds-segmented {
+    display: block;
+}
+
+.marbles-setup > .ds-segmented > .ds-segmented-options,
+.marbles-setup-settings > .ds-segmented > .ds-segmented-options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2);
+}
+
+.marbles-setup > .ds-segmented > .ds-segmented-options > .ds-segment,
+.marbles-setup-settings > .ds-segmented > .ds-segmented-options > .ds-segment {
+    margin: 0;
+}
+
+.marbles-setup .ds-segment {
+    padding: var(--space-2) var(--space-3);
+}
+
+.marbles-setup .marbles-mode-choice .marbles-mode-options {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.marbles-setup .marbles-mode-options .marbles-mode-card {
+    display: grid;
+    grid-template-columns: minmax(3.75rem, 25%) minmax(0, 1fr);
+    align-items: center;
+    padding: var(--space-2);
+    gap: var(--space-3);
+    background: var(--surface-raised);
+}
+
+.marbles-setup .marbles-mode-card:has(input:checked) {
+    border-color: var(--gold-bright);
+    background: color-mix(in srgb, var(--gold) 15%, var(--surface));
+    color: var(--paper);
+}
+
+.marbles-mode-card img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1.86;
+    object-fit: cover;
+}
+
+.marbles-mode-copy {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+}
+
+.marbles-mode-copy strong,
+.marbles-mode-copy small {
+    display: block;
+}
+
+.marbles-mode-copy strong {
+    font-family: var(--font-display);
+    font-size: var(--size-body);
+    line-height: 1.2;
+}
+
+.marbles-mode-copy small {
+    margin-top: var(--space-1);
+    color: var(--muted);
+    font-size: var(--size-caption);
+    line-height: 1.3;
+}
+
+.marbles-mode-marker {
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+    border: 1px solid var(--muted);
+    border-radius: 50%;
+}
+
+.marbles-mode-card:has(input:checked) .marbles-mode-marker {
+    border-color: var(--gold-bright);
+    background: radial-gradient(circle, var(--gold-bright) 35%, transparent 40%);
+}
+
+.marbles-setup .marbles-setup-options {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--space-4);
+}
+
+.marbles-setup-settings,
+.marbles-setup-start {
+    gap: var(--space-2);
+    align-content: start;
+}
+
+.marbles-setup-details {
+    border-top: 1px solid var(--line);
+    padding-bottom: var(--space-1);
+}
+
+.marbles-setup-details summary {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--touch-target);
+    cursor: pointer;
+    font-weight: var(--weight-semibold);
+}
+
+.marbles-setup-details summary::after {
+    content: '+';
+    color: var(--gold-bright);
+}
+
+.marbles-setup-details[open] summary::after {
+    content: '−';
+}
+
+.marbles-setup-details summary span {
+    margin-left: auto;
+    color: var(--muted);
+    font-weight: var(--weight-regular);
+}
+
+.marbles-setup-details .ds-segmented-options {
+    display: flex;
+    flex-wrap: wrap;
+}
+
+.marbles-setup-start p {
+    margin: 0;
+    font-size: var(--size-small);
+}
+
+.marbles-setup-start p[role='status'] {
+    font-weight: var(--weight-semibold);
+}
+
+.marbles-setup-start p:not([role='status']) {
+    color: var(--muted);
+}
+
+@media (min-width: 760px) {
+    .marbles-setup .marbles-mode-choice .marbles-mode-options {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: var(--space-3);
+    }
+
+    .marbles-setup .marbles-mode-options .marbles-mode-card {
+        grid-template-columns: minmax(0, 1fr);
+        padding: 0;
+        align-content: start;
+        gap: 0;
+    }
+
+    .marbles-mode-copy {
+        padding: var(--space-3);
+    }
+
+    .marbles-setup .marbles-setup-options,
+    .marbles-layout--setup .marbles-side {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .marbles-setup-start {
+        align-self: start;
+    }
 }
 
 /* Placar das rodadas: um marcador por rodada. */

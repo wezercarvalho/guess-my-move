@@ -4,11 +4,18 @@
         <meta charset="UTF-8" />
         <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <link rel="stylesheet" href="/src/shared/back-link.css" />
         <title>Bolita</title>
     </head>
     <body>
-        <a class="back-link" href="./">← Menu</a>
+        <header class="marbles-navigation">
+            <div class="marbles-navigation-inner">
+                <a class="marbles-brand" href="./">
+                    <img src="/brand/guess-my-move-mark.png" alt="" width="28" height="28" />
+                    Guess My Move
+                </a>
+                <a href="./"><span aria-hidden="true">←</span> Voltar ao início</a>
+            </div>
+        </header>
         <div id="root"></div>
         <script type="module" src="/src/marbles/main.tsx"></script>
     </body>

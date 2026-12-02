@@ -10,9 +10,13 @@
 - **Status:** aprovada
 - **Revisor:** Codex, revisão estrutural
 - **Data:** 2026-12-01
-- **Lacunas:** aprovação humana do plano e das tarefas ainda pendente.
+- **Lacunas:** nenhuma lacuna estrutural para a implementação.
 
 ## Gate 2 — Plano e tarefas aprovados
 
-- **Status:** pendente
-- **Artefatos para aprovação:** [plan.md](plan.md) e [tasks.md](tasks.md).
+- **Status:** aprovado
+- **Aprovador:** wezercarvalho (maintainer)
+- **Data:** 2026-12-01
+- **Artefatos aprovados:** plan.md e tasks.md para a implementação da opção B.
+- **Referência:** autorização no chat de adoção. “Pode considerar os gates aprovados. Pode desenvolver, testar e2e”.
+- **Exceções:** nenhuma.

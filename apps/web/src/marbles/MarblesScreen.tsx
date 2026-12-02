@@ -1,10 +1,4 @@
-import {
-    type BotLevel,
-    DEFAULT_PHYSICS,
-    modes,
-    type Opponent,
-    type Outcome,
-} from '@guess-my-move/marbles'
+import { DEFAULT_PHYSICS, modes, type Outcome } from '@guess-my-move/marbles'
 import { useEffect, useRef } from 'react'
 
 import { CameraPanel } from '../camera/CameraPanel.js'
@@ -16,45 +10,38 @@ import {
     DrawerToggle,
     Eyebrow,
     Panel,
-    SegmentedControl,
     useDrawer,
 } from '../design/index.js'
 import { HandOverlay } from '../round/HandOverlay.js'
 import { PrivacyNotice } from '../shared/PrivacyNotice.js'
+import { BOT_LEVEL_LABEL } from './botOptions.js'
 import { drawField } from './fieldView.js'
 import { MarblesDebugPanel } from './MarblesDebugPanel.js'
-import { type MatchView, type ShotControl } from './marblesController.js'
+import { type MatchView } from './marblesController.js'
+import {
+    botLevelLabel,
+    MarblesSetup,
+    ShotControlSelection,
+} from './MarblesSetup.js'
 import { MultiplayerLobby } from './MultiplayerLobby.js'
-import { onlineTurn, onlineWaiting, otherPlayer, playerLabel, playerName } from './onlinePresentation.js'
+import {
+    onlineTurn,
+    onlineWaiting,
+    otherPlayer,
+    playerLabel,
+    playerName,
+} from './onlinePresentation.js'
 import { ShotGuide } from './ShotGuide.js'
-import { type MarblesDeps, type MarblesGameView, useMarblesGame } from './useMarblesGame.js'
+import {
+    type MarblesDeps,
+    type MarblesGameView,
+    useMarblesGame,
+} from './useMarblesGame.js'
 
 export interface MarblesScreenProps {
     /** `getUserMedia` injetável para teste (o navegador resolve por padrão). */
     cameraGetUserMedia?: GetUserMedia | null
     deps?: MarblesDeps
-}
-
-const SHOT_CONTROLS = [
-    { value: 'pinch', label: 'Pinça' },
-    { value: 'flick', label: 'Estalo (alpha)' },
-] as const satisfies readonly { value: ShotControl; label: string }[]
-
-const OPPONENTS = [
-    { value: 'target', label: 'Contra a meta' },
-    { value: 'bot', label: 'Contra o bot' },
-] as const satisfies readonly { value: Opponent; label: string }[]
-
-const BOT_LEVEL_OPTIONS = [
-    { value: 'easy', label: 'Fácil' },
-    { value: 'medium', label: 'Médio' },
-    { value: 'hard', label: 'Difícil' },
-] as const satisfies readonly { value: BotLevel; label: string }[]
-
-const BOT_LEVEL_LABEL: Record<BotLevel, string> = {
-    easy: 'Fácil',
-    medium: 'Médio',
-    hard: 'Difícil',
 }
 
 const OUTCOME_LABEL: Record<Outcome, string> = {
@@ -75,10 +62,12 @@ const ROUND_LABEL: Record<Outcome, string> = {
  * encerrada e falha do detector. Os detalhes ficam no guia "Como jogar".
  */
 function isOwnTurn(game: MarblesGameView): boolean {
-    const role = game.playType === 'online' ? game.multiplayer.access?.role : 'player'
+    const role =
+        game.playType === 'online' ? game.multiplayer.access?.role : 'player'
     return (
         game.match?.turn === role &&
-        game.match?.phase === (role === 'opponent' ? 'opponent-turn' : 'player-turn')
+        game.match?.phase ===
+            (role === 'opponent' ? 'opponent-turn' : 'player-turn')
     )
 }
 
@@ -153,7 +142,9 @@ function Scoreboard({ match }: { match: MatchView }) {
         <ol className="marbles-scoreboard" aria-label="Placar das rodadas">
             {Array.from({ length: match.roundsPerMatch }, (_unused, index) => {
                 const outcome = match.roundOutcomes[index]
-                const label = outcome ? ROUND_LABEL[outcome] : `Rodada ${index + 1}`
+                const label = outcome
+                    ? ROUND_LABEL[outcome]
+                    : `Rodada ${index + 1}`
                 return (
                     <li
                         key={index}
@@ -174,9 +165,14 @@ function Scoreboard({ match }: { match: MatchView }) {
  * vez, os tiros restantes e o guia. Todo o processamento é local; nenhuma imagem
  * sai do navegador.
  */
-export function MarblesScreen({ cameraGetUserMedia, deps }: MarblesScreenProps) {
+export function MarblesScreen({
+    cameraGetUserMedia,
+    deps,
+}: MarblesScreenProps) {
     const camera = useCamera(
-        cameraGetUserMedia === undefined ? {} : { getUserMedia: cameraGetUserMedia },
+        cameraGetUserMedia === undefined
+            ? {}
+            : { getUserMedia: cameraGetUserMedia },
     )
     const videoRef = useRef<HTMLVideoElement | null>(null)
     const overlayRef = useRef<HTMLCanvasElement | null>(null)
@@ -224,89 +220,67 @@ export function MarblesScreen({ cameraGetUserMedia, deps }: MarblesScreenProps) 
               ? 'Tiros do bot restantes'
               : onlineRoom ? `Tiros de ${playerName(onlineRoom,shotsOwner)} restantes` : 'Tiros da outra pessoa restantes'
 
+    const debugToggle = (
+        <DrawerToggle
+            open={debugDrawer.open}
+            panelId={debugDrawer.panelId}
+            onToggle={debugDrawer.toggle}
+        >
+            Depuração
+        </DrawerToggle>
+    )
+
     return (
         <div className="marbles-screen">
-            <header className="marbles-header">
+            <header
+                className={
+                    game.choosing
+                        ? 'marbles-header marbles-header--setup'
+                        : 'marbles-header'
+                }
+            >
                 <Eyebrow>Bolinhas de gude</Eyebrow>
                 <h1>Bolita</h1>
-                <p className="marbles-lead">
-                    Escolha o modo e o adversário, mire com a mão e jogue as três rodadas.
-                </p>
+                {!game.choosing && (
+                    <p className="marbles-lead">
+                        Mire com a mão e jogue as três rodadas.
+                    </p>
+                )}
             </header>
 
-            <div className="marbles-layout">
-                <Panel aria-labelledby="field-heading" className="marbles-field-panel">
-                    <div className="marbles-toolbar">
-                        <h2 id="field-heading">Campo</h2>
-                        <SegmentedControl
-                            legend="Controle de tiro"
-                            name="shot-control"
-                            value={game.shotControl}
-                            options={SHOT_CONTROLS}
-                            onChange={game.setShotControl}
-                        />
-                        <DrawerToggle
-                            open={debugDrawer.open}
-                            panelId={debugDrawer.panelId}
-                            onToggle={debugDrawer.toggle}
-                        >
-                            Depuração
-                        </DrawerToggle>
-                    </div>
-
+            <div
+                className={
+                    game.choosing
+                        ? 'marbles-layout marbles-layout--setup'
+                        : 'marbles-layout'
+                }
+            >
+                <div className="marbles-primary">
                     {game.choosing && (
-                        <SegmentedControl
-                            legend="Partida"
-                            name="play-type"
-                            value={game.playType}
-                            options={[
-                                { value: 'local', label: 'Local' },
-                                { value: 'online', label: 'Online' },
-                            ]}
-                            onChange={game.setPlayType}
-                        />
+                        <MarblesSetup game={game} debugToggle={debugToggle} />
                     )}
                     {online && <MultiplayerLobby game={game} />}
-                    {game.choosing ? (
-                        <div className="marbles-setup" data-testid="setup">
-                            <SegmentedControl
-                                legend="Modo"
-                                name="mode"
-                                value={game.modeId}
-                                options={modes.map((m) => ({ value: m.id, label: m.name }))}
-                                onChange={game.setMode}
+                    {!game.choosing && (
+                        <Panel
+                            aria-labelledby="field-heading"
+                            className="marbles-field-panel"
+                        >
+                            <div className="marbles-toolbar">
+                                <h2 id="field-heading">Campo</h2>
+                                <ShotControlSelection game={game} />
+                                {debugToggle}
+                            </div>
+                            <canvas
+                                ref={fieldRef}
+                                className="marbles-field"
+                                width={DEFAULT_PHYSICS.width}
+                                height={DEFAULT_PHYSICS.height}
+                                role="img"
+                                aria-label="Campo do jogo, visto de cima"
                             />
-                            {!online && (
-                                <SegmentedControl
-                                    legend="Adversário"
-                                    name="opponent"
-                                    value={game.opponent}
-                                    options={OPPONENTS}
-                                    onChange={game.setOpponent}
-                                />
-                            )}
-                            {!online && game.opponent === 'bot' && (
-                                <SegmentedControl
-                                    legend="Nível do bot"
-                                    name="bot-level"
-                                    value={game.botLevel}
-                                    options={BOT_LEVEL_OPTIONS}
-                                    onChange={game.setBotLevel}
-                                />
-                            )}
-                            {!online && <Button onClick={game.startMatch}>Começar partida</Button>}
-                        </div>
-                    ) : (
-                        <canvas
-                            ref={fieldRef}
-                            className="marbles-field"
-                            width={DEFAULT_PHYSICS.width}
-                            height={DEFAULT_PHYSICS.height}
-                            role="img"
-                            aria-label="Campo do jogo, visto de cima"
-                        />
+                        </Panel>
                     )}
-                </Panel>
+                </div>
 
                 <div className="marbles-side">
                     <Panel raised aria-label="Rodada" className="marbles-round">
@@ -430,7 +404,10 @@ export function MarblesScreen({ cameraGetUserMedia, deps }: MarblesScreenProps) 
             </div>
 
             <DrawerPanel open={debugDrawer.open} panelId={debugDrawer.panelId}>
-                <MarblesDebugPanel debug={game.debug} shotControl={game.shotControl} />
+                <MarblesDebugPanel
+                    debug={game.debug}
+                    shotControl={game.shotControl}
+                />
             </DrawerPanel>
         </div>
     )
