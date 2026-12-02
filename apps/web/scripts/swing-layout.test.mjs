@@ -65,3 +65,9 @@ describe('layout do Arranha-Teia', () => {
 it('a câmera compacta preserva a mesma área contain usada pelos pontos', () => {
     assert.match(ruleBody(swingCss, '.swing-camera-surface .camera-preview'), /object-fit:\s*contain/)
 })
+
+it('a Bolita usa o mesmo encaixe sem recorte no vídeo e no mapa de pontos', () => {
+    const marblesCss = read('src', 'marbles', 'marbles.css')
+    assert.match(ruleBody(stylesCss, '.camera-preview'), /object-fit:\s*contain/)
+    assert.doesNotMatch(ruleBody(marblesCss, '.marbles-side .camera-preview'), /object-fit:\s*cover/)
+})

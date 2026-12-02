@@ -6,7 +6,7 @@ export type CalibrationPhase = 'face' | 'hands' | 'confirmation'
 
 export function calibrationPhase(step: PreparationStep): CalibrationPhase {
     if (step === 'hands') return 'hands'
-    if (step === 'confirm' || step === 'release' || step === 'ready')
+    if (step === 'confirm' || step === 'ready')
         return 'confirmation'
     return 'face'
 }

@@ -47,6 +47,10 @@ function statusText(game: SwingGameView): string {
     if (game.phase === 'loading') return 'Carregando a cidade…'
     if (game.phase === 'error') return 'Não foi possível jogar.'
     if (!game.preparation.ready) return 'Prepare os controles.'
+    if (game.waitingForHands)
+        return game.preparation.handCount === 2
+            ? 'Mostre as duas mãos à câmera para jogar.'
+            : 'Mostre a mão à câmera para jogar.'
     if (game.hud.gripped)
         return gripStatusLine(
             game.lookMode === 'face' && game.faceVisible
@@ -114,7 +118,7 @@ export function SwingScreen({
         effectsRef,
         ...(deps === undefined ? {} : { deps }),
     })
-    const preparing = game.phase === 'playing' && !game.preparation.ready
+    const preparing = game.phase !== 'error' && !game.preparation.ready
     const cameraVisible = preparing
         ? !choosing && game.preparation.mode !== 'keyboard'
         : panel === 'camera'
@@ -376,7 +380,7 @@ export function SwingScreen({
                                 Motivo: {game.failure}
                             </p>
                         )}
-                        {game.preparation.ready && (
+                        {game.preparation.ready && !game.waitingForHands && (
                             <p className="guide-hint" data-testid="guide-hint">
                                 {game.preparation.mode === 'keyboard'
                                     ? 'Z e X lançam de cada lado.'
@@ -429,8 +433,6 @@ export function SwingScreen({
                 aria-labelledby="swing-surface-title"
                 className="swing-surface"
                 data-preparation={preparing}
-                data-choosing={choosing}
-                data-camera={cameraVisible}
                 onCancel={(event) => {
                     event.preventDefault()
                     event.stopPropagation()
@@ -442,15 +444,6 @@ export function SwingScreen({
                         <p className="sr-only" data-testid="game-status">
                             {statusText(game)}
                         </p>
-                        <SwingCalibration
-                            game={game}
-                            cameraActive={camera.isActive}
-                            choosing={choosing}
-                            returning={entered}
-                            onChoose={() => setChoosing((current) => !current)}
-                            onKeyboard={chooseKeyboard}
-                            onEnter={enter}
-                        />
                     </>
                 ) : (
                     panel && (
@@ -563,36 +556,58 @@ export function SwingScreen({
                         </>
                     )
                 )}
-                <div
-                    className="swing-camera-surface"
-                    data-visible={cameraVisible}
-                    inert={!cameraVisible}
-                >
-                    <CameraPanel
-                        camera={camera}
-                        videoRef={videoRef}
-                        hideInactivePreview
-                        footer={<PrivacyNotice />}
-                        overlay={
-                            <>
-                                <HandOverlay canvasRef={overlayRef} />
-                                {camera.isActive &&
-                                    preparing &&
-                                    game.preparation.step !== 'ready' && (
-                                        <PreparationOverlay
-                                            handCount={
-                                                game.preparation.handCount
-                                            }
-                                            phase={calibrationPhase(
-                                                game.preparation.step,
+                <SwingCalibration
+                    game={game}
+                    preparing={preparing}
+                    cameraActive={camera.isActive}
+                    choosing={choosing}
+                    returning={entered}
+                    onChoose={() => setChoosing((current) => !current)}
+                    onKeyboard={chooseKeyboard}
+                    onEnter={enter}
+                    cameraPanel={
+                        <div
+                            className="swing-camera-surface"
+                            data-visible={cameraVisible}
+                            inert={!cameraVisible}
+                        >
+                            <CameraPanel
+                                camera={camera}
+                                videoRef={videoRef}
+                                hideInactivePreview
+                                footer={<PrivacyNotice />}
+                                overlay={
+                                    <>
+                                        <HandOverlay canvasRef={overlayRef} />
+                                        {camera.isActive &&
+                                            preparing &&
+                                            game.preparation.step !==
+                                                'ready' && (
+                                                <PreparationOverlay
+                                                    handCount={
+                                                        game.preparation
+                                                            .handCount
+                                                    }
+                                                    leftRecognized={
+                                                        game.preparation.palms
+                                                            .left
+                                                    }
+                                                    rightRecognized={
+                                                        game.preparation.palms
+                                                            .right
+                                                    }
+                                                    phase={calibrationPhase(
+                                                        game.preparation.step,
+                                                    )}
+                                                    videoRef={videoRef}
+                                                />
                                             )}
-                                            videoRef={videoRef}
-                                        />
-                                    )}
-                            </>
-                        }
-                    />
-                </div>
+                                    </>
+                                }
+                            />
+                        </div>
+                    }
+                />
             </dialog>
         </dialog>
     )

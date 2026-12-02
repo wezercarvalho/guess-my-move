@@ -1,3 +1,4 @@
+import { type ReactNode } from 'react'
 import { type PreparationStep } from '@guess-my-move/swing'
 
 import { Button, Panel, SegmentedControl } from '../design/index.js'
@@ -7,7 +8,7 @@ import { type SwingGameView } from './useSwingGame.js'
 const PHASES = [
     ['face', 'Rosto'],
     ['hands', 'Mãos'],
-    ['confirmation', 'Confirmação'],
+    ['confirmation', 'Pronto'],
 ] as const
 
 const INSTRUCTIONS: Record<PreparationStep, string> = {
@@ -18,9 +19,16 @@ const INSTRUCTIONS: Record<PreparationStep, string> = {
     down: 'Incline a cabeça para baixo',
     center: 'Volte ao centro',
     hands: 'Mostre as duas palmas abertas',
-    confirm: 'Faça um positivo',
-    release: 'Abra a palma para concluir',
+    confirm: 'Jogar com teclado',
     ready: 'Controles prontos',
+}
+
+const DIRECTIONS: Partial<Record<PreparationStep, string>> = {
+    left: '←',
+    right: '→',
+    up: '↑',
+    down: '↓',
+    center: '◎',
 }
 
 const OPTIONS = [
@@ -44,6 +52,8 @@ const OPTIONS = [
 
 export function SwingCalibration({
     game,
+    preparing,
+    cameraPanel,
     cameraActive,
     choosing,
     returning,
@@ -52,6 +62,8 @@ export function SwingCalibration({
     onEnter,
 }: {
     game: SwingGameView
+    preparing: boolean
+    cameraPanel: ReactNode
     cameraActive: boolean
     choosing: boolean
     returning: boolean
@@ -59,7 +71,7 @@ export function SwingCalibration({
     onKeyboard: () => void
     onEnter: () => void
 }) {
-    const { mode, handCount, step, progress, message } = game.preparation
+    const { mode, handCount, step, progress, message, issue } = game.preparation
     const phase = calibrationPhase(step)
     const keyboard = mode === 'keyboard'
     const complete = !keyboard && step === 'ready'
@@ -79,39 +91,28 @@ export function SwingCalibration({
         : !cameraActive
           ? 'Ative a câmera para calibrar o rosto e as mãos.'
           : complete
-            ? 'Entre na cidade quando estiver pronto.'
-            : failure || (loading ? 'Carregando reconhecimento…' : message)
+            ? 'Pode baixar as mãos e tocar no botão. Depois, volte a mostrá-las à câmera.'
+            : failure ||
+              (loading
+                  ? 'Carregando reconhecimento…'
+                  : issue ||
+                    (step === 'face' || step === 'hands'
+                        ? message
+                        : 'Mantenha a posição até avançar.'))
+    const direction = DIRECTIONS[step]
+    const { left, right } = game.preparation.palms
     const visibleHands =
         handCount === 1
-            ? [
-                  {
-                      label: 'Mão',
-                      recognized: game.handDebug.some((hand) => hand.openPalm),
-                  },
-              ]
+            ? [{ label: 'Mão', recognized: left || right }]
             : [
-                  {
-                      label: 'Mão esquerda',
-                      recognized: game.handDebug.some(
-                          (hand) => hand.side === 'esq.' && hand.openPalm,
-                      ),
-                  },
-                  {
-                      label: 'Mão direita',
-                      recognized: game.handDebug.some(
-                          (hand) => hand.side === 'dir.' && hand.openPalm,
-                      ),
-                  },
+                  { label: 'Mão esquerda', recognized: left },
+                  { label: 'Mão direita', recognized: right },
               ]
 
     return (
-        <Panel
-            raised
-            aria-label="Preparação dos controles"
-            className="swing-calibration-card"
-        >
-            {choosing ? (
-                <>
+        <>
+            {preparing && choosing && (
+                <Panel raised aria-label="Preparação dos controles">
                     <h2 id="swing-surface-title">Escolha como jogar</h2>
                     <SegmentedControl
                         legend="Controles"
@@ -138,10 +139,14 @@ export function SwingCalibration({
                     <Button variant="text" onClick={onChoose}>
                         Continuar
                     </Button>
-                </>
-            ) : (
-                <>
-                    {!keyboard && (
+                </Panel>
+            )}
+            {preparing && !choosing && (
+                <section
+                    aria-label="Preparação dos controles"
+                    className="swing-calibration-card"
+                >
+                    {!keyboard && cameraActive && (
                         <ol
                             className="swing-calibration-steps"
                             aria-label="Etapas de calibragem"
@@ -150,28 +155,58 @@ export function SwingCalibration({
                                 <li
                                     key={value}
                                     aria-current={
-                                        !complete && value === phase
-                                            ? 'step'
-                                            : undefined
+                                        value === phase ? 'step' : undefined
                                     }
-                                    data-complete={
-                                        complete || index < phaseIndex
-                                    }
+                                    data-complete={index < phaseIndex}
                                 >
                                     {label}
                                 </li>
                             ))}
                         </ol>
                     )}
-                    <div className="swing-calibration-copy">
-                        <h2 id="swing-surface-title">{title}</h2>
-                        <p
-                            className="swing-calibration-description"
-                            aria-live="polite"
-                        >
+                    <div className="swing-calibration-copy" role="status">
+                        {cameraActive &&
+                            direction &&
+                            !issue &&
+                            !loading &&
+                            !failure && (
+                                <span
+                                    className="swing-calibration-direction"
+                                    aria-hidden="true"
+                                >
+                                    {direction}
+                                </span>
+                            )}
+                        <h2 id="swing-surface-title">
+                            {cameraActive &&
+                            phase === 'face' &&
+                            issue &&
+                            !loading &&
+                            !failure
+                                ? 'Reposicione-se na câmera'
+                                : title}
+                        </h2>
+                        <p className="swing-calibration-description">
                             {detail}
                         </p>
                     </div>
+                    {(complete || keyboard) && (
+                        <Button
+                            onClick={onEnter}
+                            disabled={game.phase !== 'playing'}
+                        >
+                            {keyboard
+                                ? 'Iniciar com teclado'
+                                : returning
+                                  ? 'Voltar ao jogo'
+                                  : 'Entrar na cidade'}
+                        </Button>
+                    )}
+                </section>
+            )}
+            {cameraPanel}
+            {preparing && !choosing && (
+                <div className="swing-calibration-controls">
                     {cameraActive &&
                         !complete &&
                         !keyboard &&
@@ -182,14 +217,16 @@ export function SwingCalibration({
                                     <p className="swing-calibration-reading">
                                         Rosto{' '}
                                         <strong
-                                            data-recognized={game.faceVisible}
+                                            data-recognized={
+                                                game.faceVisible && !issue
+                                            }
                                         >
-                                            {game.faceVisible
+                                            {game.faceVisible && !issue
                                                 ? 'Reconhecido'
                                                 : 'Aguardando rosto no quadro'}
                                         </strong>
                                     </p>
-                                ) : phase === 'hands' ? (
+                                ) : (
                                     <div className="swing-calibration-readings">
                                         {visibleHands.map(
                                             ({ label, recognized }) => (
@@ -200,10 +237,10 @@ export function SwingCalibration({
                                                     {label}{' '}
                                                     <strong
                                                         data-recognized={
-                                                            recognized
+                                                            recognized && !issue
                                                         }
                                                     >
-                                                        {recognized
+                                                        {recognized && !issue
                                                             ? 'Palma reconhecida'
                                                             : 'Mostre a palma inteira'}
                                                     </strong>
@@ -211,7 +248,7 @@ export function SwingCalibration({
                                             ),
                                         )}
                                     </div>
-                                ) : null}
+                                )}
                                 <progress
                                     aria-label="Progresso da etapa"
                                     max={1}
@@ -227,26 +264,14 @@ export function SwingCalibration({
                             Tentar reconhecimento novamente
                         </Button>
                     )}
-                    {(complete || keyboard) && (
-                        <Button
-                            onClick={onEnter}
-                            disabled={game.phase !== 'playing'}
-                        >
-                            {keyboard
-                                ? 'Iniciar com teclado'
-                                : returning
-                                  ? 'Voltar ao jogo'
-                                  : 'Entrar na cidade'}
-                        </Button>
-                    )}
-                    <p className="swing-calibration-current">
-                        {keyboard
-                            ? 'Teclado'
-                            : handCount === 2
-                              ? 'Rosto e duas mãos'
-                              : 'Rosto e uma mão'}
-                    </p>
                     <div className="swing-calibration-actions">
+                        <span className="swing-calibration-current">
+                            {keyboard
+                                ? 'Teclado'
+                                : handCount === 2
+                                  ? 'Rosto e duas mãos'
+                                  : 'Rosto e uma mão'}
+                        </span>
                         {!keyboard && (
                             <Button variant="text" onClick={onKeyboard}>
                                 Usar teclado
@@ -256,8 +281,8 @@ export function SwingCalibration({
                             Trocar controle
                         </Button>
                     </div>
-                </>
+                </div>
             )}
-        </Panel>
+        </>
     )
 }

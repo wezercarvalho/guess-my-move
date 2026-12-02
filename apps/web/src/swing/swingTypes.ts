@@ -131,6 +131,7 @@ export interface SwingSnapshot {
     held: { left: boolean; right: boolean }
     /** Quantas mãos a câmera vê agora. */
     handsVisible: number
+    waitingForHands: boolean
     /** O punho está fechado com a teia presa (puxando). */
     pulling: boolean
     /** Leitura de cada mão, para o painel de depuração. */

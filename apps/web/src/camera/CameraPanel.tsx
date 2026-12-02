@@ -8,6 +8,7 @@ import {
     useState,
 } from 'react'
 
+import { Button } from '../design/index.js'
 import { type UseCameraResult } from './useCamera.js'
 
 /** Props do painel de câmera: recebe o resultado do hook `useCamera`. */
@@ -22,6 +23,7 @@ export interface CameraPanelProps {
     overlay?: ReactNode
     hideInactivePreview?: boolean
     collapsiblePreview?: boolean
+    externalActivation?: boolean
     footer?: ReactNode
 }
 
@@ -36,10 +38,11 @@ export function CameraPanel({
     overlay,
     hideInactivePreview = false,
     collapsiblePreview = false,
+    externalActivation = false,
     footer,
 }: CameraPanelProps) {
-    const { t, locale } = useI18n()
-    const { status, errorMessage, stream, isActive, start, stop } = camera
+    const { t } = useI18n()
+    const { status, stream, isActive, stop } = camera
     const previewId = useId()
     const [previewOpen, setPreviewOpen] = useState(false)
     const internalRef = useRef<HTMLVideoElement>(null)
@@ -57,7 +60,6 @@ export function CameraPanel({
     }, [stream, videoRef])
 
     const previewCollapsed = collapsiblePreview && !previewOpen
-    const requesting = status === 'requesting'
 
     const indicator = isActive && (
         <span
@@ -111,21 +113,13 @@ export function CameraPanel({
                 {!collapsiblePreview && indicator}
             </div>
 
-            <div className="camera-actions">
-                {!isActive ? (
-                    <button
-                        type="button"
-                        onClick={() => void start()}
-                        disabled={requesting}
-                    >
-                        {requesting ? t.cameraRequest : t.cameraEnable}
-                    </button>
-                ) : (
-                    <button type="button" onClick={stop}>
-                        {t.cameraStop}
-                    </button>
-                )}
-            </div>
+            {isActive ? (
+                <div className="camera-actions">
+                    <Button onClick={stop}>{t.cameraStop}</Button>
+                </div>
+            ) : (
+                !externalActivation && <CameraActivation camera={camera} />
+            )}
 
             {/* Estado anunciado a tecnologias assistivas. */}
             <p
@@ -136,6 +130,29 @@ export function CameraPanel({
                 {statusLabel(status, t)}
             </p>
 
+            {footer}
+        </section>
+    )
+}
+
+/** Permite colocar a ativação e sua recuperação junto da entrada de um jogo. */
+export function CameraActivation({ camera }: { camera: UseCameraResult }) {
+    const { t, locale } = useI18n()
+    const { status, isActive, errorMessage, start } = camera
+    if (isActive)
+        return (
+            <p className="camera-activation-status" role="status">
+                {t.cameraActive}
+            </p>
+        )
+    const requesting = status === 'requesting'
+    return (
+        <div className="camera-activation">
+            <div className="camera-actions">
+                <Button onClick={() => void start()} disabled={requesting}>
+                    {requesting ? t.cameraRequest : t.cameraEnable}
+                </Button>
+            </div>
             {errorMessage && (
                 <div className="camera-error" role="alert">
                     <p>
@@ -148,8 +165,7 @@ export function CameraPanel({
                     )}
                 </div>
             )}
-            {footer}
-        </section>
+        </div>
     )
 }
 

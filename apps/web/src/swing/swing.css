@@ -812,27 +812,19 @@ body.swing-page .app.app-fill {
     text-align: start;
 }
 
+/* Instruction and camera share a vertical axis in every viewport. */
 .swing-surface[open][data-preparation='true'] {
     position: relative;
     display: grid;
-    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-    align-items: start;
-    gap: var(--space-4);
-    width: 100%;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+    width: min(100%, 42rem);
     max-width: none;
-    margin: 0;
+    margin: 0 auto;
     padding: 0;
     border: 0;
     overflow: visible;
     background: transparent;
-}
-
-.swing-surface[data-preparation='true'][data-camera='false'] {
-    grid-template-columns: minmax(0, 38rem);
-}
-
-.swing-surface[data-preparation='true'][data-camera='true'] .swing-camera-surface {
-    grid-area: 1 / 1;
 }
 
 .swing-camera-surface .camera-panel {
@@ -897,11 +889,6 @@ body.swing-page .app.app-fill {
     border-color: var(--success);
 }
 
-.swing-calibration-card progress {
-    width: 100%;
-    accent-color: var(--gold-bright);
-}
-
 .swing-calibration-reading {
     display: flex;
     flex-wrap: wrap;
@@ -933,15 +920,6 @@ body.swing-page .app.app-fill {
         max-height: 86dvh;
     }
 
-    .swing-surface[open][data-preparation='true'] {
-        grid-template-columns: minmax(0, 1fr);
-    }
-
-    .swing-surface[data-preparation='true'][data-camera='true'] .swing-camera-surface {
-        grid-area: auto;
-    }
-
-    .swing-calibration-card,
     .swing-camera-surface .camera-panel {
         padding: var(--space-3);
     }
@@ -971,25 +949,48 @@ body.swing-page .app.app-fill {
     grid-area: 1 / 2;
 }
 
-@media (max-width: 700px) and (orientation: portrait) {
-    .swing-surface[data-preparation='true'][data-camera='true'] .swing-calibration-card {
-        display: contents;
-    }
+.swing-calibration-card,
+.swing-calibration-controls {
+    display: grid;
+    gap: var(--space-2);
+}
 
-    .swing-surface[data-preparation='true'][data-camera='true'] .swing-calibration-steps {
-        grid-row: 1;
-    }
+.swing-calibration-copy {
+    text-align: center;
+}
 
-    .swing-surface[data-preparation='true'][data-camera='true'] .swing-calibration-copy {
-        grid-row: 2;
-    }
+.swing-calibration-direction {
+    color: var(--gold-bright);
+    display: inline-block;
+    line-height: 1;
+    font-size: var(--size-title);
+}
 
-    .swing-surface[data-preparation='true'][data-camera='true'] .swing-camera-surface {
-        grid-row: 3;
-    }
+.swing-calibration-controls progress {
+    width: 100%;
+    accent-color: var(--gold-bright);
+}
+
+.swing-surface[data-preparation='true'] .camera-preview-wrapper {
+    min-height: 0;
+    max-height: min(44dvh, 29rem);
 }
 
 .swing-context .round-status {
     color: var(--paper);
     font-weight: var(--weight-semibold);
+}
+
+.swing-hand-guide[data-recognized='true'] {
+    border-color: var(--success);
+    border-style: solid;
+    background: rgb(9 9 9 / 60%);
+}
+
+.swing-screen[data-preparing='true'] .swing-header {
+    flex-wrap: nowrap;
+}
+
+.swing-screen[data-preparing='true'] .swing-header__actions {
+    flex: none;
 }

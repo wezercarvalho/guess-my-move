@@ -7,10 +7,14 @@ export function PreparationOverlay({
     videoRef,
     handCount,
     phase,
+    leftRecognized,
+    rightRecognized,
 }: {
     videoRef: RefObject<HTMLVideoElement | null>
     handCount: 1 | 2
     phase: CalibrationPhase
+    leftRecognized: boolean
+    rightRecognized: boolean
 }) {
     const [area, setArea] = useState<Rect | null>(null)
     useEffect(() => {
@@ -28,6 +32,7 @@ export function PreparationOverlay({
                 )
         }
         video.addEventListener('loadedmetadata', measure)
+        video.addEventListener('resize', measure)
         const observer =
             typeof ResizeObserver === 'undefined'
                 ? null
@@ -36,6 +41,7 @@ export function PreparationOverlay({
         measure()
         return () => {
             video.removeEventListener('loadedmetadata', measure)
+            video.removeEventListener('resize', measure)
             observer?.disconnect()
         }
     }, [videoRef])
@@ -57,16 +63,25 @@ export function PreparationOverlay({
             {phase !== 'face' &&
                 (handCount === 2 ? (
                     <>
-                        <span className="swing-hand-guide swing-hand-guide--left">
-                            Esq.
+                        <span
+                            className="swing-hand-guide swing-hand-guide--left"
+                            data-recognized={leftRecognized}
+                        >
+                            {leftRecognized ? 'Esq. · OK' : 'Esq.'}
                         </span>
-                        <span className="swing-hand-guide swing-hand-guide--right">
-                            Dir.
+                        <span
+                            className="swing-hand-guide swing-hand-guide--right"
+                            data-recognized={rightRecognized}
+                        >
+                            {rightRecognized ? 'Dir. · OK' : 'Dir.'}
                         </span>
                     </>
                 ) : (
-                    <span className="swing-hand-guide swing-hand-guide--center">
-                        Mão
+                    <span
+                        className="swing-hand-guide swing-hand-guide--center"
+                        data-recognized={leftRecognized || rightRecognized}
+                    >
+                        {leftRecognized || rightRecognized ? 'Mão · OK' : 'Mão'}
                     </span>
                 ))}
         </div>
