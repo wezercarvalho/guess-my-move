@@ -6,7 +6,7 @@
     min-width: 0;
 }
 
-/* Cabeçalho compacto: título e mapa na mesma linha, com a depuração à direita. */
+/* Contexto do passeio e ações da partida. */
 .swing-header {
     display: flex;
     align-items: center;
@@ -67,7 +67,7 @@
 /*
  * Janela de computador (a partir de 960 x 560 px): a tela do jogo é a altura da janela, sem
  * rolagem da página. O palco ocupa o espaço que sobra, sem proporção fixa, e só a coluna
- * lateral rola sozinha se o conteúdo não couber. O "← Menu" passa a flutuar no cabeçalho.
+ * lateral rola sozinha se o conteúdo não couber.
  */
 @media (min-width: 960px) and (min-height: 560px) {
     body.swing-page {
@@ -78,13 +78,20 @@
     }
 
     body.swing-page #root {
+        display: flex;
         flex: 1;
+        flex-direction: column;
         min-height: 0;
         overflow-y: auto;
     }
 
-    .app.app-fill {
-        height: 100%;
+    body.swing-page .game-header {
+        flex: none;
+    }
+
+    body.swing-page .app.app-fill {
+        flex: 1;
+        min-height: 0;
     }
 
     .swing-screen {
@@ -117,17 +124,7 @@
         padding-right: var(--space-1);
     }
 
-    body.swing-playing .back-link {
-        position: absolute;
-        top: var(--space-2);
-        left: var(--space-4);
-        margin: 0;
-        z-index: 5;
-    }
 
-    body.swing-playing .swing-header__title {
-        padding-left: 6.5rem;
-    }
 }
 
 /* Na hora de soltar, o palco ganha um contorno dourado (sem animação). */
@@ -429,12 +426,6 @@ ul.swing-keys kbd {
     object-fit: contain;
 }
 
-@media (max-width: 959px) {
-    .swing-side {
-        max-width: 24rem;
-    }
-}
-
 /* Seleção de mapa: aparece antes de montar câmera, física ou WebGL. */
 .swing-map-select,
 .swing-map-state {
@@ -595,42 +586,72 @@ ul.swing-keys kbd {
     }
 }
 
-.swing-training { padding: 1rem; border: 1px solid var(--color-border, #555); border-radius: 12px; background: rgb(16 22 40 / 95%); }
 .swing-training summary { cursor: pointer; font-weight: 700; }
 .swing-training fieldset { border: 0; padding: 0; margin: 0; }
-.swing-training p { font-size: .85rem; color: #b8c2d6; }
-.swing-training ul { list-style: none; padding: 0; font-size: .85rem; }
+.swing-training p { font-size: var(--size-small); color: var(--muted); }
+.swing-training ul { list-style: none; padding: 0; font-size: var(--size-small); }
 .swing-training li { margin-block: .55rem; }
-.swing-training li[data-done="true"] { color: #7df2d6; }
+.swing-training li[data-done="true"] { color: var(--success); }
 
 .swing-online-lobby {
-    width: min(100%, 52rem);
-    margin: auto;
+    width: min(100%, 72rem);
+    margin: 0 auto;
     display: grid;
-    gap: var(--space-4, 1rem);
-    padding: var(--space-4, 1rem);
-}
-.swing-online-lobby label {
-    display: grid;
-    gap: 0.4rem;
-    margin-block: 0.8rem;
-}
-.swing-online-lobby input,
-.swing-online-lobby select {
-    font: inherit;
-    color: inherit;
-    background: var(--color-surface, #202020);
-    border: 1px solid currentColor;
-    border-radius: 0.4rem;
-    min-height: 2.75rem;
-    padding: 0.5rem;
-}
-.swing-online-lobby form + form {
-    margin-top: 1.5rem;
+    gap: var(--space-4);
 }
 
-/* Room feedback keeps its natural height; the live city receives the remaining space. */
-.swing-online-feedback {
+.swing-online-entry,
+.swing-online-create,
+.swing-online-join,
+.swing-online-nickname,
+.swing-online-lobby label {
+    display: grid;
+    gap: var(--space-2);
+    min-width: 0;
+}
+
+.swing-online-lobby input,
+.swing-online-lobby select {
+    width: 100%;
+    min-width: 0;
+    min-height: var(--touch-target);
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--control-border);
+    border-radius: var(--radius);
+    background: var(--surface-raised);
+    color: var(--paper);
+    font: inherit;
+}
+
+.swing-online-lobby small,
+.swing-online-feedback__status {
+    color: var(--muted);
+}
+
+.swing-online-entry,
+.swing-online-create {
+    gap: var(--space-4);
+}
+
+.swing-online-entry button,
+.swing-online-create button {
+    justify-self: start;
+}
+
+@media (min-width: 48rem) {
+    .swing-online-entry {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+        align-items: start;
+    }
+
+    .swing-online-join,
+    .swing-online-create {
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: end;
+    }
+}
+
+.ds-panel.swing-online-feedback {
     flex: 0 0 auto;
     flex-direction: row;
     flex-wrap: wrap;
@@ -638,52 +659,87 @@ ul.swing-keys kbd {
     gap: var(--space-2) var(--space-4);
     padding: var(--space-3) var(--space-4);
 }
+
+.swing-room-heading {
+    flex: 1 0 100%;
+    min-width: 0;
+    display: grid;
+    gap: var(--space-1);
+}
+
+.swing-room-heading p,
 .swing-online-feedback > p,
 .swing-online-feedback > ul {
     margin: 0;
 }
+
 .swing-online-feedback__title {
-    font-size: var(--size-body, 1rem);
-    line-height: 1.4;
+    margin: 0;
+    font: var(--weight-semibold) var(--size-heading)/1.25 var(--font-display);
 }
-.swing-online-feedback__players {
+
+.swing-online-feedback__title span {
+    color: var(--gold-bright);
+}
+
+.swing-online-feedback__players,
+.swing-room-actions {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: var(--space-2);
+}
+
+.swing-online-feedback__players {
+    min-width: 0;
     padding: 0;
     list-style: none;
 }
+
 .swing-online-feedback__players li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-2);
+    min-width: 0;
+    padding: var(--space-2) var(--space-3);
     border: 1px solid var(--line);
-    border-radius: var(--radius);
-    padding: 0.2rem 0.5rem;
+    background: var(--surface-raised);
     font-size: var(--size-small);
+    overflow-wrap: anywhere;
 }
-.swing-online-feedback__progress {
-    white-space: nowrap;
-    font-size: var(--size-small);
+
+.swing-room-player {
+    color: #00d5ff;
 }
-.swing-online-feedback__leave {
-    margin-left: auto;
+
+.swing-room-player[data-player='1'] {
+    color: #ffb84d;
 }
+
+.swing-room-player-state,
 .swing-online-feedback__status,
-.swing-online-feedback__hint,
-.swing-online-feedback__error {
-    flex: 1 0 100%;
-    order: 1;
+.swing-online-feedback__progress,
+.swing-room-copy-feedback {
     font-size: var(--size-small);
-    line-height: 1.4;
 }
+
+.swing-room-player-state {
+    color: var(--muted);
+}
+
+@media (min-width: 48rem) {
+    .swing-room-actions {
+        margin-inline-start: auto;
+    }
+}
+
+.swing-room-copy-feedback {
+    flex-basis: 100%;
+}
+
 .swing-online-feedback__error {
     color: var(--danger);
-}
-@media (min-width: 960px) and (min-height: 560px) {
-    .swing-online-session > .swing-online-feedback {
-        padding-left: 6.5rem;
-    }
-    body.swing-playing .swing-online-session .swing-header__title {
-        padding-left: 0;
-    }
 }
 
 .swing-head__sensitivity {
@@ -703,31 +759,6 @@ ul.swing-keys kbd {
     accent-color: var(--gold-bright);
 }
 
-/* Calibração no mesmo eixo visual do cenário; a captura nunca muda de elemento. */
-.swing-preparation {
-    display: grid;
-    gap: 0.65rem;
-}
-.swing-preparation h2 {
-    margin: 0;
-    font-size: 1rem;
-}
-.swing-preparation label {
-    display: grid;
-    gap: 0.35rem;
-}
-.swing-preparation select {
-    max-width: 100%;
-    color: inherit;
-    background: var(--color-surface, #202024);
-    padding: 0.5rem;
-    border: 1px solid #777;
-    border-radius: 0.4rem;
-}
-.swing-preparation progress {
-    width: 100%;
-    accent-color: #e4bd72;
-}
 .swing-camera-guides {
     position: absolute;
     inset: 0;
@@ -790,137 +821,162 @@ ul.swing-keys kbd {
     text-shadow: 0 0 10px #fff;
 }
 
-.swing-stage[data-preparing='true'] {
-    min-height: 560px;
-}
 .swing-stage[data-preparing='true'] .swing-hud {
     visibility: hidden;
 }
-.swing-preparation-surface {
-    position: absolute;
-    z-index: 4;
-    inset: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    background: #14110f80;
-    padding: 0.75rem;
-}
-.swing-preparation-surface .swing-preparation {
-    width: min(100%, 26rem);
-    padding: 0.75rem;
-    gap: 0.5rem;
-    background: #191714f2;
-    text-align: center;
-}
-.swing-preparation-surface .swing-preparation[hidden] {
-    display: none;
-}
-.swing-preparation-surface .swing-preparation label {
-    display: inline-grid;
-    text-align: left;
-}
-.swing-preparation-instruction {
-    margin: 0;
-    font-size: 1.1rem;
-    font-weight: 600;
-    min-height: 2.8em;
-}
-.swing-preparation-surface .camera-panel {
-    width: min(100%, 26rem);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.3rem;
-    padding: 0.4rem;
-    background: #191714ee;
-    border-radius: 0.5rem;
-}
-.swing-preparation-surface .camera-panel h2 {
-    display: none;
-}
-.swing-preparation-surface .camera-preview-wrapper {
-    position: relative;
-    width: 112px;
-    aspect-ratio: 4 / 3;
-    min-height: 0;
-    background: transparent;
-}
-.swing-preparation-surface .camera-preview {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-    transform: scaleX(-1);
-}
-.swing-preparation-surface .camera-preview[hidden] {
-    display: none;
-}
-.swing-preparation-surface .camera-preview-wrapper:has(video[hidden]) {
-    display: none;
-}
-.swing-preparation-surface .camera-indicator {
-    font-size: 0.65rem;
-}
-.swing-preparation-surface .camera-actions {
-    margin: 0;
-}
-.swing-preparation-surface .camera-error {
-    text-align: center;
-}
-.swing-preparation-surface[data-ready='true'] {
-    inset: auto 0.5rem 0.5rem auto;
-    padding: 0;
-    background: transparent;
-}
-.swing-preparation-surface[data-ready='true'] .camera-panel {
-    width: 170px;
-}
 
-.swing-preparation-surface:not([data-ready='true']) > .swing-preparation {
-    position: absolute;
-    top: 0.75rem;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-}
-.swing-preparation-surface .swing-preparation h2 {
-    grid-column: 1 / -1;
-}
-.swing-calibration-cue {
+.swing-calibration-center {
     position: absolute;
     top: 50%;
     left: 50%;
-    transform: translate(-50%, -1rem);
-    width: min(90%, 28rem);
-    text-align: center;
-    color: #fff;
-    text-shadow: 0 1px 3px #000;
-}
-.swing-calibration-center {
-    display: block;
-    height: 2rem;
-    font-size: 2rem;
-    line-height: 2rem;
-    color: #e4bd72;
-}
-.swing-calibration-cue .swing-preparation-instruction {
-    background: #191714eb;
-    border-radius: 0.4rem;
-    padding: 0.4rem;
-}
-.swing-calibration-cue progress {
-    display: block;
-    margin: 0.3rem auto;
-    width: 70%;
-    accent-color: #e4bd72;
-}
-.swing-preparation-surface:not([data-ready='true']) > .camera-panel {
-    position: absolute;
-    bottom: 0.5rem;
-    width: min(90%, 26rem);
+    transform: translate(-50%, -50%);
+    color: var(--gold-bright);
+    font-size: var(--size-title);
+    pointer-events: none;
 }
 
-.swing-preparation-surface label { min-width: 0; }
-.swing-preparation-surface select { width: 100%; }
+.swing-preparation-surface {
+    display: grid;
+    gap: var(--space-3);
+    min-width: 0;
+}
+
+.swing-preparation[hidden],
+.swing-side .camera-preview-wrapper[hidden] {
+    display: none;
+}
+
+.swing-calibration-cue {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    border-left: 3px solid var(--gold-bright);
+    background: color-mix(in srgb, var(--gold) 7%, var(--surface));
+}
+
+.swing-preparation-instruction {
+    margin: 0;
+    font-weight: var(--weight-semibold);
+    overflow-wrap: anywhere;
+}
+
+.swing-calibration-cue progress {
+    width: min(100%, 16rem);
+    accent-color: var(--gold-bright);
+}
+
+.swing-hand-guide--center {
+    left: 39%;
+}
+
+.swing-preparation-surface .camera-preview-wrapper {
+    width: min(100%, 19rem);
+    aspect-ratio: 4 / 3;
+    max-height: initial;
+}
+
+.swing-preparation-surface .camera-preview-wrapper[data-collapsed='true']:not([hidden]) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    pointer-events: none;
+}
+
+.swing-preparation-surface .camera-preview-toggle {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.swing-preparation-surface .camera-preview-toggle .camera-indicator {
+    position: static;
+    padding: 0;
+    background: transparent;
+}
+
+.swing-preparation-surface .ds-notice {
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: var(--size-small);
+}
+
+@media (max-width: 959px) {
+    .swing-layout[data-ready='false'] .swing-side {
+        display: contents;
+    }
+
+    .swing-layout[data-ready='false'] .swing-preparation-surface {
+        grid-row: 1;
+    }
+
+    .swing-layout[data-ready='false'] .swing-stage-panel {
+        grid-row: 2;
+    }
+}
+
+@media (min-width: 960px) and (min-height: 560px) {
+    .swing-layout[data-ready='false'] {
+        grid-template-columns: minmax(0, 1.65fr) minmax(20rem, 1fr);
+    }
+}
+
+.swing-map-select__header h1 {
+    font-family: var(--font-display);
+    font-size: clamp(2.5rem, 5vw, 4rem);
+    letter-spacing: var(--tracking-display);
+    line-height: var(--leading-display);
+}
+
+.swing-map-card__skyline[data-map='aurora'] {
+    background: linear-gradient(160deg, #252139, #110e18 70%);
+}
+
+.swing-map-card__skyline[data-map='cooperativo'] {
+    background: linear-gradient(160deg, #31281b, #111110 70%);
+}
+
+.swing-map-card h2 + p {
+    margin-top: 0;
+}
+
+.swing-header[data-ready='false'] .swing-header__stats,
+.swing-header[data-ready='false'] .swing-restart {
+    display: none;
+}
+
+.swing-control-details {
+    border-top: 1px solid var(--line);
+}
+
+.swing-control-details summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 var(--space-2);
+    min-height: var(--touch-target);
+    cursor: pointer;
+    font-weight: var(--weight-semibold);
+}
+
+.swing-control-details summary::after {
+    content: '+';
+    color: var(--gold-bright);
+}
+
+.swing-control-details[open] summary::after {
+    content: '−';
+}
+
+.swing-control-details summary small {
+    margin-inline-start: auto;
+    color: var(--muted);
+    font-size: var(--size-small);
+    font-weight: var(--weight-regular);
+}
