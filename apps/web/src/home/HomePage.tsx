@@ -1,5 +1,7 @@
 import { useId } from 'react'
 
+import { SiteHeader } from '../shared/SiteHeader.js'
+
 import marblesCover from './art/marbles.webp'
 import swingCover from './art/swing.webp'
 
@@ -37,21 +39,7 @@ function GameCard({ title, description, href, action, cover }: GameCardProps) {
 export function HomePage() {
     return (
         <main className="home">
-            <header className="site-brand">
-                <picture>
-                    <source
-                        media="(prefers-reduced-motion: no-preference)"
-                        srcSet={`${import.meta.env.BASE_URL}brand/guess-my-move-mark-home.gif`}
-                    />
-                    <img
-                        src={`${import.meta.env.BASE_URL}brand/guess-my-move-mark.png`}
-                        width="32"
-                        height="32"
-                        alt=""
-                    />
-                </picture>
-                <span>Guess My Move</span>
-            </header>
+            <SiteHeader />
 
             <h1 className="home-intro">
                 Jogue com <em>as mãos.</em>

@@ -1,0 +1,37 @@
+/* Navegação compartilhada dos jogos. */
+.game-header {
+    border-bottom: 1px solid var(--line);
+}
+
+.game-header-inner {
+    width: min(calc(100% - 2 * var(--space-5)), 1140px);
+    min-height: 3.5rem;
+    margin-inline: auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+}
+
+.game-header a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--touch-target);
+    gap: var(--space-2);
+    color: var(--paper);
+    font-size: var(--size-small);
+    text-decoration: none;
+}
+
+.game-header a:hover {
+    text-decoration: underline;
+}
+
+.game-header-brand {
+    font-family: var(--font-display);
+    font-weight: var(--weight-bold);
+}
+
+.game-header-brand img {
+    display: block;
+}
