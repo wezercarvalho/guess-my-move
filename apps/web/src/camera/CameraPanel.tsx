@@ -1,5 +1,12 @@
 import { useI18n } from '../i18n/locale.js'
-import { type ReactNode, type RefObject, useEffect, useRef } from 'react'
+import {
+    type ReactNode,
+    type RefObject,
+    useEffect,
+    useId,
+    useRef,
+    useState,
+} from 'react'
 
 import { type UseCameraResult } from './useCamera.js'
 
@@ -14,6 +21,7 @@ export interface CameraPanelProps {
     /** Conteúdo sobreposto ao vídeo (ex.: o esqueleto da mão), dentro do mesmo quadro. */
     overlay?: ReactNode
     hideInactivePreview?: boolean
+    collapsiblePreview?: boolean
     footer?: ReactNode
 }
 
@@ -27,10 +35,13 @@ export function CameraPanel({
     videoRef: externalRef,
     overlay,
     hideInactivePreview = false,
+    collapsiblePreview = false,
     footer,
 }: CameraPanelProps) {
     const { t, locale } = useI18n()
     const { status, errorMessage, stream, isActive, start, stop } = camera
+    const previewId = useId()
+    const [previewOpen, setPreviewOpen] = useState(false)
     const internalRef = useRef<HTMLVideoElement>(null)
     const videoRef = externalRef ?? internalRef
 
@@ -45,14 +56,45 @@ export function CameraPanel({
         }
     }, [stream, videoRef])
 
+    const previewCollapsed = collapsiblePreview && !previewOpen
     const requesting = status === 'requesting'
+
+    const indicator = isActive && (
+        <span
+            className="camera-indicator"
+            role="status"
+            data-testid="camera-active-indicator"
+        >
+            <span className="camera-indicator-dot" aria-hidden="true" />
+            {t.cameraActive}
+        </span>
+    )
 
     return (
         <section aria-labelledby="camera-heading" className="camera-panel">
             <h2 id="camera-heading">{t.camera}</h2>
 
+            {collapsiblePreview && isActive && (
+                <div className="camera-preview-toggle">
+                    {indicator}
+                    <button
+                        className="ds-button ds-button--text"
+                        type="button"
+                        aria-expanded={previewOpen}
+                        aria-controls={previewId}
+                        onClick={() => setPreviewOpen((open) => !open)}
+                    >
+                        {previewOpen
+                            ? 'Ocultar prévia'
+                            : 'Ver prévia da câmera'}
+                    </button>
+                </div>
+            )}
             <div
+                id={previewId}
                 className="camera-preview-wrapper"
+                data-collapsed={previewCollapsed || undefined}
+                aria-hidden={previewCollapsed || undefined}
                 hidden={hideInactivePreview && !isActive}
             >
                 <video
@@ -66,19 +108,7 @@ export function CameraPanel({
                     hidden={!isActive}
                 />
                 {overlay}
-                {isActive && (
-                    <span
-                        className="camera-indicator"
-                        role="status"
-                        data-testid="camera-active-indicator"
-                    >
-                        <span
-                            className="camera-indicator-dot"
-                            aria-hidden="true"
-                        />
-                        {t.cameraActive}
-                    </span>
-                )}
+                {!collapsiblePreview && indicator}
             </div>
 
             <div className="camera-actions">

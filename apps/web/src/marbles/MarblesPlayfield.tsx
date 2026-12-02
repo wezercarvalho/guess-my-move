@@ -1,0 +1,183 @@
+import { DEFAULT_PHYSICS } from '@guess-my-move/marbles'
+import { type ReactNode, useEffect, useId, useRef, useState } from 'react'
+
+import { type UseCameraResult } from '../camera/useCamera.js'
+import { Button } from '../design/index.js'
+import { drawField } from './fieldView.js'
+import { type MatchView } from './marblesController.js'
+import { type MarblesGameView } from './useMarblesGame.js'
+
+export function MarblesPlayfield({
+    game,
+    match,
+    camera,
+    modeLabel,
+    status,
+    shotsLabel,
+    shotsLeft,
+    turn,
+    children,
+}: {
+    game: MarblesGameView
+    match: MatchView
+    camera: UseCameraResult
+    modeLabel: string
+    status: string
+    shotsLabel: string
+    shotsLeft: number
+    turn: string
+    children: ReactNode
+}) {
+    const field = useRef<HTMLCanvasElement>(null)
+    const dialog = useRef<HTMLDialogElement>(null)
+    const expandButton = useRef<HTMLButtonElement>(null)
+    const wasExpanded = useRef(false)
+    const headingId = useId()
+    const [expanded, setExpanded] = useState(false)
+    const [orientationHintDismissed, setOrientationHintDismissed] =
+        useState(false)
+    const { aim, opponentIntent, hand } = game
+
+    useEffect(() => {
+        if (!field.current) return
+        drawField(field.current, {
+            field: match.field,
+            decor: match.decor,
+            aim,
+            opponentIntent,
+            hand,
+            shooterOwner: match.turn ?? 'player',
+        })
+    }, [match, aim, opponentIntent, hand])
+
+    // O campo e os controles preservam seus nós ao trocar a apresentação do diálogo.
+    function toggle() {
+        const panel = dialog.current
+        if (!panel) return
+        if (expanded) {
+            if (wasExpanded.current) {
+                panel.close()
+                panel.show()
+            }
+            setExpanded(false)
+        } else {
+            if (typeof panel.showModal === 'function') {
+                panel.close()
+                panel.showModal()
+                wasExpanded.current = true
+            }
+            setExpanded(true)
+        }
+        expandButton.current?.focus({ preventScroll: true })
+    }
+
+    return (
+        <dialog
+            ref={dialog}
+            open
+            className="ds-panel marbles-field-panel"
+            data-expanded={expanded}
+            aria-labelledby={headingId}
+            aria-modal={expanded ? true : undefined}
+            onCancel={(event) => {
+                event.preventDefault()
+                if (expanded) toggle()
+            }}
+        >
+            <div className="marbles-field-header">
+                <div>
+                    {expanded && <p className="match-mode">{modeLabel}</p>}
+                    <h2 id={headingId} data-testid="round-number">
+                        Rodada {match.round + 1} de {match.roundsPerMatch}
+                    </h2>
+                </div>
+                <button
+                    ref={expandButton}
+                    type="button"
+                    className="ds-button ds-button--secondary"
+                    onClick={toggle}
+                >
+                    {expanded ? 'Sair do campo expandido' : 'Expandir campo'}
+                </button>
+            </div>
+            <div className="marbles-field-score" hidden={expanded}>
+                {children}
+            </div>
+            <div className="marbles-field-status">
+                <div>
+                    <p className="turn-indicator" data-testid="turn">
+                        {turn}
+                    </p>
+                    <p
+                        className="round-status"
+                        aria-live="polite"
+                        data-testid="game-status"
+                    >
+                        {status}
+                    </p>
+                    {game.failureReason && (
+                        <p className="round-error" role="alert">
+                            Motivo: {game.failureReason}
+                        </p>
+                    )}
+                </div>
+                <p className="shot-counter" data-testid="shots-left">
+                    <strong>{shotsLeft}</strong> {shotsLabel}
+                </p>
+            </div>
+            <div className="marbles-field-stage">
+                {expanded && !orientationHintDismissed && (
+                    <aside
+                        className="marbles-field-rotate"
+                        aria-label="Dica de orientação"
+                    >
+                        <p>Vire o celular para ver o campo maior.</p>
+                        <Button
+                            variant="text"
+                            onClick={() => {
+                                setOrientationHintDismissed(true)
+                                expandButton.current?.focus({
+                                    preventScroll: true,
+                                })
+                            }}
+                        >
+                            Continuar assim
+                        </Button>
+                    </aside>
+                )}
+                <canvas
+                    ref={field}
+                    className="marbles-field"
+                    width={DEFAULT_PHYSICS.width}
+                    height={DEFAULT_PHYSICS.height}
+                    role="img"
+                    aria-label="Campo do jogo, visto de cima"
+                />
+            </div>
+            {expanded && (
+                <div className="marbles-field-camera">
+                    <p role="status">
+                        {camera.isActive
+                            ? 'Câmera ativa'
+                            : (camera.errorMessage ?? 'Câmera desligada')}
+                    </p>
+                    <Button
+                        variant="secondary"
+                        disabled={camera.status === 'requesting'}
+                        onClick={
+                            camera.isActive
+                                ? camera.stop
+                                : () => void camera.start()
+                        }
+                    >
+                        {camera.isActive
+                            ? 'Parar câmera'
+                            : camera.status === 'requesting'
+                              ? 'Ativando câmera…'
+                              : 'Ativar câmera'}
+                    </Button>
+                </div>
+            )}
+        </dialog>
+    )
+}
