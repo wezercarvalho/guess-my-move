@@ -109,6 +109,23 @@ test('a auditoria de dependências é um job condicional e o gate depende de tod
     assert.match(JSON.stringify(prGate.jobs.gate.steps), /check-job-results\.mjs/)
 })
 
+test('instalação usa quarentena de 24 horas e scripts de terceiros por opção explícita', async () => {
+    const yarn = parse(await readFile(join(repoRoot, '.yarnrc.yml'), 'utf8'))
+    assert.equal(yarn.npmMinimalAgeGate, '1d')
+    assert.equal(yarn.enableScripts, false)
+})
+
+test('gate de código exige 80% de cobertura em cada workspace', () => {
+    const step = prGate.jobs.code.steps.find((item) => item.run === 'yarn test:coverage')
+    assert.ok(step)
+    assert.equal(step['continue-on-error'], undefined)
+    const command = packageJson.scripts['test:coverage']
+    assert.match(command, /workspaces foreach .* --coverage/)
+    for (const metric of ['statements', 'branches', 'functions', 'lines']) {
+        assert.ok(command.split(' ').includes(`--coverage.thresholds.${metric}=80`))
+    }
+})
+
 test('o escopo code é um job condicional que roda yarn check:all como os demais jobs', () => {
     assert.equal(normalizeCondition(prGate.jobs.code.if), selected('code'))
     const runs = prGate.jobs.code.steps.map((item) => item.run ?? '')

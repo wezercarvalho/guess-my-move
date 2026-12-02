@@ -11,6 +11,12 @@ Política do gate `yarn security:dependencies`. O auditor roda `yarn npm audit` 
 | Rotina na main      | `dependency-audit.yml`, dias 1 e 15, 08:23 UTC, mais disparo manual                           |
 | Testes              | `test/security/`, com relatórios sintéticos, sem depender do estado do registry               |
 
+## Instalação
+
+O Yarn usa quarentena de 24 horas para novas resoluções e desabilita scripts de instalação de terceiros por padrão. Use `yarn install --immutable` nos clones e no CI. O SWC usa o binário nativo da dependência opcional da plataforma e foi verificado sem liberar o postinstall.
+
+Se uma dependência passar a precisar de script de instalação, registre o pacote, a versão, a falha sem o script e a verificação com a exceção. Use uma entrada explícita em `dependenciesMeta` no manifesto raiz e mantenha a revisão pelo mantenedor.
+
 ## Política
 
 - **Severidade:** High e Critical bloqueiam, tanto em produção quanto em tooling. Info, Low e Moderate são reportados sem bloquear.

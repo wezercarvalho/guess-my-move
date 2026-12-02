@@ -19,7 +19,7 @@ Este arquivo é o ponto de entrada compartilhado por pessoas e agentes de IA. El
 | Produto, regras do jogo, escopo                 | [`docs/product/PROJECT_SPEC.md`](docs/product/PROJECT_SPEC.md)                                                                                         |
 | Provedor/modelo multimodal (futura IA jogadora) | [Seleção do modelo multimodal](docs/research/multimodal-model-selection.md)                                                                            |
 | Issues, PRs e fechamento                        | [Padrão de issues e PRs](docs/development-context/workflow/github-issues.md)                                                                           |
-| Testes e gates                                  | [Checks de qualidade](docs/development-context/quality/quality-gates.md)                                                                               |
+| Qualidade e cobertura                           | [Checks de qualidade](docs/development-context/quality/quality-gates.md)                                                                               |
 | CI, `pr-gate` e hook local                      | [Pipeline de CI](docs/development-context/delivery/ci-pipeline.md) e [Desenvolvimento local](docs/development-context/operations/local-development.md) |
 | Dependências e auditoria                        | [Auditoria de dependências](docs/development-context/security/dependency-audit.md)                                                                     |
 | Câmera, frames, chaves de API, logs             | [Privacidade e segredos](docs/development-context/security/privacy-and-secrets.md)                                                                     |

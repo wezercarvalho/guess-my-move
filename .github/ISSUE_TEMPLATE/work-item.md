@@ -2,15 +2,15 @@
 name: Trabalho acionável
 about: Registrar uma feature, bug, dívida técnica, refactor ou investigação com INVEST e aceite observável.
 title: ''
-labels: 'status:triage'
 assignees: ''
 ---
 
 <!--
 Use o campo de título do GitHub para verbo + resultado; não o repita no corpo.
 Guia: docs/development-context/workflow/github-issues.md
-Tipo, área, prioridade, status e estratégia ficam nos recursos nativos ou labels.
+Acompanhe pelo status nativo da issue. Use labels para tipo, área, prioridade e estratégia.
 Antes de publicar, reavalie a main atualizada e as iniciativas existentes.
+Após publicar, confirme que a issue ficou em Backlog.
 Preencha as quatro seções abaixo e remova estas instruções.
 -->
 
