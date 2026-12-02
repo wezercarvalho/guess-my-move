@@ -42,3 +42,7 @@ O teste usou câmera sintética e simulou a recusa independentemente. A interaç
 - **Escopo aprovado:** FR-001 a FR-003, NFR-001 e NFR-002, SC-001 a SC-003, primeira entrega de preparação da Bolita.
 - **Riscos aceitos:** a validação automatizada usa câmera sintética. A conferência visual e de gestos do mantenedor acontece no piloto.
 - **Observações:** aceite condicionado aos checks e à integração da PR #196. O mantenedor autorizou testar e fazer o merge ao concluir. O deploy deve ser verificado pela revisão servida no domínio do piloto.
+
+## Conferência de conexões no piloto
+
+O primeiro smoke após o deploy de `721892e` detectou uma tentativa de conexão do SDK de visão com `odml.pa.googleapis.com` ao inicializar a câmera. A Bolita recebeu a mesma política `connect-src 'self'` já usada pelo Violão no Ar. O teste estrutural verifica a política antes do carregamento do detector. O E2E confere novamente câmera sintética, bloqueio de conexões externas e Socket.IO na origem da aplicação.
