@@ -2,7 +2,7 @@
 
 - [x] T001 [FR-001, FR-003] Cobrir destaque da cidade, expansão, ajuda, ajustes e estabilidade da sessão.
 - [x] T002 [FR-002, FR-003] Cobrir seleção, etapas, conclusão, recuperação da câmera e controles ocultos.
-- [ ] T003 [FR-004] Reunir capturas e preparar a entrega pelo piloto.
+- [x] T003 [FR-004] Reunir capturas e preparar a entrega pelo piloto.
 
 ## Análise de consistência
 

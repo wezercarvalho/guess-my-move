@@ -7,7 +7,7 @@ domain: frontend
 capability: swing
 objective: focus-play
 summary: Ampliar a cidade e orientar a calibragem de rosto e mãos antes da partida.
-status: implementing
+status: validating
 owners:
     - wezercarvalho
 reviewers: []
