@@ -1,6 +1,15 @@
-import { DEFAULT_HEAD_CLIMB, type HeadLookMode, type SwingCue } from '@guess-my-move/swing'
+import { DEFAULT_HEAD_CLIMB, type HeadLookMode, type PreparationStep, type SwingCue } from '@guess-my-move/swing'
 
 import { type SwingTrackerStatus } from './swingController.js'
+
+export type CalibrationPhase = 'face' | 'hands' | 'confirmation'
+
+export function calibrationPhase(step: PreparationStep): CalibrationPhase {
+    if (step === 'hands') return 'hands'
+    if (step === 'confirm' || step === 'release' || step === 'ready')
+        return 'confirmation'
+    return 'face'
+}
 
 /** Etapas do jogo, na ordem. A atual é destacada na tela. */
 export const STEPS = [

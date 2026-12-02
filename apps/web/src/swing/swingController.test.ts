@@ -313,7 +313,7 @@ describe('preparação antes dos controles', () => {
     })
 })
 
-it('executa o percurso facial completo e consome o positivo antes da primeira teia', async () => {
+it.each([false, true])('executa o percurso facial e respeita a entrada explícita quando exigida (%s)', async (confirmGestureEntry) => {
     const makePalm=(positive=false): TrackedHand => {
         const landmarks=Array.from({length:21},()=>({x:.5,y:.5}))
         landmarks[0]={x:.5,y:.8}
@@ -325,7 +325,7 @@ it('executa o percurso facial completo e consome o positivo antes da primeira te
     }
     let orientation={yaw:0,pitch:0}
     const faceTracker={delegate:'CPU' as const,detect:()=>({orientation,landmarks:[{x:.4,y:.3},{x:.6,y:.7}]}),close:vi.fn()}
-    const g=await playing({guidedPreparation:true,createFaceTracker:()=>Promise.resolve(faceTracker)})
+    const g=await playing({guidedPreparation:true,confirmGestureEntry,createFaceTracker:()=>Promise.resolve(faceTracker)})
     g.controller.setCamera(true);await flush()
     const hold=(yaw:number,pitch:number,n=8)=>{orientation={yaw,pitch};for(let i=0;i<n;i++)g.tick(60)}
     hold(0,0,22)
@@ -338,7 +338,15 @@ it('executa o percurso facial completo e consome o positivo antes da primeira te
     expect(g.controller.getSnapshot().preparation.step).toBe('release')
     expect(g.controller.getSnapshot().hud.webs).toBe(0)
     g.tracker.detect.mockReturnValue(makePalm());hold(0,0,8)
-    expect(g.controller.getSnapshot().preparation.ready).toBe(true)
+    expect(g.controller.getSnapshot().preparation.step).toBe('ready')
+    expect(g.controller.getSnapshot().preparation.ready).toBe(!confirmGestureEntry)
+    if (confirmGestureEntry) {
+        g.press(' ');hold(0,0,8);g.release(' ')
+        expect(g.controller.getSnapshot().hud.webs).toBe(0)
+        g.controller.confirmPreparation()
+        hold(0,0)
+        expect(g.controller.getSnapshot().preparation.ready).toBe(true)
+    }
     expect(g.controller.getSnapshot().hud.webs).toBe(0)
     g.press(' ');hold(0,0,8)
     expect(g.controller.getSnapshot().hud.webs).toBe(1)

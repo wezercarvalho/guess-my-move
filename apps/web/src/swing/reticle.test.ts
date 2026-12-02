@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { reticlePlacement } from './reticle.js'
+import { combineReticles, reticlePlacement } from './reticle.js'
 
 describe('reticlePlacement', () => {
     it('alvo dentro do quadro: fica no ponto, sem seta', () => {
@@ -47,4 +47,18 @@ describe('reticlePlacement', () => {
             }
         }
     })
+})
+
+it('agrupa miras sobrepostas e preserva alvos distintos', () => {
+    const target = (x: number, label: string) => ({
+        place: reticlePlacement({ x, y: 0.5, behind: false }, 800, 400),
+        label,
+    })
+    const left = target(0.5, 'esq.')
+    const right = target(0.51, 'dir.')
+    expect(combineReticles([left, right])).toEqual([
+        { place: { ...left.place, x: 404 }, label: 'ambas' },
+    ])
+    const separate = [left, target(0.8, 'dir.')]
+    expect(combineReticles(separate)).toEqual(separate)
 })
