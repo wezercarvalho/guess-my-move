@@ -37,12 +37,14 @@ test('guitar.html carrega o Violão no Ar e volta ao menu', () => {
     assert.match(page, /href="\.\/"/)
 })
 
-test('Violão bloqueia conexões de terceiros antes de carregar o detector', () => {
-    const page = read('guitar.html')
-    const policy = page.indexOf('http-equiv="Content-Security-Policy"')
-    assert.ok(policy >= 0 && policy < page.indexOf('<script'))
-    assert.match(page, /content="connect-src 'self'"/)
-})
+for (const [game, entry] of [['Bolita', 'marbles.html'], ['Violão', 'guitar.html']]) {
+    test(game + ' bloqueia conexões de terceiros antes de carregar o detector', () => {
+        const page = read(entry)
+        const policy = page.indexOf('http-equiv="Content-Security-Policy"')
+        assert.ok(policy >= 0 && policy < page.indexOf('<script'))
+        assert.match(page, /content="connect-src 'self'"/)
+    })
+}
 
 test('a página de atribuições usa o tema local e mantém os avisos do build acessíveis', () => {
     const page = read('third-party.html')
