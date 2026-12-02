@@ -41,6 +41,7 @@ export interface SwingHud {
 export interface SwingEnv {
     /** Defaults to true. False isolates existing control unit tests from onboarding. */
     guidedPreparation?: boolean
+    confirmGestureEntry?: boolean
 
     online?: SwingOnlineBridge
     createTracker: CreateHandTracker
@@ -65,6 +66,7 @@ export interface SwingSurfaces {
     getVideo: () => HTMLVideoElement | null
     getOverlay: () => HTMLCanvasElement | null
     getScene: () => HTMLCanvasElement | null
+    isSceneVisible?: () => boolean
     getEffects: () => HTMLCanvasElement | null
 }
 

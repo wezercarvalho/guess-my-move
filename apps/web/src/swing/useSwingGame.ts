@@ -60,6 +60,7 @@ export interface SwingGameView extends SwingSnapshot {
 function resolveEnv(map: CityMap, deps: SwingDeps | undefined): SwingEnv {
     return {
         guidedPreparation: deps?.guidedPreparation ?? true,
+        confirmGestureEntry: true,
         config: deps?.config ?? {
             ...DEFAULT_SWING,
             spawnHeight: map.spawnHeight,
@@ -125,6 +126,7 @@ export function useSwingGame(options: UseSwingGameOptions): SwingGameView {
             getVideo: () => videoRef.current,
             getOverlay: () => overlayRef.current,
             getScene: () => sceneRef.current,
+            isSceneVisible: () => sceneRef.current?.closest('[hidden]') === null,
             getEffects: () => effectsRef.current,
             eyeTargetAllowed: (point) => {
                 const stage = sceneRef.current?.parentElement

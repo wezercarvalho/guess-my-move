@@ -15,13 +15,6 @@
     flex-wrap: wrap;
 }
 
-.swing-header__title {
-    display: flex;
-    align-items: baseline;
-    flex-wrap: wrap;
-    gap: var(--space-1) var(--space-4);
-}
-
 .swing-header h1 {
     margin: 0;
     font-size: var(--size-heading);
@@ -35,26 +28,6 @@
     color: var(--muted);
 }
 
-/* Janela estreita ou baixa: palco 16:9 em cima e coluna embaixo; a página rola. */
-.swing-layout {
-    display: grid;
-    gap: var(--space-4);
-    grid-template-columns: minmax(0, 1fr);
-    align-items: start;
-}
-
-@media (min-width: 960px) {
-    .swing-layout {
-        grid-template-columns: minmax(0, 1fr) 19rem;
-    }
-}
-
-.swing-stage-panel {
-    gap: var(--space-2);
-    padding: var(--space-3);
-    min-width: 0;
-}
-
 .swing-stage {
     position: relative;
     width: 100%;
@@ -62,69 +35,6 @@
     border: 1px solid var(--line);
     background: #14110f;
     overflow: hidden;
-}
-
-/*
- * Janela de computador (a partir de 960 x 560 px): a tela do jogo é a altura da janela, sem
- * rolagem da página. O palco ocupa o espaço que sobra, sem proporção fixa, e só a coluna
- * lateral rola sozinha se o conteúdo não couber.
- */
-@media (min-width: 960px) and (min-height: 560px) {
-    body.swing-page {
-        height: 100dvh;
-        display: flex;
-        flex-direction: column;
-        overflow: hidden;
-    }
-
-    body.swing-page #root {
-        display: flex;
-        flex: 1;
-        flex-direction: column;
-        min-height: 0;
-        overflow-y: auto;
-    }
-
-    body.swing-page .game-header {
-        flex: none;
-    }
-
-    body.swing-page .app.app-fill {
-        flex: 1;
-        min-height: 0;
-    }
-
-    .swing-screen {
-        flex: 1;
-        min-height: 0;
-    }
-
-    .swing-layout {
-        flex: 1;
-        min-height: 0;
-        grid-template-rows: minmax(0, 1fr);
-        align-items: stretch;
-    }
-
-    .swing-stage-panel {
-        display: flex;
-        flex-direction: column;
-        min-height: 0;
-    }
-
-    .swing-stage {
-        flex: 1;
-        min-height: 0;
-        aspect-ratio: auto;
-    }
-
-    .swing-side {
-        min-height: 0;
-        overflow-y: auto;
-        padding-right: var(--space-1);
-    }
-
-
 }
 
 /* Na hora de soltar, o palco ganha um contorno dourado (sem animação). */
@@ -155,9 +65,9 @@
     top: var(--space-3);
     left: var(--space-3);
     display: flex;
-    gap: var(--space-5);
+    gap: var(--space-3);
     margin: 0;
-    padding: var(--space-2) var(--space-4);
+    padding: var(--space-2) var(--space-3);
     background: rgb(9 9 9 / 60%);
 }
 
@@ -262,104 +172,12 @@
     background: var(--gold-bright);
 }
 
-/* Depuração: gaveta que flutua sobre o jogo e não aumenta a página. */
-.swing-screen .ds-drawer {
-    position: fixed;
-    top: 3.25rem;
-    right: var(--space-4);
-    z-index: 30;
-    width: min(30rem, calc(100vw - 2 * var(--space-4)));
-    max-height: calc(100dvh - 4.5rem);
-    overflow-y: auto;
-    padding: var(--space-3);
-    border: 1px solid var(--line);
-    background: var(--surface);
-}
-
 .swing-header__actions {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
     justify-content: flex-end;
     gap: var(--space-2) var(--space-4);
-}
-
-.swing-header__stats {
-    display: flex;
-    align-items: baseline;
-    gap: var(--space-4);
-    margin: 0;
-}
-
-.swing-guide summary {
-    cursor: pointer;
-    color: var(--gold-bright);
-    font-size: var(--size-small);
-    letter-spacing: var(--tracking-eyebrow);
-    text-transform: uppercase;
-    font-weight: var(--weight-semibold);
-}
-
-.swing-guide details[open] > summary {
-    margin-bottom: var(--space-3);
-}
-
-.swing-guide .guide-hint {
-    margin: 0 0 var(--space-2);
-}
-
-.swing-counter {
-    margin: 0;
-    font-family: var(--font-display);
-    font-size: var(--size-heading);
-    font-weight: var(--weight-semibold);
-    font-variant-numeric: tabular-nums;
-}
-
-.swing-distance,
-.swing-keys {
-    margin: 0;
-    color: var(--muted);
-    font-size: var(--size-small);
-}
-
-.swing-guide .round-status {
-    margin: 0;
-    color: var(--paper);
-    font-size: var(--size-small);
-    font-weight: var(--weight-semibold);
-}
-
-.swing-head {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
-}
-
-.swing-head .round-status {
-    margin: 0;
-    color: var(--paper);
-    font-size: var(--size-small);
-}
-
-.swing-head .ds-button {
-    align-self: flex-start;
-}
-
-/* Seletor e "Centralizar" na mesma linha. */
-.swing-head__controls {
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-}
-
-/* Painel "Teclado": uma linha por grupo, com as teclas em <kbd>. */
-.swing-keys-panel {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
 }
 
 ul.swing-keys {
@@ -383,47 +201,6 @@ ul.swing-keys kbd {
     font-family: var(--font-body);
     font-size: var(--size-caption);
     text-align: center;
-}
-
-.swing-side {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
-    min-width: 0;
-}
-
-/* Câmera pequena: o painel compartilhado com os outros jogos é reduzido só aqui, por CSS. */
-.swing-side .camera-panel {
-    padding: var(--space-4);
-    gap: var(--space-3);
-    border: 1px solid var(--line);
-}
-
-.swing-side .camera-panel h2 {
-    font-size: var(--size-body);
-    letter-spacing: var(--tracking-eyebrow);
-    text-transform: uppercase;
-    font-weight: var(--weight-semibold);
-    color: var(--gold-bright);
-}
-
-.swing-side .camera-preview-wrapper {
-    min-height: 0;
-    aspect-ratio: 16 / 9;
-    max-height: 7.5rem;
-    margin-inline: auto;
-}
-
-/* Painéis da coluna lateral mais compactos, para caberem na altura da janela. */
-.swing-side .ds-panel {
-    padding: var(--space-3);
-    gap: var(--space-2);
-}
-
-.swing-side .camera-preview {
-    max-height: none;
-    height: 100%;
-    object-fit: contain;
 }
 
 /* Seleção de mapa: aparece antes de montar câmera, física ou WebGL. */
@@ -563,27 +340,6 @@ ul.swing-keys kbd {
     flex-direction: column;
     align-items: flex-start;
     gap: var(--space-4);
-}
-
-@media (max-width: 520px) {
-    .swing-hud {
-        right: var(--space-2);
-        left: var(--space-2);
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: var(--space-2);
-        padding: var(--space-2);
-    }
-
-    .swing-hud dt {
-        font-size: 0.62rem;
-        letter-spacing: 0.08em;
-    }
-
-    .swing-hud dd {
-        font-size: var(--size-body);
-        white-space: nowrap;
-    }
 }
 
 .swing-training summary { cursor: pointer; font-weight: 700; }
@@ -742,23 +498,6 @@ ul.swing-keys kbd {
     color: var(--danger);
 }
 
-.swing-head__sensitivity {
-    display: grid;
-    gap: var(--space-2);
-    margin-top: var(--space-3);
-}
-.swing-head__sensitivity-label {
-    display: flex;
-    justify-content: space-between;
-    gap: var(--space-2);
-}
-.swing-head__sensitivity input {
-    width: 100%;
-    min-height: 2.75rem;
-    margin: 0;
-    accent-color: var(--gold-bright);
-}
-
 .swing-camera-guides {
     position: absolute;
     inset: 0;
@@ -791,141 +530,6 @@ ul.swing-keys kbd {
     right: 4%;
 }
 
-.swing-eye-calibration {
-    position: absolute;
-    inset: 0;
-    z-index: 5;
-    background: #111e;
-    color: white;
-    pointer-events: none;
-}
-.swing-eye-calibration p {
-    position: absolute;
-    top: 0.25rem;
-    left: 1rem;
-    right: 1rem;
-    text-align: center;
-}
-.swing-eye-calibration progress {
-    position: absolute;
-    bottom: 1rem;
-    left: 25%;
-    width: 50%;
-    accent-color: #e4bd72;
-}
-.swing-eye-target {
-    position: absolute;
-    transform: translate(-50%, -50%);
-    color: #e4bd72;
-    font-size: 2rem;
-    text-shadow: 0 0 10px #fff;
-}
-
-.swing-stage[data-preparing='true'] .swing-hud {
-    visibility: hidden;
-}
-
-.swing-calibration-center {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    color: var(--gold-bright);
-    font-size: var(--size-title);
-    pointer-events: none;
-}
-
-.swing-preparation-surface {
-    display: grid;
-    gap: var(--space-3);
-    min-width: 0;
-}
-
-.swing-preparation[hidden],
-.swing-side .camera-preview-wrapper[hidden] {
-    display: none;
-}
-
-.swing-calibration-cue {
-    display: grid;
-    justify-items: start;
-    gap: var(--space-2);
-    padding: var(--space-3);
-    border-left: 3px solid var(--gold-bright);
-    background: color-mix(in srgb, var(--gold) 7%, var(--surface));
-}
-
-.swing-preparation-instruction {
-    margin: 0;
-    font-weight: var(--weight-semibold);
-    overflow-wrap: anywhere;
-}
-
-.swing-calibration-cue progress {
-    width: min(100%, 16rem);
-    accent-color: var(--gold-bright);
-}
-
-.swing-hand-guide--center {
-    left: 39%;
-}
-
-.swing-preparation-surface .camera-preview-wrapper {
-    width: min(100%, 19rem);
-    aspect-ratio: 4 / 3;
-    max-height: initial;
-}
-
-.swing-preparation-surface .camera-preview-wrapper[data-collapsed='true']:not([hidden]) {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    pointer-events: none;
-}
-
-.swing-preparation-surface .camera-preview-toggle {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-}
-
-.swing-preparation-surface .camera-preview-toggle .camera-indicator {
-    position: static;
-    padding: 0;
-    background: transparent;
-}
-
-.swing-preparation-surface .ds-notice {
-    padding: 0;
-    border: none;
-    background: transparent;
-    color: var(--muted);
-    font-size: var(--size-small);
-}
-
-@media (max-width: 959px) {
-    .swing-layout[data-ready='false'] .swing-side {
-        display: contents;
-    }
-
-    .swing-layout[data-ready='false'] .swing-preparation-surface {
-        grid-row: 1;
-    }
-
-    .swing-layout[data-ready='false'] .swing-stage-panel {
-        grid-row: 2;
-    }
-}
-
-@media (min-width: 960px) and (min-height: 560px) {
-    .swing-layout[data-ready='false'] {
-        grid-template-columns: minmax(0, 1.65fr) minmax(20rem, 1fr);
-    }
-}
-
 .swing-map-select__header h1 {
     font-family: var(--font-display);
     font-size: clamp(2.5rem, 5vw, 4rem);
@@ -945,38 +549,447 @@ ul.swing-keys kbd {
     margin-top: 0;
 }
 
-.swing-header[data-ready='false'] .swing-header__stats,
-.swing-header[data-ready='false'] .swing-restart {
+/* Workspace and playfield share the available width. */
+body.swing-page .app.app-fill {
+    width: min(100%, 1400px);
+    min-height: 0;
+}
+
+.swing-screen {
+    position: relative;
+    width: 100%;
+    max-width: none;
+    max-height: none;
+    height: auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: visible;
+    background: transparent;
+    color: var(--paper);
+}
+
+.swing-screen[data-expanded='true'] {
+    position: fixed;
+    inset: 0;
+    box-sizing: border-box;
+    height: 100dvh;
+    padding: var(--space-3) max(var(--space-3), env(safe-area-inset-right));
+    overflow: auto;
+    z-index: 40;
+    background: var(--ink);
+}
+
+.swing-playfield {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-height: 0;
+}
+
+.swing-playfield[hidden] {
     display: none;
 }
 
-.swing-control-details {
-    border-top: 1px solid var(--line);
+.swing-stage {
+    min-height: 18rem;
+    height: clamp(22rem, 55dvh, 42rem);
+    aspect-ratio: auto;
 }
 
-.swing-control-details summary {
+.swing-screen[data-expanded='true'] .swing-stage {
+    flex: 1;
+    min-height: 12rem;
+}
+
+@media (min-width: 960px) and (min-height: 560px) {
+    body.swing-page {
+        height: 100dvh;
+        overflow: hidden;
+    }
+
+    body.swing-page #root {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        min-height: 0;
+        overflow-y: auto;
+    }
+
+    body.swing-page .game-header {
+        flex: none;
+    }
+
+    body.swing-page .app.app-fill,
+    .swing-screen {
+        flex: 1;
+        min-height: 0;
+    }
+
+    .swing-stage {
+        flex: 1;
+        min-height: 18rem;
+        height: auto;
+    }
+}
+
+.swing-hud dd {
+    font-size: clamp(var(--size-body), 3vw, var(--size-heading));
+}
+
+.swing-web-meter,
+.swing-live-camera,
+.swing-context {
+    position: absolute;
+    margin: 0;
+    padding: var(--space-2) var(--space-3);
+    background: rgb(9 9 9 / 92%);
+    color: var(--paper);
+    font-size: var(--size-small);
+}
+
+.swing-web-meter {
+    inset: var(--space-3) var(--space-3) auto auto;
+}
+
+.swing-context {
+    inset: auto auto var(--space-3) var(--space-3);
+    max-width: min(23rem, 72%);
+    padding-inline-start: var(--space-3);
+    border-inline-start: 3px solid var(--gold-bright);
+    pointer-events: none;
+}
+
+.swing-context .guide-hint {
+    font-size: var(--size-small);
+    margin: var(--space-1) 0 0;
+}
+
+.swing-context .guide-hint:empty {
+    display: none;
+}
+
+.swing-live-camera {
+    inset: auto var(--space-3) var(--space-3) auto;
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
-    gap: 0 var(--space-2);
-    min-height: var(--touch-target);
-    cursor: pointer;
+    gap: var(--space-2);
     font-weight: var(--weight-semibold);
 }
 
-.swing-control-details summary::after {
-    content: '+';
+.swing-live-camera::before {
+    content: '';
+    flex: none;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: var(--success);
+}
+
+.swing-orientation {
+    display: none;
+}
+
+@media (orientation: portrait) and (pointer: coarse) {
+    .swing-orientation {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-2);
+        padding-inline: var(--space-2);
+        background: var(--surface-raised);
+        font-size: var(--size-small);
+    }
+
+    .swing-orientation p { margin: 0; }
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+    .swing-stage {
+        height: calc(100dvh - 8rem);
+        min-height: 11rem;
+    }
+}
+
+@media (max-width: 520px) {
+    .swing-header,
+    .swing-header__actions {
+        gap: var(--space-2);
+    }
+
+    .swing-header__actions .ds-button {
+        padding-inline: var(--space-3);
+    }
+
+    .swing-hud,
+    .swing-web-meter,
+    .swing-live-camera {
+        padding: var(--space-1) var(--space-2);
+    }
+
+    .swing-hud dt {
+        font-size: var(--size-caption);
+        letter-spacing: 0;
+    }
+
+    .swing-context {
+        max-width: calc(100% - 2 * var(--space-3));
+    }
+
+    .swing-live-camera {
+        inset-block: 3.5rem auto;
+    }
+
+    .swing-feedback {
+        bottom: 7rem;
+    }
+}
+
+/* The preview stays mounted while it is off-screen so the tracker keeps the same video. */
+.swing-surface:not([open]),
+.swing-camera-surface[data-visible='false'] {
+    display: block;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    pointer-events: none;
+}
+
+.swing-surface {
+    color: var(--paper);
+    background: var(--surface);
+    border: 1px solid var(--line);
+}
+
+.swing-surface[open][data-preparation='false'] {
+    position: fixed;
+    inset: var(--space-6) var(--space-4) auto auto;
+    width: min(26rem, calc(100% - 2 * var(--space-4)));
+    max-height: calc(100dvh - 2 * var(--space-6));
+    margin: 0;
+    padding: var(--space-4);
+    overflow: auto;
+}
+
+.swing-surface::backdrop,
+.swing-screen::backdrop {
+    background: rgb(9 9 9 / 72%);
+}
+
+.swing-surface-header,
+.swing-calibration-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.swing-surface-header {
+    margin-bottom: var(--space-3);
+    border-bottom: 1px solid var(--line);
+}
+
+.swing-surface-header h2,
+.swing-calibration-card h2 {
+    margin: 0;
+}
+
+.swing-menu-actions,
+.swing-calibration-readings {
+    display: grid;
+    gap: var(--space-2);
+}
+
+.swing-menu-actions > .ds-button {
+    justify-content: flex-start;
+    text-align: start;
+}
+
+.swing-surface[open][data-preparation='true'] {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    align-items: start;
+    gap: var(--space-4);
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: visible;
+    background: transparent;
+}
+
+.swing-surface[data-preparation='true'][data-camera='false'] {
+    grid-template-columns: minmax(0, 38rem);
+}
+
+.swing-surface[data-preparation='true'][data-camera='true'] .swing-camera-surface {
+    grid-area: 1 / 1;
+}
+
+.swing-camera-surface .camera-panel {
+    border: 1px solid var(--line);
+    background: var(--surface);
+}
+
+.swing-camera-surface .camera-preview-wrapper {
+    width: 100%;
+    max-height: min(56dvh, 32rem);
+    aspect-ratio: 4 / 3;
+    margin-inline: auto;
+}
+
+.swing-camera-surface .camera-preview {
+    max-height: none;
+    height: 100%;
+    object-fit: contain;
+}
+
+.swing-camera-surface .ds-notice {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font-size: var(--size-small);
+}
+
+.swing-calibration-card {
+    min-width: 0;
+}
+
+.swing-calibration-description {
+    margin: var(--space-2) 0 0;
+    color: var(--muted);
+}
+
+.swing-calibration-steps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.swing-calibration-steps li {
+    flex: 1;
+    padding-top: var(--space-1);
+    border-top: 3px solid var(--control-border);
+    color: var(--muted);
+    font-size: var(--size-small);
+}
+
+.swing-calibration-steps li[aria-current='step'] {
+    border-color: var(--gold-bright);
+    color: var(--paper);
+    font-weight: var(--weight-bold);
+}
+
+.swing-calibration-steps li[data-complete='true'] {
+    border-color: var(--success);
+}
+
+.swing-calibration-card progress {
+    width: 100%;
+    accent-color: var(--gold-bright);
+}
+
+.swing-calibration-reading {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-3);
+    margin: 0;
+    padding: var(--space-2);
+    border: 1px solid var(--line);
+    font-size: var(--size-small);
+}
+
+.swing-calibration-reading strong {
     color: var(--gold-bright);
 }
 
-.swing-control-details[open] summary::after {
-    content: '−';
+.swing-calibration-reading strong[data-recognized='true'] {
+    color: var(--success);
 }
 
-.swing-control-details summary small {
-    margin-inline-start: auto;
+.swing-hand-guide--center {
+    left: 39%;
+}
+
+@media (max-width: 700px) and (orientation: portrait) {
+    .swing-surface[open][data-preparation='false'] {
+        inset: auto 0 0;
+        width: 100%;
+        max-width: none;
+        max-height: 86dvh;
+    }
+
+    .swing-surface[open][data-preparation='true'] {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .swing-surface[data-preparation='true'][data-camera='true'] .swing-camera-surface {
+        grid-area: auto;
+    }
+
+    .swing-calibration-card,
+    .swing-camera-surface .camera-panel {
+        padding: var(--space-3);
+    }
+}
+
+.swing-camera-surface .camera-preview-wrapper[hidden] {
+    display: none;
+}
+
+.swing-calibration-current {
+    margin: 0;
     color: var(--muted);
     font-size: var(--size-small);
-    font-weight: var(--weight-regular);
+}
+
+.swing-camera-surface .camera-panel:has(.camera-indicator) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+}
+
+.swing-camera-surface .camera-panel:has(.camera-indicator) > :not(h2, .camera-actions) {
+    grid-column: 1 / -1;
+}
+
+.swing-camera-surface .camera-panel:has(.camera-indicator) .camera-actions {
+    grid-area: 1 / 2;
+}
+
+@media (max-width: 700px) and (orientation: portrait) {
+    .swing-surface[data-preparation='true'][data-camera='true'] .swing-calibration-card {
+        display: contents;
+    }
+
+    .swing-surface[data-preparation='true'][data-camera='true'] .swing-calibration-steps {
+        grid-row: 1;
+    }
+
+    .swing-surface[data-preparation='true'][data-camera='true'] .swing-calibration-copy {
+        grid-row: 2;
+    }
+
+    .swing-surface[data-preparation='true'][data-camera='true'] .swing-camera-surface {
+        grid-row: 3;
+    }
+}
+
+.swing-context .round-status {
+    color: var(--paper);
+    font-weight: var(--weight-semibold);
 }

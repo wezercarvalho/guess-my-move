@@ -1,15 +1,16 @@
 import { useEffect, useState, type RefObject } from 'react'
+import { type CalibrationPhase } from './guide.js'
 import { containRect, type Rect } from '../round/handOverlay.js'
 
 /** Match the guides to the actual contained image, including letterboxing. */
 export function PreparationOverlay({
     videoRef,
     handCount,
-    showFace,
+    phase,
 }: {
     videoRef: RefObject<HTMLVideoElement | null>
     handCount: 1 | 2
-    showFace: boolean
+    phase: CalibrationPhase
 }) {
     const [area, setArea] = useState<Rect | null>(null)
     useEffect(() => {
@@ -52,21 +53,22 @@ export function PreparationOverlay({
                 bottom: 'auto',
             }}
         >
-            {showFace && <span className="swing-face-guide" />}
-            {handCount === 2 ? (
-                <>
-                    <span className="swing-hand-guide swing-hand-guide--left">
-                        Esq.
+            {phase === 'face' && <span className="swing-face-guide" />}
+            {phase !== 'face' &&
+                (handCount === 2 ? (
+                    <>
+                        <span className="swing-hand-guide swing-hand-guide--left">
+                            Esq.
+                        </span>
+                        <span className="swing-hand-guide swing-hand-guide--right">
+                            Dir.
+                        </span>
+                    </>
+                ) : (
+                    <span className="swing-hand-guide swing-hand-guide--center">
+                        Mão
                     </span>
-                    <span className="swing-hand-guide swing-hand-guide--right">
-                        Dir.
-                    </span>
-                </>
-            ) : (
-                <span className="swing-hand-guide swing-hand-guide--center">
-                    Mão
-                </span>
-            )}
+                ))}
         </div>
     )
 }

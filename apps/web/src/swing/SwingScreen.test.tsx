@@ -72,6 +72,15 @@ async function openGame(h = harness()) {
     return h
 }
 
+function openSettings() {
+    fireEvent.click(screen.getByRole('button', { name: 'Ajustes' }))
+}
+
+function openCamera() {
+    openSettings()
+    fireEvent.click(screen.getByRole('button', { name: 'Ver prévia da câmera' }))
+}
+
 describe('SwingScreen', () => {
     it('mostra o título, a frase de apoio e o crédito do mapa', async () => {
         await openGame()
@@ -101,6 +110,7 @@ describe('SwingScreen', () => {
             expect(screen.getByTestId('web-counter')).toHaveTextContent('Teias: 1')
         })
         expect(screen.getByTestId('game-status')).toHaveTextContent(/balançando/i)
+        fireEvent.click(screen.getByRole('button', { name: 'Como jogar' }))
         const guide = screen.getByRole('list', { name: /como jogar/i })
         const current = within(guide).getAllByRole('listitem').find((item) => item.getAttribute('aria-current') === 'step')
         expect(current).toHaveTextContent(/punho fechado puxa/i)
@@ -149,11 +159,11 @@ describe('SwingScreen', () => {
 
     it('a depuração das mãos começa recolhida e abre com o botão', async () => {
         await openGame()
+        expect(screen.queryByRole('button', { name: 'Depuração' })).not.toBeInTheDocument()
+        openSettings()
         const toggle = screen.getByRole('button', { name: 'Depuração' })
-        expect(toggle).toHaveAttribute('aria-expanded', 'false')
         expect(screen.queryByRole('region', { name: 'Depuração' })).not.toBeInTheDocument()
         fireEvent.click(toggle)
-        expect(toggle).toHaveAttribute('aria-expanded', 'true')
         expect(screen.getByRole('region', { name: 'Depuração' })).toHaveTextContent(/Nenhuma mão/i)
     })
 
@@ -171,6 +181,7 @@ describe('SwingScreen', () => {
         await waitFor(() => {
             expect(screen.getByTestId('web-counter')).toHaveTextContent('Teias: 1')
         })
+        openSettings()
         fireEvent.click(screen.getByRole('button', { name: /reiniciar passeio/i }))
         expect(screen.getByTestId('web-counter')).toHaveTextContent('Teias: 0')
     })
@@ -183,16 +194,20 @@ describe('SwingScreen', () => {
             />,
         )
         expect(await screen.findByRole('alert')).toHaveTextContent(/HTTP 404/)
+        openSettings()
         expect(screen.getByRole('button', { name: /reiniciar passeio/i })).toBeDisabled()
     })
 
     it('avisa que a câmera é processada no navegador', async () => {
         await openGame()
+        openCamera()
         expect(screen.getByRole('note')).toHaveTextContent(/nada é enviado/i)
     })
 
-    it('mostra a legenda de teclado sempre visível, com as teclas', async () => {
+    it('mostra a legenda de teclado em Como jogar', async () => {
         await openGame()
+        expect(screen.queryByTestId('keyboard-legend')).not.toBeInTheDocument()
+        fireEvent.click(screen.getByRole('button', { name: 'Como jogar' }))
         const legend = screen.getByTestId('keyboard-legend')
         expect(legend).toHaveTextContent('Espaço')
         expect(legend).toHaveTextContent('lança (centro)')
@@ -221,48 +236,13 @@ describe('SwingScreen', () => {
         })
     })
 
-    it('a depuração aparece depois do guia e a gaveta começa fechada', async () => {
+    it('mantém controles experimentais ocultos na partida e nos ajustes', async () => {
         await openGame()
-        const guide = screen.getByRole('region', { name: 'Passeio' })
-        const debug = screen.getByRole('button', { name: 'Depuração' })
-        expect(guide.compareDocumentPosition(debug) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-        expect(screen.queryByRole('region', { name: 'Depuração' })).not.toBeInTheDocument()
+        openSettings()
+        expect(screen.getByRole('button', { name: 'Recalibrar controles' })).toBeInTheDocument()
+        expect(screen.queryByText(/Direção do olhar|Controle ocular|Sensibilidade do rosto/)).not.toBeInTheDocument()
     })
 
-    it('com a câmera ativa, mostra o seletor de direção do olhar e troca para Automática', async () => {
-        vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
-        const { stream } = createFakeStream()
-        const h = harness({
-            createTracker: () =>
-                Promise.resolve({
-                    delegate: 'CPU',
-                    detect: () => null,
-                    detectAll: () => [],
-                    close: () => undefined,
-                }),
-            createFaceTracker: () =>
-                Promise.resolve({ delegate: 'CPU', detect: () => null, close: () => undefined }),
-        })
-        render(<SwingScreen cameraGetUserMedia={() => Promise.resolve(stream)} deps={h.deps} />)
-        await waitFor(() => {
-            expect(screen.getByTestId('game-status')).toHaveTextContent(/pose de teia/i)
-        })
-        await act(async () => {
-            fireEvent.click(screen.getByRole('button', { name: /ativar câmera/i }))
-            await Promise.resolve()
-        })
-        const selector = await screen.findByRole('group', { name: 'Direção do olhar' })
-        // O título do painel não se repete: só o rótulo do grupo.
-        const panel = screen.getByRole('region', { name: 'Direção do olhar' })
-        expect(within(panel).getAllByText('Direção do olhar')).toHaveLength(1)
-        const rosto = within(selector).getByRole('radio', { name: 'Rosto' })
-        expect(rosto).toBeChecked()
-        act(() => {
-            fireEvent.click(within(selector).getByRole('radio', { name: 'Automática' }))
-        })
-        expect(within(selector).getByRole('radio', { name: 'Automática' })).toBeChecked()
-        expect(screen.getByTestId('head-status')).toHaveTextContent(/câmera automática/i)
-    })
 })
 
 
@@ -283,72 +263,55 @@ describe('regressão de redimensionamento durante o HUD', () => {
 })
 
 
-it('explica a calibração e só permite centralizar com orientação válida', async () => {
-    vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
-    let seen = false
-    const h = harness({
-        createTracker: () => Promise.resolve({delegate: 'CPU', detect: () => null, close() {}}),
-        createFaceTracker: () => Promise.resolve({delegate: 'CPU', detect: () => seen ? {orientation: {yaw:0,pitch:0},landmarks:[]} : null, close() {}}),
-    })
-    render(<SwingScreen cameraGetUserMedia={() => Promise.resolve(createFakeStream().stream)} deps={h.deps} />)
-    await waitFor(() => expect(screen.getByTestId('game-status')).toHaveTextContent(/pose de teia/i))
-    fireEvent.click(screen.getByRole('button', {name:'Ativar câmera'}))
-    const video = screen.getByTestId('camera-preview') as HTMLVideoElement
-    Object.defineProperties(video, {readyState:{value:4},videoWidth:{value:640},videoHeight:{value:480}})
-    await waitFor(() => expect(screen.getByRole('button',{name:'Parar câmera'})).toBeInTheDocument())
-    await waitFor(() => expect(screen.getByTestId('head-status')).not.toHaveTextContent(/Carregando/))
-    h.run(1,120)
-    expect(screen.getByRole('button',{name:'Centralizar'})).toBeDisabled()
-    seen=true
-    video.currentTime=1
-    h.run(1,120)
-    expect(screen.getByTestId('head-status')).toHaveTextContent(/cabeça parada para calibrar/)
-    expect(screen.getByRole('button',{name:'Centralizar'})).toBeEnabled()
-})
-
-it.each([false, true])('oferece sensibilidade acessível e mantém valor (cooperativo=%s)', async (cooperative) => {
-    vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
-    const h = harness({
-        createTracker: () => Promise.resolve({delegate:'CPU', detect:()=>null, close(){}}),
-        createFaceTracker: () => Promise.resolve({delegate:'CPU', detect:()=>null, close(){}}),
-    })
-    const online = cooperative ? {
-        getSnapshot: () => ({ connection: 'connected' as const, access: null, room: null, error: null, pending: false, stale: false }),
-        sendInput: () => undefined,
-    } : undefined
-    render(<SwingScreen {...(online ? { online } : {})} cameraGetUserMedia={() => Promise.resolve(createFakeStream().stream)} deps={h.deps} />)
-    await waitFor(() => expect(screen.getByTestId('game-status')).toHaveTextContent(/pose de teia/i))
-    fireEvent.click(screen.getByRole('button', {name:'Ativar câmera'}))
-    const slider = await screen.findByRole('slider', {name:'Sensibilidade do rosto'})
-    expect(slider).toHaveValue('1')
-    expect(slider).toHaveAttribute('min','0.5')
-    expect(slider).toHaveAttribute('max','3')
-    fireEvent.change(slider, {target:{value:'2.5'}})
-    expect(slider).toHaveValue('2.5')
-    expect(screen.getByText('2,5×')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('radio', {name:'Automática'}))
-    expect(screen.queryByRole('slider')).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('radio', {name:'Rosto'}))
-    expect(screen.getByRole('slider', {name:'Sensibilidade do rosto'})).toHaveValue('2.5')
-})
-
-it('guia preparação por padrão e oferece teclado sem exigir câmera ou ocular', async () => {
-    const h=harness({guidedPreparation:true})
+it('guia rosto e duas mãos por padrão e permite escolher teclado sem câmera', async () => {
+    const h = harness({ guidedPreparation: true })
     render(<SwingScreen cameraGetUserMedia={null} deps={h.deps} />)
-    await waitFor(()=>expect(screen.getByTestId('game-status')).not.toHaveTextContent('Carregando'))
-    expect(screen.getByRole('checkbox',{name:/Controle ocular/})).not.toBeChecked()
-    const preparation = screen.getByRole('region', {name:'Preparação dos controles'})
-    expect(within(preparation).getByRole('radio', {name:'Duas mãos'})).toBeChecked()
-    expect(screen.getByRole('button', {name:'Ativar câmera'})).toBeInTheDocument()
-    expect(screen.getByRole('progressbar', {name:'Progresso da etapa'})).toBeInTheDocument()
-    expect(screen.getByRole('checkbox',{name:/Controle ocular/})).toBeDisabled()
-    h.press(' ');h.run(3,150)
+    await screen.findByRole('heading', { name: 'Calibrar controles' })
+    const steps = screen.getByRole('list', { name: 'Etapas de calibragem' })
+    expect(within(steps).getByText('Rosto')).toHaveAttribute('aria-current', 'step')
+    expect(within(steps).getByText('Mãos')).toBeInTheDocument()
+    expect(within(steps).getByText('Confirmação')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Ativar câmera' })).toBeInTheDocument()
+    expect(screen.queryByText(/Controle ocular/)).not.toBeInTheDocument()
+    h.press(' '); h.run(3, 150)
     expect(screen.getByTestId('web-counter')).toHaveTextContent('Teias: 0')
-    expect(screen.getByRole('radio', { name: 'Duas mãos' })).toBeChecked()
-    fireEvent.click(screen.getByText('Tipo de controle'))
-    fireEvent.click(screen.getByRole('radio',{name:'Somente teclado'}))
-    fireEvent.click(screen.getByRole('button',{name:'Iniciar com teclado'}))
-    h.run(2,150);h.press(' ');h.run(3,150)
+    fireEvent.click(screen.getByRole('button', { name: 'Trocar controle' }))
+    expect(screen.getByRole('radio', { name: 'Rosto e duas mãos' })).toBeChecked()
+    fireEvent.click(screen.getByRole('radio', { name: 'Somente teclado' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Iniciar com teclado' }))
+    h.run(2, 150); h.press(' '); h.run(3, 150)
     expect(screen.getByTestId('web-counter')).toHaveTextContent('Teias: 1')
-    expect(screen.getByRole('checkbox',{name:/Controle ocular/})).toBeDisabled()
+})
+
+it('reutiliza a câmera ao abrir e fechar a prévia durante o jogo', async () => {
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
+    const { stream } = createFakeStream()
+    const h = harness({
+        createTracker: () => Promise.resolve({ delegate: 'CPU', detect: () => null, close() {} }),
+        createFaceTracker: () => Promise.resolve({ delegate: 'CPU', detect: () => null, close() {} }),
+    })
+    render(<SwingScreen cameraGetUserMedia={() => Promise.resolve(stream)} deps={h.deps} />)
+    await screen.findByText(/Faça a pose de teia para saltar/)
+    openCamera()
+    const video = screen.getByTestId('camera-preview') as HTMLVideoElement
+    fireEvent.click(screen.getByRole('button', { name: 'Ativar câmera' }))
+    await screen.findByRole('button', { name: 'Parar câmera' })
+    expect(video.srcObject).toBe(stream)
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Fechar' }))
+    expect(screen.getByTestId('camera-preview')).toBe(video)
+    expect(video.srcObject).toBe(stream)
+})
+
+it('expande a cidade preservando o canvas e oferece uma dica dispensável', async () => {
+    await openGame()
+    const stage = screen.getByTestId('swing-stage')
+    fireEvent.click(screen.getByRole('button', { name: 'Tela cheia' }))
+    expect(screen.getByRole('button', { name: 'Sair da tela cheia' })).toBeInTheDocument()
+    expect(screen.getByTestId('swing-stage')).toBe(stage)
+    fireEvent.click(screen.getByRole('button', { name: 'Ignorar' }))
+    expect(screen.queryByText(/Gire o celular/)).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Sair da tela cheia' }))
+    expect(screen.getByTestId('swing-stage')).toBe(stage)
 })

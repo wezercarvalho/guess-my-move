@@ -124,6 +124,7 @@ export class SwingController {
     private attached = false
     private attachToken = 0
     private cameraActive = false
+    private preparationAccepted = false
     private phase: SwingPhase = 'loading'
     private failure: string | null = null
     private city: City | null = null
@@ -304,6 +305,7 @@ export class SwingController {
     readonly recalibrateEyes = (): void => { this.eye.invalidate(); this.clearControls(); this.emit() }
     readonly setControlMode = (mode: ControlMode): void => {
         this.eye.enable(false)
+        this.preparationAccepted = false
         this.preparation.configure(mode, this.preparation.view.handCount)
         this.preparationWasReady = false
         this.setLookMode(mode === 'face' ? 'face' : 'auto')
@@ -311,6 +313,7 @@ export class SwingController {
         this.emit()
     }
     readonly setPreparationHands = (count: 1 | 2): void => {
+        this.preparationAccepted = false
         this.preparation.configure(this.preparation.view.mode, count)
         this.preparationWasReady = false
         this.clearControls()
@@ -318,12 +321,18 @@ export class SwingController {
     }
     readonly confirmPreparation = (): void => {
         this.preparation.confirmKeyboard()
+        if (!this.preparation.view.ready) return
+        this.preparationAccepted = true
         this.clearControls()
-        if (this.preparation.view.ready) { this.controlsWereSuspended = false; this.preparationWasReady = true }
+        if (this.preparation.view.mode === 'keyboard') {
+            this.controlsWereSuspended = false
+            this.preparationWasReady = true
+        }
         this.emit()
     }
     readonly recalibrate = (): void => {
         this.eye.invalidate()
+        this.preparationAccepted = false
         this.preparation.reset()
         this.preparationWasReady = false
         this.clearControls()
@@ -343,7 +352,10 @@ export class SwingController {
         this.prevWrist = {left:null,right:null};this.lockPose = false
         this.lockGesture.reset();this.resetHeadTurn();this.headClimb.reset()
     }
-    private get controlsReady(): boolean { return this.env.guidedPreparation === false || this.preparation.view.ready }
+    private get controlsReady(): boolean {
+        return this.env.guidedPreparation === false ||
+            (this.preparation.view.ready && (!this.env.confirmGestureEntry || this.preparationAccepted))
+    }
 
     readonly setFaceSensitivity = (value: number): void => {
         this.headLook.setSensitivity(value)
@@ -425,7 +437,10 @@ export class SwingController {
     }
 
     private resetRound(preservePreparation = false): void {
-        if (!preservePreparation) this.preparation.restart()
+        if (!preservePreparation) {
+            this.preparationAccepted = false
+            this.preparation.restart()
+        }
         this.preparationWasReady = false
         this.keys.clear()
         this.eye.invalidate()
@@ -592,6 +607,7 @@ export class SwingController {
         this.preparation.setLive(this.preparationWasReady && (!this.env.online || onlineRoom?.status === 'playing' || onlineRoom?.status === 'paused'))
         this.readHand(now)
         this.preparation.expire(now)
+        if (!this.preparation.view.ready) this.preparationAccepted = false
         const eyeCalibrating = this.eye.view.phase === 'calibrating' || this.eye.view.phase === 'validating'
         if (!this.controlsReady || eyeCalibrating) {
             this.controlsWereSuspended = true
@@ -607,7 +623,7 @@ export class SwingController {
             world.state.yaw = normalizeYaw(world.state.yaw + correction.yaw - this.appliedEye.yaw)
             world.state.pitch += correction.pitch - this.appliedEye.pitch
             this.appliedEye = correction
-            renderer.render(world.state)
+            if (this.surfaces.isSceneVisible?.() !== false) renderer.render(world.state)
             if (now - this.lastEmitAt >= PUBLISH_INTERVAL_MS) this.emit()
             this.loop = this.env.requestFrame(this.frame)
             return
@@ -1014,7 +1030,9 @@ export class SwingController {
             : EMPTY_HUD
         return {
             eye: this.eye.view,
-            preparation: this.env.guidedPreparation === false ? {...this.preparation.view,ready:true,step:'ready'} : this.preparation.view,
+            preparation: this.env.guidedPreparation === false
+                ? { ...this.preparation.view, ready: true, step: 'ready' }
+                : { ...this.preparation.view, ready: this.controlsReady },
             phase: this.phase,
             failure: this.failure,
             trackerStatus: this.trackerStatus,

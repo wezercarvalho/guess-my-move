@@ -35,8 +35,8 @@ describe('layout do Arranha-Teia', () => {
         const media = /@media \(min-width: 960px\) and \(min-height: 560px\) \{([\s\S]*?)\n\}\n/.exec(swingCss)?.[1] ?? ''
         assert.match(media, /body\.swing-page\s*\{[^}]*height:\s*100dvh/)
         assert.match(media, /body\.swing-page\s*\{[^}]*overflow:\s*hidden/)
-        assert.match(media, /\.swing-side\s*\{[^}]*overflow-y:\s*auto/)
-        assert.match(media, /\.swing-stage\s*\{[^}]*aspect-ratio:\s*auto/)
+        assert.match(media, /\.swing-stage\s*\{[^}]*flex:\s*1/)
+        assert.match(ruleBody(swingCss, '.swing-playfield'), /flex-direction:\s*column/)
         // Fora do media query a página não é travada.
         assert.doesNotMatch(swingCss.replace(media, ''), /body\.swing-page\s*\{[^}]*height:\s*100dvh/)
     })
@@ -54,14 +54,14 @@ describe('layout do Arranha-Teia', () => {
         assert.doesNotMatch(block, /top:/)
     })
 
-    it('a gaveta de depuração flutua sobre o jogo, com rolagem própria', () => {
-        const block = ruleBody(swingCss, '.swing-screen .ds-drawer')
+    it('o painel de ajustes flutua sobre o jogo, com rolagem própria', () => {
+        const block = ruleBody(swingCss, ".swing-surface[open][data-preparation='false']")
         assert.match(block, /position:\s*fixed/)
-        assert.match(block, /overflow-y:\s*auto/)
+        assert.match(block, /overflow:\s*auto/)
     })
 })
 
 
 it('a câmera compacta preserva a mesma área contain usada pelos pontos', () => {
-    assert.match(ruleBody(swingCss, '.swing-side .camera-preview'), /object-fit:\s*contain/)
+    assert.match(ruleBody(swingCss, '.swing-camera-surface .camera-preview'), /object-fit:\s*contain/)
 })
