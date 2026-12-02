@@ -38,46 +38,11 @@ const OPPONENTS = [
     { value: 'bot', label: 'Contra o bot' },
 ] as const satisfies readonly { value: Opponent; label: string }[]
 
-export function ShotControlSelection({
-    game,
-    detailed = false,
-}: {
-    game: MarblesGameView
-    detailed?: boolean
-}) {
-    const id = useId()
-    if (detailed) {
-        return (
-            <fieldset className="ds-segmented marbles-shot-options">
-                <legend className="sr-only">Controle de tiro</legend>
-                <div className="ds-segmented-options">
-                    {SHOT_CONTROLS.map(({ value, label, description }) => (
-                        <label key={value} className="ds-segment">
-                            <input
-                                type="radio"
-                                name="shot-control"
-                                checked={game.shotControl === value}
-                                aria-labelledby={`${id}-${value}-label`}
-                                aria-describedby={`${id}-${value}-help`}
-                                onChange={() => game.setShotControl(value)}
-                            />
-                            <span>
-                                <strong id={`${id}-${value}-label`}>
-                                    {label}
-                                </strong>
-                                <small id={`${id}-${value}-help`}>
-                                    {description}
-                                </small>
-                            </span>
-                        </label>
-                    ))}
-                </div>
-            </fieldset>
-        )
-    }
+export function ShotControlSelection({ game }: { game: MarblesGameView }) {
     return (
         <SegmentedControl
             legend="Controle de tiro"
+            hideLegend
             name="shot-control"
             value={game.shotControl}
             options={SHOT_CONTROLS}
@@ -133,14 +98,17 @@ export function MarblesSetup({
                                 />
                                 <span className="marbles-mode-copy">
                                     <span
-                                        className="marbles-mode-marker"
+                                        className="ds-segment-marker"
                                         aria-hidden="true"
                                     />
                                     <span>
                                         <strong id={labelId}>
                                             {mode.name}
                                         </strong>
-                                        <small id={descriptionId}>
+                                        <small
+                                            className="ds-segment-description"
+                                            id={descriptionId}
+                                        >
                                             {preview.description}
                                         </small>
                                     </span>
@@ -182,7 +150,7 @@ export function MarblesSetup({
                         <summary>
                             Opções de tiro <span>{shotLabel}</span>
                         </summary>
-                        <ShotControlSelection game={game} detailed />
+                        <ShotControlSelection game={game} />
                     </details>
                 </div>
                 <div className="marbles-setup-start">
