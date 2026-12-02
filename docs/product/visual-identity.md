@@ -21,3 +21,9 @@ As telas usam Space Grotesk nos títulos e DM Sans no corpo. As fontes são serv
 - [Símbolo animado em GIF](../../apps/web/public/brand/guess-my-move-mark-animated.gif) e [logotipo animado em GIF](../../apps/web/public/brand/guess-my-move-logo-animated.gif). A abertura aprovada desenha os cantos, faz uma varredura sobre o símbolo e acende os três pontos em sequência. No logotipo completo, o nome aparece junto da formação do símbolo. A animação termina com dois segundos de pausa sobre a marca antes de reiniciar. Use os GIFs em prévias e apresentações.
 
 A [página inicial](../../apps/web/src/home/HomePage.tsx) combina o símbolo com o nome em texto. O [GIF do cabeçalho](../../apps/web/public/brand/guess-my-move-mark-home.gif) começa na abertura e repete após uma pausa de cinco segundos. O nome em texto identifica a marca para leitores de tela. Na home e nos jogos, o [módulo do favicon](../../apps/web/src/shared/faviconMotion.ts) alterna quadros PNG para reproduzir o mesmo ciclo na aba. Quando a aba fica em segundo plano, o módulo pausa e restaura o ICO. A preferência por movimento reduzido mantém o cabeçalho e o favicon estáticos. Ao revisar o símbolo, exporte juntos o PNG e o ICO, confira o desenho a 16 px e verifique o carregamento dos dois arquivos em um build com o prefixo de release.
+
+## Prévias para revisão
+
+Apresente a tela em desktop e celular, com cada estado que altera o conteúdo, os controles ou a próxima ação. Inclua as variantes condicionais pertinentes, como opções expandidas, espera, permissão negada e erro. Marque quais estados usam dados de demonstração.
+
+Quando a tela rolar, inclua uma captura contínua e mostre a primeira dobra e os trechos seguintes na ordem da rolagem. Identifique a versão e o tamanho da janela para a comparação.

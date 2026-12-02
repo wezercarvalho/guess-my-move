@@ -337,6 +337,17 @@ describe('MarblesScreen: tela inicial', () => {
         )
     })
 
+    it('prioriza o guia, agrupa privacidade com a câmera e evita um painel de rodada vazio', () => {
+        renderScreen(harness())
+        expect(screen.queryByRole('region', { name: 'Rodada' })).not.toBeInTheDocument()
+        const guide = screen.getByRole('region', { name: 'Como jogar' })
+        const debug = screen.getByRole('button', { name: 'Depuração' })
+        expect(guide.compareDocumentPosition(debug) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+        const camera = screen.getByRole('region', { name: 'Câmera' })
+        expect(within(camera).getByRole('note')).toHaveTextContent(/nada é enviado/i)
+        expect(within(camera).getByTestId('camera-preview').parentElement).toHaveAttribute('hidden')
+    })
+
     it('a depuração começa recolhida e abre pelo botão', () => {
         renderScreen(harness())
         const toggle = screen.getByRole('button', { name: /depuração/i })

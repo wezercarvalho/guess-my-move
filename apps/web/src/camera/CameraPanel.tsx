@@ -13,6 +13,8 @@ export interface CameraPanelProps {
     videoRef?: RefObject<HTMLVideoElement | null>
     /** Conteúdo sobreposto ao vídeo (ex.: o esqueleto da mão), dentro do mesmo quadro. */
     overlay?: ReactNode
+    hideInactivePreview?: boolean
+    footer?: ReactNode
 }
 
 /**
@@ -20,7 +22,13 @@ export interface CameraPanelProps {
  * visível de câmera ativa e instruções quando a permissão é negada ou a câmera
  * está indisponível. Nenhuma requisição ao modelo/servidor acontece aqui.
  */
-export function CameraPanel({ camera, videoRef: externalRef, overlay }: CameraPanelProps) {
+export function CameraPanel({
+    camera,
+    videoRef: externalRef,
+    overlay,
+    hideInactivePreview = false,
+    footer,
+}: CameraPanelProps) {
     const { t, locale } = useI18n()
     const { status, errorMessage, stream, isActive, start, stop } = camera
     const internalRef = useRef<HTMLVideoElement>(null)
@@ -43,7 +51,10 @@ export function CameraPanel({ camera, videoRef: externalRef, overlay }: CameraPa
         <section aria-labelledby="camera-heading" className="camera-panel">
             <h2 id="camera-heading">{t.camera}</h2>
 
-            <div className="camera-preview-wrapper">
+            <div
+                className="camera-preview-wrapper"
+                hidden={hideInactivePreview && !isActive}
+            >
                 <video
                     ref={videoRef}
                     className="camera-preview"
@@ -61,7 +72,10 @@ export function CameraPanel({ camera, videoRef: externalRef, overlay }: CameraPa
                         role="status"
                         data-testid="camera-active-indicator"
                     >
-                        <span className="camera-indicator-dot" aria-hidden="true" />
+                        <span
+                            className="camera-indicator-dot"
+                            aria-hidden="true"
+                        />
                         {t.cameraActive}
                     </span>
                 )}
@@ -84,26 +98,36 @@ export function CameraPanel({ camera, videoRef: externalRef, overlay }: CameraPa
             </div>
 
             {/* Estado anunciado a tecnologias assistivas. */}
-            <p className="sr-only" aria-live="polite" data-testid="camera-status">
+            <p
+                className="sr-only"
+                aria-live="polite"
+                data-testid="camera-status"
+            >
                 {statusLabel(status, t)}
             </p>
 
             {errorMessage && (
                 <div className="camera-error" role="alert">
-                    <p>{locale === 'pt-BR' ? errorMessage : statusLabel(status, t)}</p>
+                    <p>
+                        {locale === 'pt-BR'
+                            ? errorMessage
+                            : statusLabel(status, t)}
+                    </p>
                     {status === 'denied' && (
-                        <p className="camera-error-hint">
-                            {t.cameraRetry}
-                        </p>
+                        <p className="camera-error-hint">{t.cameraRetry}</p>
                     )}
                 </div>
             )}
+            {footer}
         </section>
     )
 }
 
 /** Rótulo textual de cada estado, para o anúncio em `aria-live`. */
-function statusLabel(status: UseCameraResult['status'], t: ReturnType<typeof useI18n>['t']): string {
+function statusLabel(
+    status: UseCameraResult['status'],
+    t: ReturnType<typeof useI18n>['t'],
+): string {
     switch (status) {
         case 'idle':
             return t.cameraIdle

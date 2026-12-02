@@ -203,9 +203,28 @@
     max-width: none;
 }
 
-.marbles-layout--setup .camera-panel {
-    max-width: 22rem;
-    align-self: start;
+.marbles-layout--setup .marbles-side {
+    align-items: start;
+}
+
+.marbles-camera .camera-preview-wrapper[hidden] {
+    display: none;
+}
+
+.marbles-camera .ds-notice {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font-size: var(--size-small);
+}
+
+.marbles-support-tools {
+    grid-column: 1 / -1;
+}
+
+.marbles-support-tools .ds-button {
+    color: var(--muted);
 }
 
 .marbles-setup > .ds-segmented,
@@ -362,6 +381,31 @@
 .marbles-setup-details .ds-segmented-options {
     display: flex;
     flex-wrap: wrap;
+}
+
+.marbles-shot-options {
+    display: block;
+    width: 100%;
+}
+
+.marbles-setup-details .marbles-shot-options .ds-segmented-options {
+    display: grid;
+    gap: var(--space-2);
+}
+
+.marbles-shot-options .ds-segment {
+    margin: 0;
+}
+
+.marbles-shot-options strong,
+.marbles-shot-options small {
+    display: block;
+}
+
+.marbles-shot-options small {
+    color: var(--muted);
+    font-size: var(--size-caption);
+    font-weight: var(--weight-regular);
 }
 
 .marbles-setup-start p {

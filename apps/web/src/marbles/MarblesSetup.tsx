@@ -1,5 +1,5 @@
 import { modes, type ModeId, type Opponent } from '@guess-my-move/marbles'
-import { useId, type ReactNode } from 'react'
+import { useId } from 'react'
 
 import { Button, Panel, SegmentedControl } from '../design/index.js'
 import bete from './art/bete.webp'
@@ -16,16 +16,65 @@ const MODE_PREVIEWS: Record<ModeId, { image: string; description: string }> = {
 }
 
 const SHOT_CONTROLS = [
-    { value: 'pinch', label: 'Pinça' },
-    { value: 'flick', label: 'Estalo (alpha)' },
-] as const satisfies readonly { value: ShotControl; label: string }[]
+    {
+        value: 'pinch',
+        label: 'Pinça',
+        description:
+            'Junte o polegar e o indicador para mirar. Abra para lançar.',
+    },
+    {
+        value: 'flick',
+        label: 'Estalo (alpha)',
+        description: 'Feche a mão para mirar. Estique o polegar para lançar.',
+    },
+] as const satisfies readonly {
+    value: ShotControl
+    label: string
+    description: string
+}[]
 
 const OPPONENTS = [
     { value: 'target', label: 'Contra a meta' },
     { value: 'bot', label: 'Contra o bot' },
 ] as const satisfies readonly { value: Opponent; label: string }[]
 
-export function ShotControlSelection({ game }: { game: MarblesGameView }) {
+export function ShotControlSelection({
+    game,
+    detailed = false,
+}: {
+    game: MarblesGameView
+    detailed?: boolean
+}) {
+    const id = useId()
+    if (detailed) {
+        return (
+            <fieldset className="ds-segmented marbles-shot-options">
+                <legend className="sr-only">Controle de tiro</legend>
+                <div className="ds-segmented-options">
+                    {SHOT_CONTROLS.map(({ value, label, description }) => (
+                        <label key={value} className="ds-segment">
+                            <input
+                                type="radio"
+                                name="shot-control"
+                                checked={game.shotControl === value}
+                                aria-labelledby={`${id}-${value}-label`}
+                                aria-describedby={`${id}-${value}-help`}
+                                onChange={() => game.setShotControl(value)}
+                            />
+                            <span>
+                                <strong id={`${id}-${value}-label`}>
+                                    {label}
+                                </strong>
+                                <small id={`${id}-${value}-help`}>
+                                    {description}
+                                </small>
+                            </span>
+                        </label>
+                    ))}
+                </div>
+            </fieldset>
+        )
+    }
     return (
         <SegmentedControl
             legend="Controle de tiro"
@@ -37,13 +86,7 @@ export function ShotControlSelection({ game }: { game: MarblesGameView }) {
     )
 }
 
-export function MarblesSetup({
-    game,
-    debugToggle,
-}: {
-    game: MarblesGameView
-    debugToggle: ReactNode
-}) {
+export function MarblesSetup({ game }: { game: MarblesGameView }) {
     const id = useId()
     const online = game.playType === 'online'
     const bot = game.opponent === 'bot'
@@ -147,7 +190,7 @@ export function MarblesSetup({
                         <summary>
                             Opções de tiro <span>{shotLabel}</span>
                         </summary>
-                        <ShotControlSelection game={game} />
+                        <ShotControlSelection game={game} detailed />
                     </details>
                 </div>
                 <div className="marbles-setup-start">
@@ -175,7 +218,6 @@ export function MarblesSetup({
                     )}
                 </div>
             </Panel>
-            <div>{debugToggle}</div>
         </section>
     )
 }
