@@ -21,7 +21,7 @@ test('marbles.html carrega Bolita e volta ao menu', () => {
     const page = read('marbles.html')
     assert.match(page, /<title>Bolita<\/title>/)
     assert.match(page, /\/src\/marbles\/main\.tsx/)
-    assert.match(page, /href="\.\/"/)
+    assert.match(read('src/marbles/main.tsx'), /<SiteHeader homeHref="\.\/" \/>/)
 })
 
 test('swing.html carrega Teia Urbana e volta ao menu', () => {
