@@ -651,7 +651,7 @@ ul.swing-keys kbd {
     }
 }
 
-.swing-online-feedback {
+.ds-panel.swing-online-feedback {
     flex: 0 0 auto;
     flex-direction: row;
     flex-wrap: wrap;
@@ -674,6 +674,7 @@ ul.swing-keys kbd {
 }
 
 .swing-online-feedback__title {
+    margin: 0;
     font: var(--weight-semibold) var(--size-heading)/1.25 var(--font-display);
 }
 
@@ -727,8 +728,14 @@ ul.swing-keys kbd {
     color: var(--muted);
 }
 
-.swing-room-actions {
-    margin-inline-start: auto;
+@media (min-width: 48rem) {
+    .swing-room-actions {
+        margin-inline-start: auto;
+    }
+}
+
+.swing-room-copy-feedback {
+    flex-basis: 100%;
 }
 
 .swing-online-feedback__error {
