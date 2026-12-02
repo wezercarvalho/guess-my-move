@@ -487,10 +487,7 @@ export function MarblesScreen({
                                     </details>
                                     <details className="marbles-support-details">
                                         <summary>Controle de tiro</summary>
-                                        <ShotControlSelection
-                                            game={game}
-                                            detailed
-                                        />
+                                        <ShotControlSelection game={game} />
                                     </details>
                                 </>
                             ) : (

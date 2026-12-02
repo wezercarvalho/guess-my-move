@@ -22,6 +22,10 @@ As telas usam Space Grotesk nos títulos e DM Sans no corpo. As fontes são serv
 
 A página inicial e a Bolita usam o [cabeçalho compartilhado](../../apps/web/src/shared/SiteHeader.tsx) para combinar o símbolo com o nome em texto. O [GIF do cabeçalho](../../apps/web/public/brand/guess-my-move-mark-home.gif) começa na abertura e repete após uma pausa de cinco segundos. O nome em texto identifica a marca para leitores de tela. Na home e nos jogos, o [módulo do favicon](../../apps/web/src/shared/faviconMotion.ts) alterna quadros PNG para reproduzir o mesmo ciclo na aba. Quando a aba fica em segundo plano, o módulo pausa e restaura o ICO. A preferência por movimento reduzido mantém o cabeçalho e o favicon estáticos. Ao revisar o símbolo, exporte juntos o PNG e o ICO, confira o desenho a 16 px e verifique o carregamento dos dois arquivos em um build com o prefixo de release.
 
+## Opções com descrição
+
+Use o [controle segmentado compartilhado](../../apps/web/src/design/SegmentedControl.tsx) para opções de texto. Ao informar uma descrição, as opções passam a ocupar uma linha inteira. A seleção combina borda dourada, marcador de rádio e superfície escura. As descrições usam o tamanho de texto pequeno do design system. Cards que também exibem imagens podem reutilizar o marcador e o estilo da descrição.
+
 ## Prévias para revisão
 
 Apresente a tela em desktop e celular, com cada estado que altera o conteúdo, os controles ou a próxima ação. Inclua as variantes condicionais pertinentes, como opções expandidas, espera, permissão negada e erro. Marque quais estados usam dados de demonstração.
