@@ -7,6 +7,8 @@ const revision = process.env.VITE_RELEASE_SHA
 if (revision && !/^[0-9a-f]{40}$/.test(revision))
     throw new Error('VITE_RELEASE_SHA inválido')
 
+const connectionHeaders = { 'Content-Security-Policy': "connect-src 'self'" }
+
 export default defineConfig({
     base: revision ? `/_releases/${revision}/` : '/',
     plugins: [react()],
@@ -27,7 +29,9 @@ export default defineConfig({
             return undefined
         },
     },
+    preview: { headers: connectionHeaders },
     server: {
+        headers: connectionHeaders,
         proxy: {
             '/socket.io': { target: 'http://127.0.0.1:3000', ws: true },
             '/api': 'http://127.0.0.1:3000',

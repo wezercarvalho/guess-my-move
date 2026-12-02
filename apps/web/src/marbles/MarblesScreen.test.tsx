@@ -337,6 +337,17 @@ describe('MarblesScreen: tela inicial', () => {
         )
     })
 
+    it('prioriza o guia, agrupa privacidade com a câmera e evita um painel de rodada vazio', () => {
+        renderScreen(harness())
+        expect(screen.queryByRole('region', { name: 'Rodada' })).not.toBeInTheDocument()
+        const guide = screen.getByRole('region', { name: 'Como jogar' })
+        const debug = screen.getByRole('button', { name: 'Depuração' })
+        expect(guide.compareDocumentPosition(debug) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+        const camera = screen.getByRole('region', { name: 'Câmera' })
+        expect(within(camera).getByRole('note')).toHaveTextContent(/nada é enviado/i)
+        expect(within(camera).getByTestId('camera-preview').parentElement).toHaveAttribute('hidden')
+    })
+
     it('a depuração começa recolhida e abre pelo botão', () => {
         renderScreen(harness())
         const toggle = screen.getByRole('button', { name: /depuração/i })
@@ -586,7 +597,19 @@ describe('MarblesScreen: online', () => {
 
     it('cria sala, mostra presença e prontidão, e permite sair para o local', async () => {
         const { multiplayer } = setup()
-        fireEvent.click(screen.getByRole('button', { name: 'Criar sala' }))
+        const lobby = screen.getByRole('region', { name: 'Sala online' })
+        const mode = screen.getByRole('group', { name: 'Modo' })
+        expect(lobby.compareDocumentPosition(mode) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+        fireEvent.click(screen.getByRole('radio', { name: 'Cova' }))
+        const create = screen.getByRole('button', { name: 'Criar sala' })
+        expect(
+            within(lobby).queryByRole('button', { name: 'Criar sala' }),
+        ).not.toBeInTheDocument()
+        expect(
+            within(screen.getByRole('region', { name: 'Opções da partida' }))
+                .getByRole('button', { name: 'Criar sala' }),
+        ).toBe(create)
+        fireEvent.click(create)
         await screen.findByText('ABCDEF')
         expect(screen.getByText(/aguardando outra pessoa/i)).toBeInTheDocument()
         fireEvent.click(screen.getByRole('button', { name: 'Estou pronto' }))

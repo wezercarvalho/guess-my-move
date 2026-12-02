@@ -3,13 +3,24 @@ import { nicknameSchema } from '@guess-my-move/marbles'
 import { useEffect, useState } from 'react'
 
 import { Button } from '../design/index.js'
+import { MarblesSetup } from './MarblesSetup.js'
 import { otherPlayer, playerLabel, playerName } from './onlinePresentation.js'
 import { type MarblesGameView } from './useMarblesGame.js'
 
-/** Participantes e comandos da sala; o apelido existe só nesta sala, sem conta. */
+const NICKNAME_KEY = 'guess-my-move:marbles-nickname'
+
+function readNickname(): string {
+    try {
+        return localStorage.getItem(NICKNAME_KEY) ?? ''
+    } catch {
+        return ''
+    }
+}
+
+/** Entrada, configuração e participantes da sala online. */
 export function MultiplayerLobby({ game }: { game: MarblesGameView }) {
     const [code, setCode] = useState('')
-    const [nickname, setNickname] = useState('')
+    const [nickname, setNickname] = useState(readNickname)
     const [pending, setPending] = useState(false)
     const [copyMessage, setCopyMessage] = useState('')
     const [localError, setLocalError] = useState('')
@@ -22,11 +33,25 @@ export function MultiplayerLobby({ game }: { game: MarblesGameView }) {
             active = false
         }
     }, [room, access, pending])
+    const inRoom = room && access
     const connected = connection === 'connected'
     const ownReady = access && room?.players[access.role].ready
     const ownRematch = access && room?.players[access.role].rematchReady
     const validNickname = nicknameSchema.safeParse(nickname).success
+    const nicknameInvalid = nickname.length > 0 && !validNickname
+    const canCreate = !pending && connection !== 'connecting' && validNickname
+    const canJoin = canCreate && Boolean(code.trim())
     const finished = room?.status === 'finished'
+
+    function updateNickname(value: string) {
+        setNickname(value)
+        try {
+            if (value) localStorage.setItem(NICKNAME_KEY, value)
+            else localStorage.removeItem(NICKNAME_KEY)
+        } catch {
+            // O apelido continua disponível nesta página.
+        }
+    }
 
     async function command(action: () => Promise<unknown>) {
         setPending(true)
@@ -51,9 +76,13 @@ export function MultiplayerLobby({ game }: { game: MarblesGameView }) {
         }
     }
     const rival = access ? otherPlayer(access.role) : 'opponent'
-    return (
+    const lobby = (
         <section className="marbles-lobby" aria-label="Sala online">
-            <div className="marbles-lobby__header">
+            <div
+                className={
+                    connected && !inRoom ? 'sr-only' : 'marbles-lobby__header'
+                }
+            >
                 <p role="status">
                     {connection === 'connecting'
                         ? 'Conectando…'
@@ -81,7 +110,7 @@ export function MultiplayerLobby({ game }: { game: MarblesGameView }) {
                 <p role="alert">{error?.message ?? localError}</p>
             )}
             {copyMessage && <p role="status">{copyMessage}</p>}
-            {room && access ? (
+            {inRoom ? (
                 <>
                     <ul
                         className="marbles-players"
@@ -215,55 +244,42 @@ export function MultiplayerLobby({ game }: { game: MarblesGameView }) {
                     </p>
                 </>
             ) : (
-                <>
-                    <div className="marbles-nickname">
+                <form
+                    className="marbles-lobby__entry"
+                    onSubmit={(event) => {
+                        event.preventDefault()
+                        if (canJoin)
+                            void command(() => game.joinRoom(code, nickname))
+                    }}
+                >
+                    <div className="marbles-lobby__field">
                         <label htmlFor="marbles-nickname">Seu apelido</label>
                         <input
                             id="marbles-nickname"
                             value={nickname}
                             maxLength={20}
                             autoComplete="off"
-                            aria-describedby="marbles-nickname-help"
+                            aria-describedby={
+                                nicknameInvalid
+                                    ? 'marbles-nickname-help marbles-nickname-error'
+                                    : 'marbles-nickname-help'
+                            }
+                            aria-invalid={nicknameInvalid}
                             onChange={(event) =>
-                                setNickname(event.target.value)
+                                updateNickname(event.target.value)
                             }
                         />
                         <small id="marbles-nickname-help">
-                            Use um apelido de 2 a 20 caracteres. Visível apenas
-                            nesta sala, sem criar conta. Letras, números,
-                            espaço, ponto, hífen ou sublinhado.
+                            2 a 20 caracteres. Salvo neste navegador.
                         </small>
+                        {nicknameInvalid && (
+                            <small id="marbles-nickname-error" role="alert">
+                                Use de 2 a 20 caracteres permitidos: letras,
+                                números, espaços, ponto, hífen ou sublinhado.
+                            </small>
+                        )}
                     </div>
-                    {nickname.length > 0 && !validNickname && (
-                        <p role="alert">
-                            Apelido inválido. Use de 2 a 20 caracteres
-                            permitidos.
-                        </p>
-                    )}
-                    <div className="marbles-lobby__actions">
-                        <Button
-                            disabled={
-                                pending ||
-                                connection === 'connecting' ||
-                                !validNickname
-                            }
-                            onClick={() => {
-                                void command(() => game.createRoom(nickname))
-                            }}
-                        >
-                            Criar sala
-                        </Button>
-                        <span>ou entre pelo código</span>
-                    </div>
-                    <form
-                        onSubmit={(event) => {
-                            event.preventDefault()
-                            if (validNickname && code.trim())
-                                void command(() =>
-                                    game.joinRoom(code, nickname),
-                                )
-                        }}
-                    >
+                    <div className="marbles-lobby__join">
                         <label htmlFor="marbles-room-code">
                             Código da sala
                         </label>
@@ -277,18 +293,31 @@ export function MultiplayerLobby({ game }: { game: MarblesGameView }) {
                         />
                         <Button
                             type="submit"
-                            disabled={
-                                pending ||
-                                connection === 'connecting' ||
-                                !code.trim() ||
-                                !validNickname
-                            }
+                            variant="secondary"
+                            disabled={!canJoin}
                         >
                             Entrar na sala
                         </Button>
-                    </form>
-                </>
+                    </div>
+                </form>
             )}
         </section>
+    )
+
+    return (
+        <>
+            {lobby}
+            {game.choosing && (
+                <MarblesSetup
+                    game={game}
+                    createRoom={{
+                        disabled: !canCreate,
+                        onClick: () => {
+                            void command(() => game.createRoom(nickname))
+                        },
+                    }}
+                />
+            )}
+        </>
     )
 }

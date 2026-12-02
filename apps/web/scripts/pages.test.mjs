@@ -37,14 +37,17 @@ test('guitar.html carrega o Violão no Ar e volta ao menu', () => {
     assert.match(page, /href="\.\/"/)
 })
 
-for (const [game, entry] of [['Bolita', 'marbles.html'], ['Violão', 'guitar.html']]) {
-    test(game + ' bloqueia conexões de terceiros antes de carregar o detector', () => {
-        const page = read(entry)
-        const policy = page.indexOf('http-equiv="Content-Security-Policy"')
-        assert.ok(policy >= 0 && policy < page.indexOf('<script'))
-        assert.match(page, /content="connect-src 'self'"/)
-    })
-}
+test('as páginas usam uma política comum de conexões em produção e em preview', () => {
+    const nginx = readFileSync(join(webRoot, '../../deploy/nginx.conf'), 'utf8')
+    const vite = read('vite.config.ts')
+    assert.match(nginx, /map \$sent_http_content_type \$html_connection_policy/)
+    assert.match(nginx, /connect-src 'self'/)
+    assert.match(nginx, /add_header Content-Security-Policy \$html_connection_policy always;/)
+    assert.match(vite, /'Content-Security-Policy': "connect-src 'self'"/)
+    for (const entry of ['index', 'marbles', 'cards', 'swing', 'guitar', 'third-party']) {
+        assert.doesNotMatch(read(entry + '.html'), /http-equiv="Content-Security-Policy"/i)
+    }
+})
 
 test('a página de atribuições usa o tema local e mantém os avisos do build acessíveis', () => {
     const page = read('third-party.html')
