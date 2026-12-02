@@ -1,19 +1,16 @@
-# Clarificação — Padronizar as telas dos jogos
+# Clarificação
 
-## Contexto
+## Decisões
 
-- **Spec:** [spec.md](spec.md)
-- **Status de entrada:** `specified`
-- **Constituição:** `1.0.0`
-- **Iniciada em:** `2026-12-01`
-
-## Pontos para confirmar
-
-- O escopo proposto cobre Bolita, Teia Urbana, Cartas e Violão no Ar, incluindo as duas entradas acessíveis diretamente. A inicial e Licenças e atribuições são referência visual e entram na verificação de regressão.
-- Os avisos necessários ficam nos fluxos em que se aplicam, com o tratamento visual do design system. A tela inicial segue a decisão do PR #190.
-- Os comparativos em celular e desktop são evidência de revisão. A preferência por uma tela para a primeira rodada pode ser definida no planejamento.
+- **CQ-001:** A Bolita é o primeiro jogo da #191. O primeiro incremento trata da preparação a partir da opção B.
+- **CQ-002:** A opção B usa miniaturas e descrições para os três modos na mesma tela. Desktop usa cartões lado a lado e celular usa lista. O controle de tiro e, quando aplicável, a dificuldade mostram os valores atuais e podem ser expandidos.
+- **CQ-003:** Local segue para o início da partida. Online conduz ao lobby existente. As prévias de lobby, partida e resultado permanecem disponíveis para discussão dos próximos incrementos.
 
 ## Gate 1 — Clarificação aprovada
 
-- **Status:** pendente
-- **Artefatos para aprovação:** [spec.md](spec.md) e [clarification.md](clarification.md).
+- **Status:** aprovado
+- **Aprovador:** wezercarvalho (maintainer)
+- **Data:** 2026-12-01
+- **Artefatos aprovados:** spec.md e clarification.md para a preparação da Bolita conforme a opção B.
+- **Referência:** conversa de revisão das propostas. “A opção B me parece mais interessante no momento. Podemos seguir com ela”.
+- **Observações:** aprovação visual e de escopo para o primeiro incremento.
