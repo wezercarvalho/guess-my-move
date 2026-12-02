@@ -24,6 +24,7 @@
 - `yarn workspace @guess-my-move/web exec vitest run src/swing/SwingScreen.test.tsx src/swing/SwingApp.test.tsx src/swing/swingController.test.ts src/marbles/MarblesScreen.test.tsx src/camera/CameraPanel.test.tsx src/round/handOverlay.test.ts --testTimeout=20000` em 2026-12-02. PASS com 92 testes na rodada direcionada.
 - `node --test apps/web/scripts/swing-layout.test.mjs` em 2026-12-02. PASS com 7 testes.
 - `yarn check:static` em 2026-12-02. PASS na verificação local.
+- `yarn workspace @guess-my-move/web smoke:swing-preparation` em 2026-12-02. PASS no build com ativação, câmera sintética, teclado e dois clientes do cooperativo.
 
 ## Constitution Check final
 
