@@ -60,7 +60,7 @@ import { drawFace } from '../round/faceOverlay.js'
 import { type FaceTracker } from '../tracker/faceTracker.js'
 import { type HandTracker, type TrackedHand } from '../tracker/handTracker.js'
 import { type SwingRenderer } from './cityRenderer.js'
-import { drawReticle, reticlePlacement } from './reticle.js'
+import { combineReticles, drawReticle, reticlePlacement } from './reticle.js'
 import { drawSpeedLines } from './speedLines.js'
 
 /** Olhar da cabeça antes de qualquer leitura: sem calibração, seguindo e sem direção travada. */
@@ -828,17 +828,18 @@ export class SwingController {
             { side: -1 as const, label: 'esq.' },
             { side: 1 as const, label: 'dir.' },
         ]
+        const reticles = []
         for (const { side, label } of sides) {
             if (world.state.webs.some((web) => web.side === side)) continue
             const target = world.aim(side)
             const point = target ? renderer.project(target) : null
-            if (point)
-                drawReticle(
-                    context,
-                    reticlePlacement(point, effects.width, effects.height),
-                    label,
-                )
+            if (point) reticles.push({
+                place: reticlePlacement(point, effects.width, effects.height),
+                label,
+            })
         }
+        for (const { place, label } of combineReticles(reticles))
+            drawReticle(context, place, label)
     }
 
     /**

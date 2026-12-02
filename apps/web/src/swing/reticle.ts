@@ -55,6 +55,31 @@ export function reticlePlacement(
     return { x: width / 2 + px * scale, y: height / 2 + py * scale, inside, angle }
 }
 
+interface LabeledReticle {
+    place: ReticlePlacement
+    label: string
+}
+
+/** Duas miras sobrepostas do mesmo tipo compartilham uma indicação. */
+export function combineReticles(reticles: readonly LabeledReticle[]): readonly LabeledReticle[] {
+    const [first, second] = reticles
+    if (
+        !first || !second ||
+        first.place.inside !== second.place.inside ||
+        Math.hypot(first.place.x - second.place.x, first.place.y - second.place.y) >= 28 ||
+        (!first.place.inside && Math.cos(first.place.angle - second.place.angle) < 0.98)
+    )
+        return reticles
+    return [{
+        place: {
+            ...first.place,
+            x: (first.place.x + second.place.x) / 2,
+            y: (first.place.y + second.place.y) / 2,
+        },
+        label: 'ambas',
+    }]
+}
+
 /** Desenha a mira: anel dourado à vista, ou seta na borda quando o alvo está fora do quadro. */
 export function drawReticle(
     context: CanvasRenderingContext2D,
