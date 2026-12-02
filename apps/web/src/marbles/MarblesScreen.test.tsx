@@ -597,7 +597,13 @@ describe('MarblesScreen: online', () => {
 
     it('cria sala, mostra presença e prontidão, e permite sair para o local', async () => {
         const { multiplayer } = setup()
-        fireEvent.click(screen.getByRole('button', { name: 'Criar sala' }))
+        const lobby = screen.getByRole('region', { name: 'Sala online' })
+        const mode = screen.getByRole('group', { name: 'Modo' })
+        expect(lobby.compareDocumentPosition(mode) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+        fireEvent.click(screen.getByRole('radio', { name: 'Cova' }))
+        const create = screen.getByRole('button', { name: 'Criar sala' })
+        expect(create).toHaveAccessibleDescription('Modo: Cova')
+        fireEvent.click(create)
         await screen.findByText('ABCDEF')
         expect(screen.getByText(/aguardando outra pessoa/i)).toBeInTheDocument()
         fireEvent.click(screen.getByRole('button', { name: 'Estou pronto' }))

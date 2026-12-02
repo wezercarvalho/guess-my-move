@@ -48,10 +48,16 @@ const room: RoomState = {
 describe('MultiplayerLobby: compreensão da sala', () => {
     it('pede apelido e o envia junto da criação', () => {
         const game = view()
-        render(<MultiplayerLobby game={game} />)
+        render(<MultiplayerLobby game={game} modeName="Bete" />)
         expect(
             screen.getByRole('button', { name: 'Criar sala' }),
         ).toBeDisabled()
+        expect(
+            screen.getByLabelText('Seu apelido'),
+        ).toHaveAccessibleDescription('2 a 20 caracteres. Visível só na sala.')
+        expect(
+            screen.getByRole('button', { name: 'Criar sala' }),
+        ).toHaveAccessibleDescription('Modo: Bete')
         fireEvent.change(screen.getByLabelText('Seu apelido'), {
             target: { value: 'Lia' },
         })
@@ -59,7 +65,9 @@ describe('MultiplayerLobby: compreensão da sala', () => {
         expect(game.createRoom).toHaveBeenCalledWith('Lia')
     })
     it('mostra nomes, marca local e prontidão por vaga', () => {
-        render(<MultiplayerLobby game={view(room, 'opponent')} />)
+        render(
+            <MultiplayerLobby game={view(room, 'opponent')} modeName="Bete" />,
+        )
         const roster = screen.getByRole('list', { name: 'Jogadores na sala' })
         expect(within(roster).getByText('Ana')).toBeInTheDocument()
         expect(within(roster).getByText('Bia (Você)')).toBeInTheDocument()
@@ -85,7 +93,7 @@ describe('MultiplayerLobby: compreensão da sala', () => {
             },
         }
         const game = view(final, 'opponent')
-        render(<MultiplayerLobby game={game} />)
+        render(<MultiplayerLobby game={game} modeName="Bete" />)
         expect(screen.getByText(/Ana quer jogar novamente/)).toBeInTheDocument()
         fireEvent.click(screen.getByRole('button', { name: 'Jogar novamente' }))
         expect(game.setRematchReady).toHaveBeenCalledWith(true)

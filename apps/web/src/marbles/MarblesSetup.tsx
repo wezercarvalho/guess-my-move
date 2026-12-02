@@ -96,21 +96,7 @@ export function MarblesSetup({ game }: { game: MarblesGameView }) {
     const level = BOT_LEVEL_LABEL[game.botLevel]
 
     return (
-        <section
-            className="marbles-setup"
-            data-testid="setup"
-            aria-label="Preparação da partida"
-        >
-            <SegmentedControl
-                legend="Onde jogar"
-                name="play-type"
-                value={game.playType}
-                options={[
-                    { value: 'local', label: 'Local' },
-                    { value: 'online', label: 'Online' },
-                ]}
-                onChange={game.setPlayType}
-            />
+        <>
             <fieldset className="ds-segmented marbles-mode-choice">
                 <legend>Modo</legend>
                 <div className="ds-segmented-options marbles-mode-options">
@@ -203,9 +189,7 @@ export function MarblesSetup({ game }: { game: MarblesGameView }) {
                               : 'Contra a meta'}{' '}
                         · {shotLabel}
                     </p>
-                    {online ? (
-                        <p>Crie uma sala ou entre com um código.</p>
-                    ) : (
+                    {!online && (
                         <>
                             <p>
                                 A câmera é usada para reconhecer o gesto durante
@@ -218,6 +202,6 @@ export function MarblesSetup({ game }: { game: MarblesGameView }) {
                     )}
                 </div>
             </Panel>
-        </section>
+        </>
     )
 }

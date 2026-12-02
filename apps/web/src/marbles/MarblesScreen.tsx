@@ -9,6 +9,7 @@ import {
     DrawerPanel,
     Eyebrow,
     Panel,
+    SegmentedControl,
     useDrawer,
 } from '../design/index.js'
 import { HandOverlay } from '../round/HandOverlay.js'
@@ -252,8 +253,35 @@ export function MarblesScreen({
                 }
             >
                 <div className="marbles-primary">
-                    {game.choosing && <MarblesSetup game={game} />}
-                    {online && <MultiplayerLobby game={game} />}
+                    {(game.choosing || online) && (
+                        <section
+                            className="marbles-setup"
+                            data-testid={game.choosing ? 'setup' : undefined}
+                            aria-label={
+                                game.choosing ? 'Preparação da partida' : undefined
+                            }
+                        >
+                            {game.choosing && (
+                                <SegmentedControl
+                                    legend="Onde jogar"
+                                    name="play-type"
+                                    value={game.playType}
+                                    options={[
+                                        { value: 'local', label: 'Local' },
+                                        { value: 'online', label: 'Online' },
+                                    ]}
+                                    onChange={game.setPlayType}
+                                />
+                            )}
+                            {online && (
+                                <MultiplayerLobby
+                                    game={game}
+                                    modeName={selectedMode.name}
+                                />
+                            )}
+                            {game.choosing && <MarblesSetup game={game} />}
+                        </section>
+                    )}
                     {!game.choosing && (
                         <Panel
                             aria-labelledby="field-heading"

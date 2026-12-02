@@ -7,7 +7,13 @@ import { otherPlayer, playerLabel, playerName } from './onlinePresentation.js'
 import { type MarblesGameView } from './useMarblesGame.js'
 
 /** Participantes e comandos da sala; o apelido existe só nesta sala, sem conta. */
-export function MultiplayerLobby({ game }: { game: MarblesGameView }) {
+export function MultiplayerLobby({
+    game,
+    modeName,
+}: {
+    game: MarblesGameView
+    modeName: string
+}) {
     const [code, setCode] = useState('')
     const [nickname, setNickname] = useState('')
     const [pending, setPending] = useState(false)
@@ -22,10 +28,12 @@ export function MultiplayerLobby({ game }: { game: MarblesGameView }) {
             active = false
         }
     }, [room, access, pending])
+    const inRoom = room && access
     const connected = connection === 'connected'
     const ownReady = access && room?.players[access.role].ready
     const ownRematch = access && room?.players[access.role].rematchReady
     const validNickname = nicknameSchema.safeParse(nickname).success
+    const nicknameInvalid = nickname.length > 0 && !validNickname
     const finished = room?.status === 'finished'
 
     async function command(action: () => Promise<unknown>) {
@@ -54,7 +62,11 @@ export function MultiplayerLobby({ game }: { game: MarblesGameView }) {
     return (
         <section className="marbles-lobby" aria-label="Sala online">
             <div className="marbles-lobby__header">
-                <p role="status">
+                {!inRoom && <h2>Sala online</h2>}
+                <p
+                    role="status"
+                    className={inRoom ? undefined : 'marbles-lobby__connection'}
+                >
                     {connection === 'connecting'
                         ? 'Conectando…'
                         : connected
@@ -81,7 +93,7 @@ export function MultiplayerLobby({ game }: { game: MarblesGameView }) {
                 <p role="alert">{error?.message ?? localError}</p>
             )}
             {copyMessage && <p role="status">{copyMessage}</p>}
-            {room && access ? (
+            {inRoom ? (
                 <>
                     <ul
                         className="marbles-players"
@@ -215,47 +227,52 @@ export function MultiplayerLobby({ game }: { game: MarblesGameView }) {
                     </p>
                 </>
             ) : (
-                <>
-                    <div className="marbles-nickname">
+                <div className="marbles-lobby__entry">
+                    <div className="marbles-lobby__field marbles-lobby__nickname">
                         <label htmlFor="marbles-nickname">Seu apelido</label>
                         <input
                             id="marbles-nickname"
                             value={nickname}
                             maxLength={20}
                             autoComplete="off"
-                            aria-describedby="marbles-nickname-help"
+                            aria-describedby={
+                                nicknameInvalid
+                                    ? 'marbles-nickname-help marbles-nickname-error'
+                                    : 'marbles-nickname-help'
+                            }
+                            aria-invalid={nicknameInvalid}
                             onChange={(event) =>
                                 setNickname(event.target.value)
                             }
                         />
                         <small id="marbles-nickname-help">
-                            Use um apelido de 2 a 20 caracteres. Visível apenas
-                            nesta sala, sem criar conta. Letras, números,
-                            espaço, ponto, hífen ou sublinhado.
+                            2 a 20 caracteres. Visível só na sala.
                         </small>
+                        {nicknameInvalid && (
+                            <small id="marbles-nickname-error" role="alert">
+                                Use letras, números, espaços, ponto, hífen ou
+                                sublinhado.
+                            </small>
+                        )}
                     </div>
-                    {nickname.length > 0 && !validNickname && (
-                        <p role="alert">
-                            Apelido inválido. Use de 2 a 20 caracteres
-                            permitidos.
-                        </p>
-                    )}
-                    <div className="marbles-lobby__actions">
+                    <div className="marbles-lobby__entry-action">
                         <Button
                             disabled={
                                 pending ||
                                 connection === 'connecting' ||
                                 !validNickname
                             }
+                            aria-describedby="marbles-create-mode"
                             onClick={() => {
                                 void command(() => game.createRoom(nickname))
                             }}
                         >
                             Criar sala
                         </Button>
-                        <span>ou entre pelo código</span>
+                        <small id="marbles-create-mode">Modo: {modeName}</small>
                     </div>
                     <form
+                        className="marbles-lobby__join"
                         onSubmit={(event) => {
                             event.preventDefault()
                             if (validNickname && code.trim())
@@ -264,30 +281,37 @@ export function MultiplayerLobby({ game }: { game: MarblesGameView }) {
                                 )
                         }}
                     >
-                        <label htmlFor="marbles-room-code">
-                            Código da sala
-                        </label>
-                        <input
-                            id="marbles-room-code"
-                            value={code}
-                            autoComplete="off"
-                            autoCapitalize="characters"
-                            maxLength={20}
-                            onChange={(event) => setCode(event.target.value)}
-                        />
-                        <Button
-                            type="submit"
-                            disabled={
-                                pending ||
-                                connection === 'connecting' ||
-                                !code.trim() ||
-                                !validNickname
-                            }
-                        >
-                            Entrar na sala
-                        </Button>
+                        <div className="marbles-lobby__field">
+                            <label htmlFor="marbles-room-code">
+                                Código da sala
+                            </label>
+                            <input
+                                id="marbles-room-code"
+                                value={code}
+                                autoComplete="off"
+                                autoCapitalize="characters"
+                                maxLength={20}
+                                onChange={(event) =>
+                                    setCode(event.target.value)
+                                }
+                            />
+                        </div>
+                        <div className="marbles-lobby__entry-action">
+                            <Button
+                                type="submit"
+                                variant="secondary"
+                                disabled={
+                                    pending ||
+                                    connection === 'connecting' ||
+                                    !code.trim() ||
+                                    !validNickname
+                                }
+                            >
+                                Entrar na sala
+                            </Button>
+                        </div>
                     </form>
-                </>
+                </div>
             )}
         </section>
     )
