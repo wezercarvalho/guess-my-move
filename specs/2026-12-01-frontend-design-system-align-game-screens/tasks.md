@@ -1,9 +1,9 @@
 # Tarefas
 
-- [ ] T001 [US-001] [FR-001, NFR-001] Testar seleção e foco e compor os três modos ilustrados da opção B na preparação da Bolita.
-- [ ] T002 [US-002] [FR-002] Testar e aplicar controles condicionais, expansão das opções e resumo junto da ação de início local.
-- [ ] T003 [US-002] [FR-003] Verificar navegação, lobby, início de partida e transições de câmera na revisão candidata.
-- [ ] T004 [US-001] [FR-001, FR-002, FR-003, NFR-001, NFR-002] Registrar antes/depois, condições de configuração e resultados dos gates aplicáveis.
+- [x] T001 [US-001] [FR-001, NFR-001] Testar seleção e foco e compor os três modos ilustrados da opção B na preparação da Bolita.
+- [x] T002 [US-002] [FR-002] Testar e aplicar controles condicionais, expansão das opções e resumo junto da ação de início local.
+- [x] T003 [US-002] [FR-003] Verificar navegação, lobby, início de partida e transições de câmera na revisão candidata.
+- [x] T004 [US-001] [FR-001, FR-002, FR-003, NFR-001, NFR-002] Registrar antes/depois, condições de configuração e resultados dos gates aplicáveis.
 
 ## Análise de consistência
 

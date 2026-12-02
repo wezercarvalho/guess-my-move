@@ -149,7 +149,6 @@ export function MarblesSetup({
                         </summary>
                         <ShotControlSelection game={game} />
                     </details>
-                    <div className="marbles-setup-debug">{debugToggle}</div>
                 </div>
                 <div className="marbles-setup-start">
                     <p role="status" aria-label="Configuração da partida">
@@ -176,6 +175,7 @@ export function MarblesSetup({
                     )}
                 </div>
             </Panel>
+            <div>{debugToggle}</div>
         </section>
     )
 }

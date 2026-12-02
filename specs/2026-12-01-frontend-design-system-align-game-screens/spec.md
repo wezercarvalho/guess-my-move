@@ -7,7 +7,7 @@ domain: frontend
 capability: design-system
 objective: align-game-screens
 summary: Aplicar a opção B à preparação da Bolita, com os modos ilustrados e ações de partida local e online.
-status: implementing
+status: validated
 owners:
     - wezercarvalho
 reviewers: []

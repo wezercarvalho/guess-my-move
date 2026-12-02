@@ -19,7 +19,6 @@ import { drawField } from './fieldView.js'
 import { MarblesDebugPanel } from './MarblesDebugPanel.js'
 import { type MatchView } from './marblesController.js'
 import {
-    botLevelLabel,
     MarblesSetup,
     ShotControlSelection,
 } from './MarblesSetup.js'
