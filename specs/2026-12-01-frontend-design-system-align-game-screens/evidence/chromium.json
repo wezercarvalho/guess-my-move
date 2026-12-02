@@ -1,0 +1,19 @@
+{
+  "site": "http://127.0.0.1:4178",
+  "viewports": [
+    320,
+    390,
+    1440
+  ],
+  "camera": [
+    "ativa sintética",
+    "negada"
+  ],
+  "online": [
+    "criação",
+    "entrada por código",
+    "prontidão",
+    "início no modo escolhido",
+    "saída solicitada"
+  ]
+}
