@@ -113,7 +113,12 @@ export function drawField(canvas: HTMLCanvasElement, draw: FieldDraw): void {
     const { field, decor, aim, opponentIntent, hand, shooterOwner = 'player' } = draw
 
     context.clearRect(0, 0, width, height)
-    context.fillStyle = '#b98f5e'
+    const sandX = width * 0.38
+    const sandY = height * 0.35
+    const sand = context.createRadialGradient(sandX, sandY, 0, sandX, sandY, width * 0.75)
+    sand.addColorStop(0, '#b68253')
+    sand.addColorStop(1, '#875937')
+    context.fillStyle = sand
     context.fillRect(0, 0, width, height)
     context.lineWidth = 6
     context.strokeStyle = '#7a5a34'

@@ -450,6 +450,7 @@ describe('MarblesScreen: status de uma linha por estado', () => {
         renderScreen(h)
         fireEvent.click(screen.getByRole('button', { name: /começar partida/i }))
         expect(phase()).toMatch(/ative a câmera/i)
+        expect(screen.getByRole('button', { name: 'Expandir campo' })).toBeInTheDocument()
     })
 
     it('com a mão à vista é a sua vez; sem a mão, pede a mão', async () => {
@@ -577,6 +578,9 @@ describe('MarblesScreen: controle de tiro e fim de partida', () => {
         await startAndReady()
         playMatch(h)
         expect(screen.getByRole('button', { name: /jogar de novo/i })).toBeInTheDocument()
+        expect(screen.getByRole('heading', { name: /vitória|derrota|empate/i })).toHaveFocus()
+        expect(within(screen.getByRole('list', { name: 'Placar das rodadas' })).getAllByRole('listitem')).toHaveLength(3)
+
         expect(screen.getByRole('button', { name: /trocar de modo/i })).toBeInTheDocument()
         fireEvent.click(screen.getByRole('button', { name: /trocar de modo/i }))
         expect(screen.getByTestId('setup')).toBeInTheDocument()
@@ -611,6 +615,7 @@ describe('MarblesScreen: online', () => {
         ).toBe(create)
         fireEvent.click(create)
         await screen.findByText('ABCDEF')
+        expect(screen.queryByRole('img', { name: /campo do jogo/i })).not.toBeInTheDocument()
         expect(screen.getByText(/aguardando outra pessoa/i)).toBeInTheDocument()
         fireEvent.click(screen.getByRole('button', { name: 'Estou pronto' }))
         await waitFor(() => expect(multiplayer.getSnapshot().room?.players.player.ready).toBe(true))

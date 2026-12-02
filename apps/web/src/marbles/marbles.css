@@ -24,92 +24,12 @@
     font-weight: var(--weight-bold);
 }
 
-.marbles-lead {
-    margin: 0;
-    color: var(--muted);
-}
-
 /* Campo grande à esquerda; coluna estreita à direita com a câmera pequena e o guia. */
 .marbles-layout {
     display: grid;
     gap: var(--space-5);
     grid-template-columns: minmax(0, 1fr);
     align-items: start;
-}
-
-@media (min-width: 960px) {
-    .marbles-layout {
-        grid-template-columns: minmax(0, 1fr) 17.5rem;
-    }
-}
-
-.marbles-field-panel {
-    gap: var(--space-4);
-}
-
-.marbles-toolbar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-3) var(--space-5);
-}
-
-/* Na barra do campo a legenda do seletor fica ao lado dos botões (continua sendo a legenda do grupo). */
-.marbles-toolbar .ds-segmented {
-    flex-wrap: nowrap;
-    align-items: center;
-    gap: var(--space-3);
-}
-
-.marbles-toolbar .ds-segmented > legend {
-    float: left;
-    margin: 0 var(--space-3) 0 0;
-}
-
-@media (max-width: 30rem) {
-    .marbles-toolbar .ds-segmented {
-        flex-wrap: wrap;
-    }
-}
-
-.marbles-toolbar h2 {
-    margin: 0 auto 0 0;
-    font-size: var(--size-heading);
-    font-weight: var(--weight-medium);
-    letter-spacing: var(--tracking-display);
-}
-
-.marbles-field {
-    /* Cabe na janela: a largura é limitada pela altura disponível, mantendo 4:3. */
-    width: min(100%, calc((100dvh - 20rem) * 4 / 3));
-    min-width: min(100%, 20rem);
-    align-self: center;
-    height: auto;
-    aspect-ratio: 4 / 3;
-    border: 1px solid var(--line);
-    background: #b98f5e;
-}
-
-.shot-counter {
-    margin: 0;
-    font-family: var(--font-display);
-    font-size: var(--size-heading);
-    font-weight: var(--weight-semibold);
-    font-variant-numeric: tabular-nums;
-}
-
-.marbles-round {
-    gap: var(--space-3);
-}
-
-.marbles-round .round-status {
-    margin: 0;
-    color: var(--paper);
-    font-size: var(--size-small);
-}
-
-.marbles-round .ds-button {
-    align-self: flex-start;
 }
 
 .marbles-side {
@@ -145,12 +65,6 @@
     object-fit: cover;
 }
 
-@media (max-width: 959px) {
-    .marbles-side {
-        max-width: 18rem;
-    }
-}
-
 /* Guia "Como jogar". */
 .guide-rules {
     margin: 0 0 var(--space-3);
@@ -169,10 +83,6 @@
 
 .marbles-layout--setup {
     grid-template-columns: minmax(0, 1fr);
-}
-
-.marbles-layout--setup .marbles-side {
-    max-width: none;
 }
 
 .marbles-layout--setup .marbles-side {
@@ -509,14 +419,6 @@
     background: #8b5cf6;
 }
 
-/* Fim da partida: resultado e ações. */
-.marbles-endgame {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
-    align-items: flex-start;
-}
-
 .endgame-result {
     margin: 0;
     font-family: var(--font-display);
@@ -566,7 +468,7 @@
 }
 
 /* Identidade e estado ficam visíveis durante toda a partida, sem cobrir o campo. */
-.marbles-lobby__header, .marbles-lobby__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.marbles-lobby__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 
 .marbles-lobby__entry small,
 .marbles-lobby__hint {
@@ -613,10 +515,355 @@
         grid-column: 1 / -1;
     }
 }
-.marbles-players { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); list-style: none; padding: 0; margin: 0; }
+.marbles-players { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); list-style: none; padding: 0; margin: 0; }
 .marbles-player { display: grid; align-content: start; gap: var(--space-1); min-width: 0; padding: var(--space-3); background: var(--surface); border: 1px solid var(--control-border); border-left: 4px solid #3b82f6; overflow-wrap: anywhere; }
 .marbles-player--opponent { border-left-color: #8b5cf6; border-left-style: dashed; }
 .marbles-player[aria-current="true"] { outline: 2px solid var(--gold-bright); outline-offset: 2px; }
 .marbles-player span { font-size: .875rem; }
 .marbles-next-turn { border-top: 1px solid var(--control-border); padding-top: var(--space-3); }
-@media (max-width: 540px) { .marbles-players { grid-template-columns: 1fr; } }
+
+/* Estados após a preparação. */
+.marbles-context,
+.marbles-field-header,
+.marbles-field-status,
+.marbles-field-camera,
+.marbles-room-invite {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+}
+
+.marbles-context {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+}
+
+.marbles-context .match-mode,
+.marbles-field-header > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.marbles-field-panel {
+    position: static;
+    margin: 0;
+    width: 100%;
+    gap: var(--space-4);
+    max-width: none;
+    color: var(--paper);
+}
+
+.marbles-field-panel h2 {
+    margin: 0;
+    font-size: var(--size-heading);
+}
+
+.marbles-field-header .ds-button {
+    flex-shrink: 0;
+}
+
+.marbles-field-score {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-3);
+}
+
+.marbles-field-score[hidden],
+.marbles-camera[hidden] {
+    display: none;
+}
+
+.marbles-field-score .marbles-next-turn {
+    flex-basis: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    color: var(--muted);
+    font-size: var(--size-small);
+}
+
+.marbles-field-score .marbles-legend {
+    flex-wrap: wrap;
+    overflow-wrap: anywhere;
+}
+
+.marbles-field-status {
+    padding: var(--space-2) var(--space-3);
+    border-left: 3px solid var(--gold-bright);
+    background: color-mix(in srgb, var(--gold) 7%, var(--surface));
+}
+
+.marbles-field-status p,
+.marbles-field-camera p,
+.marbles-field-rotate p {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.marbles-field-status .round-status,
+.marbles-field-camera p {
+    color: var(--muted);
+    font-size: var(--size-small);
+}
+
+.marbles-field-status .shot-counter {
+    flex: 0 1 8rem;
+    min-width: 4.25rem;
+    color: var(--muted);
+    font: var(--weight-regular) var(--size-small)/1.25 var(--font-body);
+    text-align: right;
+}
+
+.shot-counter strong {
+    display: block;
+    color: var(--paper);
+    font: var(--weight-semibold) var(--size-heading)/1 var(--font-display);
+}
+
+.marbles-field-stage {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-3);
+    min-width: 0;
+}
+
+.marbles-field {
+    display: block;
+    width: min(100%, max(22rem, calc((100dvh - 15rem) * 4 / 3)));
+    min-width: 0;
+    height: auto;
+    aspect-ratio: 4 / 3;
+    border: 1px solid var(--line);
+    background: radial-gradient(ellipse at 38% 35%, #b68253, #875937);
+}
+
+body:has(.marbles-field-panel:modal) {
+    overflow: hidden;
+}
+
+.marbles-field-panel[data-expanded='true'] {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    display: grid;
+    grid-template-rows: auto auto 1fr auto;
+    align-items: start;
+    width: 100%;
+    height: 100dvh;
+    max-height: none;
+    overflow: auto;
+    padding: var(--space-4) clamp(var(--space-3), 3vw, var(--space-6));
+    border: 0;
+    background: var(--ink);
+}
+
+.marbles-field-panel[data-expanded='true'] > :not([hidden]) {
+    width: min(100%, 74rem);
+    justify-self: center;
+}
+
+.marbles-field-panel[data-expanded='true'] .marbles-field {
+    width: min(100%, max(18rem, calc((100dvh - 12rem) * 4 / 3)));
+}
+
+.marbles-field-rotate {
+    display: none;
+}
+
+@media (max-width: 45rem) and (orientation: portrait) and (pointer: coarse) {
+    .marbles-field-rotate {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 0 var(--space-2);
+        width: 100%;
+        padding: var(--space-2) var(--space-3);
+        border-left: 2px solid var(--gold-bright);
+        background: var(--surface);
+        color: var(--muted);
+        font-size: var(--size-small);
+    }
+}
+
+@media (orientation: landscape) and (max-height: 30rem) {
+    .marbles-field-panel[data-expanded='true'] {
+        grid-template-columns: minmax(0, 1fr) minmax(10rem, 13rem);
+        grid-template-rows: auto 1fr auto;
+        gap: var(--space-2);
+        padding-block: var(--space-2);
+    }
+
+    .marbles-field-panel[data-expanded='true'] .marbles-field-header {
+        grid-column: 1 / -1;
+    }
+
+    .marbles-field-panel[data-expanded='true'] .marbles-field-stage {
+        grid-row: 2 / 4;
+        grid-column: 1;
+    }
+
+    .marbles-field-panel[data-expanded='true'] .marbles-field-status,
+    .marbles-field-panel[data-expanded='true'] .marbles-field-camera {
+        grid-column: 2;
+    }
+
+    .marbles-field-panel[data-expanded='true'] .marbles-field-camera {
+        flex-wrap: wrap;
+    }
+
+    .marbles-field-panel[data-expanded='true'] .marbles-field {
+        width: min(100%, max(12rem, calc((100dvh - 5.25rem) * 4 / 3)));
+    }
+}
+
+@media (max-width: 40rem) {
+    .marbles-field-panel {
+        padding: var(--space-4);
+    }
+
+    .marbles-field-header .ds-button {
+        flex-shrink: 1;
+    }
+
+    .marbles-field-score .marbles-scoreboard {
+        width: 100%;
+    }
+
+    .marbles-scoreboard li {
+        flex-direction: column;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+}
+
+.camera-preview-wrapper[data-collapsed='true']:not([hidden]) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    min-height: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    pointer-events: none;
+}
+
+.camera-preview-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.camera-preview-toggle .camera-indicator {
+    position: static;
+    padding: 0;
+    background: transparent;
+}
+
+.marbles-support-details > summary,
+.marbles-room-details > summary {
+    min-height: var(--touch-target);
+    cursor: pointer;
+    font-weight: var(--weight-semibold);
+    padding-block: var(--space-2);
+}
+
+.marbles-support-details + .marbles-support-details {
+    border-top: 1px solid var(--line);
+}
+
+.marbles-room-grid {
+    display: grid;
+    gap: var(--space-4);
+}
+
+.marbles-room-main,
+.marbles-room-players,
+.marbles-room-details[open] {
+    display: grid;
+    gap: var(--space-3);
+}
+
+.marbles-room-invite {
+    flex-wrap: wrap;
+    padding: var(--space-3);
+    border: 1px solid var(--line);
+    background: var(--surface-raised);
+}
+
+.marbles-room-invite strong {
+    font: var(--weight-bold) var(--size-title)/1.15 var(--font-display);
+    letter-spacing: 0.12em;
+}
+
+.marbles-lobby--room {
+    border-color: var(--line);
+    background: var(--surface);
+}
+
+.marbles-room-grid--compact .marbles-room-details {
+    border-top: 1px solid var(--line);
+}
+
+@media (min-width: 58rem) {
+    .marbles-room-grid:not(.marbles-room-grid--compact) {
+        grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+    }
+
+    .marbles-layout:not(.marbles-layout--setup) {
+        grid-template-columns: minmax(0, 1.85fr) minmax(0, 1fr);
+    }
+
+    .marbles-room-players {
+        border-left: 1px solid var(--line);
+        padding-left: var(--space-4);
+    }
+}
+
+.marbles-lobby--room h2,
+.marbles-lobby--room h3,
+.marbles-result-rounds {
+    margin: 0;
+}
+
+.endgame-result {
+    font-size: clamp(2.5rem, 6vw, 4rem);
+}
+
+.endgame-result[data-outcome='loss'],
+.endgame-result[data-outcome='draw'] {
+    color: var(--paper);
+}
+
+.marbles-result-rounds {
+    display: grid;
+    padding: 0;
+    list-style: none;
+}
+
+.marbles-result-rounds li {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-3);
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    padding: var(--space-3) 0;
+}
+
+.marbles-scoreboard li {
+    display: flex;
+    gap: var(--space-1);
+}
+
+.marbles-score[aria-current='step'] {
+    border-color: var(--gold);
+    color: var(--paper);
+}
+
+.marbles-result-heading p {
+    margin: var(--space-2) 0 0;
+    color: var(--muted);
+}

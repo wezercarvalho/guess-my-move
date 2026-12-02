@@ -1,5 +1,5 @@
-import { DEFAULT_PHYSICS, modes, type Outcome } from '@guess-my-move/marbles'
-import { useEffect, useRef } from 'react'
+import { modes, type Outcome } from '@guess-my-move/marbles'
+import { useRef } from 'react'
 
 import { CameraPanel } from '../camera/CameraPanel.js'
 import { type GetUserMedia } from '../camera/cameraService.js'
@@ -15,8 +15,9 @@ import {
 import { HandOverlay } from '../round/HandOverlay.js'
 import { PrivacyNotice } from '../shared/PrivacyNotice.js'
 import { BOT_LEVEL_LABEL } from './botOptions.js'
-import { drawField } from './fieldView.js'
 import { MarblesDebugPanel } from './MarblesDebugPanel.js'
+import { MarblesPlayfield } from './MarblesPlayfield.js'
+import { MarblesResult } from './MarblesResult.js'
 import { type MatchView } from './marblesController.js'
 import { MarblesSetup, ShotControlSelection } from './MarblesSetup.js'
 import { MultiplayerLobby } from './MultiplayerLobby.js'
@@ -70,21 +71,43 @@ function isOwnTurn(game: MarblesGameView): boolean {
 function statusText(game: MarblesGameView): string {
     if (game.playType === 'online') {
         const { room, connection } = game.multiplayer
-        if (connection !== 'connected') return 'Conexão interrompida. Tentando reconectar…'
+        if (connection !== 'connected')
+            return 'Conexão interrompida. Tentando reconectar…'
         if (!room) return 'Crie uma sala ou entre com o código.'
         if (room.status === 'paused')
-            return onlineWaiting(room, game.multiplayer.access?.role ?? 'player')
-        if (!room.match) return onlineWaiting(room, game.multiplayer.access?.role ?? 'player')
-        if (room.intent) return `Tiro de ${playerName(room,room.intent.competitor)} confirmado. Aguarde a bolinha parar.`
-        if (room.match.phase === 'rolling') return onlineTurn(room,game.multiplayer.access?.role ?? 'player').now
-        if (room.match.phase === 'round-over') return `Rodada encerrada. ${onlineTurn(room,game.multiplayer.access?.role ?? 'player').next}`
-        if (room.match.phase === 'match-over') return room.match.matchOutcome === 'draw' ? 'Partida encerrada: empate. Vocês podem jogar novamente nesta sala.' : `Partida encerrada. ${playerName(room,room.match.matchOutcome === 'win' ? 'player' : 'opponent')} venceu. Vocês podem jogar novamente nesta sala.`
-        if (room.match.phase === 'player-turn' || room.match.phase === 'opponent-turn') {
-            if (!isOwnTurn(game)) return `Vez de ${playerName(room, room.match.turn ?? 'player')}. Aguarde seu turno.`
-            if (game.failureReason) return 'O detector falhou. Pare e ative a câmera novamente.'
+            return onlineWaiting(
+                room,
+                game.multiplayer.access?.role ?? 'player',
+            )
+        if (!room.match)
+            return onlineWaiting(
+                room,
+                game.multiplayer.access?.role ?? 'player',
+            )
+        if (room.intent)
+            return `Tiro de ${playerName(room, room.intent.competitor)} confirmado. Aguarde a bolinha parar.`
+        if (room.match.phase === 'rolling')
+            return onlineTurn(room, game.multiplayer.access?.role ?? 'player')
+                .now
+        if (room.match.phase === 'round-over')
+            return `Rodada encerrada. ${onlineTurn(room, game.multiplayer.access?.role ?? 'player').next}`
+        if (room.match.phase === 'match-over')
+            return room.match.matchOutcome === 'draw'
+                ? 'Partida encerrada: empate. Vocês podem jogar novamente nesta sala.'
+                : `Partida encerrada. ${playerName(room, room.match.matchOutcome === 'win' ? 'player' : 'opponent')} venceu. Vocês podem jogar novamente nesta sala.`
+        if (
+            room.match.phase === 'player-turn' ||
+            room.match.phase === 'opponent-turn'
+        ) {
+            if (!isOwnTurn(game))
+                return `Vez de ${playerName(room, room.match.turn ?? 'player')}. Aguarde seu turno.`
+            if (game.failureReason)
+                return 'O detector falhou. Pare e ative a câmera novamente.'
             if (game.cameraFailed) return 'Libere o acesso à câmera para jogar.'
-            if (game.trackerStatus !== 'ready') return 'Sua vez. Ative a câmera para jogar.'
-            if (!game.debug.handVisible) return 'Sua vez. Mostre a mão inteira para a câmera.'
+            if (game.trackerStatus !== 'ready')
+                return 'Sua vez. Ative a câmera para jogar.'
+            if (!game.debug.handVisible)
+                return 'Sua vez. Mostre a mão inteira para a câmera.'
             if (!game.aim)
                 return game.shotControl === 'flick'
                     ? 'Sua vez. Feche a mão.'
@@ -96,8 +119,10 @@ function statusText(game: MarblesGameView): string {
                   : 'Mirando: afaste mais a mão.'
         }
     }
-    if (game.failureReason) return 'O detector falhou. Pare e ative a câmera novamente.'
-    if (game.cameraFailed) return 'Sem câmera não há jogo. Libere o acesso no navegador.'
+    if (game.failureReason)
+        return 'O detector falhou. Pare e ative a câmera novamente.'
+    if (game.cameraFailed)
+        return 'Sem câmera não há jogo. Libere o acesso no navegador.'
     const match = game.match
     if (!match) {
         return game.trackerStatus === 'loading'
@@ -106,17 +131,24 @@ function statusText(game: MarblesGameView): string {
     }
     switch (match.phase) {
         case 'player-turn':
-            if (game.trackerStatus !== 'ready') return 'Ative a câmera para jogar.'
-            if (!game.debug.handVisible) return 'Mostre a mão inteira para a câmera.'
+            if (game.trackerStatus !== 'ready')
+                return 'Ative a câmera para jogar.'
+            if (!game.debug.handVisible)
+                return 'Mostre a mão inteira para a câmera.'
             if (game.aim) {
-                if (game.shotControl === 'flick') return 'Armado. Mire e estique o polegar.'
-                return game.aim.shot ? 'Mira pronta. Abra os dedos.' : 'Mirando: afaste mais a mão.'
+                if (game.shotControl === 'flick')
+                    return 'Armado. Mire e estique o polegar.'
+                return game.aim.shot
+                    ? 'Mira pronta. Abra os dedos.'
+                    : 'Mirando: afaste mais a mão.'
             }
             return game.shotControl === 'flick'
                 ? 'Sua vez. Feche a mão.'
                 : 'Sua vez. Feche a pinça.'
         case 'opponent-turn':
-            return match.opponent === 'bot' ? 'Vez do bot…' : 'Vez da outra pessoa…'
+            return match.opponent === 'bot'
+                ? 'Vez do bot…'
+                : 'Vez da outra pessoa…'
         case 'rolling':
             return 'Bolinha rolando…'
         case 'round-over':
@@ -133,21 +165,36 @@ function statusText(game: MarblesGameView): string {
 }
 
 /** Placar das rodadas: um marcador por rodada já encerrada. */
-function Scoreboard({ match }: { match: MatchView }) {
+function Scoreboard({
+    match,
+    final = false,
+}: {
+    match: MatchView
+    final?: boolean
+}) {
     return (
-        <ol className="marbles-scoreboard" aria-label="Placar das rodadas">
+        <ol
+            className={final ? 'marbles-result-rounds' : 'marbles-scoreboard'}
+            aria-label="Placar das rodadas"
+        >
             {Array.from({ length: match.roundsPerMatch }, (_unused, index) => {
                 const outcome = match.roundOutcomes[index]
-                const label = outcome
-                    ? ROUND_LABEL[outcome]
-                    : `Rodada ${index + 1}`
+                const current = !final && index === match.round && !outcome
                 return (
                     <li
                         key={index}
                         className={`marbles-score marbles-score--${outcome ?? 'pending'}`}
+                        aria-current={current ? 'step' : undefined}
                         data-testid={`round-${index + 1}`}
                     >
-                        {label}
+                        <span>Rodada {index + 1}</span>
+                        <strong>
+                            {outcome
+                                ? OUTCOME_LABEL[outcome]
+                                : current
+                                  ? 'Em jogo'
+                                  : 'Pendente'}
+                        </strong>
                     </li>
                 )
             })}
@@ -172,7 +219,6 @@ export function MarblesScreen({
     )
     const videoRef = useRef<HTMLVideoElement | null>(null)
     const overlayRef = useRef<HTMLCanvasElement | null>(null)
-    const fieldRef = useRef<HTMLCanvasElement | null>(null)
     const game = useMarblesGame({
         cameraActive: camera.isActive,
         cameraFailed:
@@ -184,29 +230,26 @@ export function MarblesScreen({
         ...(deps === undefined ? {} : { deps }),
     })
 
-    useEffect(() => {
-        if (!fieldRef.current || !game.match) return
-        drawField(fieldRef.current, {
-            field: game.match.field,
-            decor: game.match.decor,
-            aim: game.aim,
-            opponentIntent: game.opponentIntent,
-            hand: game.hand,
-            shooterOwner: game.match.turn ?? 'player',
-        })
-    }, [game.match, game.aim, game.opponentIntent, game.hand])
-
     const debugDrawer = useDrawer()
     const selectedMode = modes.find((m) => m.id === game.modeId) ?? modes[0]
-    const matchMode = game.match
-        ? (modes.find((m) => m.id === game.match?.modeId) ?? modes[0])
-        : null
-    const guideMode = (matchMode ?? selectedMode).create()
+    const match = game.match
+    const finished = match?.phase === 'match-over'
+    const guideMode = selectedMode.create()
     const ready = isOwnTurn(game) && game.trackerStatus === 'ready'
     const online = game.playType === 'online'
-    const ownRole = online ? game.multiplayer.access?.role : 'player'
+    const ownRole = game.multiplayer.access?.role ?? 'player'
     const onlineRoom = game.multiplayer.room
-    const turnFeedback = online && onlineRoom ? onlineTurn(onlineRoom, ownRole ?? 'player') : null
+    const turnFeedback =
+        onlineRoom && online ? onlineTurn(onlineRoom, ownRole) : null
+    const modeLabel = `${selectedMode.name} · ${
+        online
+            ? onlineRoom?.match
+                ? `Online · ${playerName(onlineRoom, 'player')} × ${playerName(onlineRoom, 'opponent')}`
+                : 'Online'
+            : match?.opponent === 'bot'
+              ? `Contra o bot · ${BOT_LEVEL_LABEL[game.botLevel]}`
+              : 'Contra a meta'
+    }`
     const shotsOwner = game.match?.turn ?? 'player'
     const shotsLeft = game.match?.shotsLeft[shotsOwner] ?? 0
     const shotsLabel =
@@ -214,17 +257,47 @@ export function MarblesScreen({
             ? 'Seus tiros restantes'
             : game.match?.opponent === 'bot'
               ? 'Tiros do bot restantes'
-              : onlineRoom ? `Tiros de ${playerName(onlineRoom,shotsOwner)} restantes` : 'Tiros da outra pessoa restantes'
+              : onlineRoom
+                ? `Tiros de ${playerName(onlineRoom, shotsOwner)} restantes`
+                : 'Tiros da outra pessoa restantes'
 
-    const debugToggle = (
-        <Button
-            variant="text"
-            aria-expanded={debugDrawer.open}
-            aria-controls={debugDrawer.panelId}
-            onClick={debugDrawer.toggle}
-        >
-            Depuração
-        </Button>
+    const status = statusText(game)
+    const turn =
+        online && game.multiplayer.connection !== 'connected'
+            ? 'Conexão interrompida'
+            : (turnFeedback?.now ??
+              (match?.phase === 'opponent-turn'
+                  ? 'Vez do bot'
+                  : match?.phase === 'round-over'
+                    ? 'Rodada encerrada'
+                    : match?.phase === 'rolling'
+                      ? 'Tiro em movimento'
+                      : 'Sua vez'))
+    const result = finished ? (
+        <MarblesResult
+            outcome={match.matchOutcome}
+            label={
+                match.matchOutcome
+                    ? OUTCOME_LABEL[match.matchOutcome]
+                    : 'Partida encerrada'
+            }
+            rounds={match.roundOutcomes}
+        />
+    ) : null
+
+    const guide = (
+        <ShotGuide
+            mode={guideMode}
+            modeId={match?.modeId ?? game.modeId}
+            opponent={match?.opponent ?? game.opponent}
+            shotControl={game.shotControl}
+            ready={ready}
+            aiming={game.aim !== null}
+            flickPhase={game.debug.flick.phase}
+            shotReady={game.aim?.shot != null}
+            handVisible={game.debug.handVisible}
+            lastResult={game.debug.flick.lastResult}
+        />
     )
 
     return (
@@ -236,15 +309,32 @@ export function MarblesScreen({
                         : 'marbles-header'
                 }
             >
-                <Eyebrow>Bolinhas de gude</Eyebrow>
+                <Eyebrow>
+                    {game.choosing
+                        ? 'Bolinhas de gude'
+                        : finished
+                          ? 'Fim da partida'
+                          : match
+                            ? 'Em partida'
+                            : 'Sala online'}
+                </Eyebrow>
                 <h1>Bolita</h1>
                 {!game.choosing && (
-                    <p className="marbles-lead">
-                        Mire com a mão e jogue as três rodadas.
-                    </p>
+                    <div className="marbles-context">
+                        <p className="match-mode" data-testid="match-mode">
+                            {modeLabel}
+                        </p>
+                        {!online && match && !finished && (
+                            <Button
+                                variant="secondary"
+                                onClick={game.changeMode}
+                            >
+                                Trocar de modo
+                            </Button>
+                        )}
+                    </div>
                 )}
             </header>
-
             <div
                 className={
                     game.choosing
@@ -253,12 +343,94 @@ export function MarblesScreen({
                 }
             >
                 <div className="marbles-primary">
+                    {match && !finished && (
+                        <MarblesPlayfield
+                            game={game}
+                            match={match}
+                            camera={camera}
+                            modeLabel={modeLabel}
+                            status={status}
+                            shotsLabel={shotsLabel}
+                            shotsLeft={shotsLeft}
+                            turn={turn}
+                        >
+                            <Scoreboard match={match} />
+                            {match.scoreLabel && (
+                                <p
+                                    className="round-yield"
+                                    data-testid="round-yield"
+                                >
+                                    {match.scoreLabel}:{' '}
+                                    {online && onlineRoom
+                                        ? `${playerLabel(onlineRoom, ownRole, ownRole)} ${match.roundYield[ownRole]} × ${match.roundYield[otherPlayer(ownRole)]} ${playerName(onlineRoom, otherPlayer(ownRole))}`
+                                        : match.opponent === 'bot'
+                                          ? `Você ${match.roundYield.player} × ${match.roundYield.opponent} Bot`
+                                          : match.roundYield.player}
+                                </p>
+                            )}
+                            {turnFeedback && (
+                                <p
+                                    className="marbles-next-turn"
+                                    data-testid="next-turn"
+                                >
+                                    {turnFeedback.next}
+                                </p>
+                            )}
+                            {(online || match.opponent === 'bot') && (
+                                <p
+                                    className="marbles-legend"
+                                    data-testid="legend"
+                                >
+                                    <span
+                                        className="swatch swatch--player"
+                                        aria-hidden="true"
+                                    />
+                                    {onlineRoom
+                                        ? playerLabel(
+                                              onlineRoom,
+                                              'player',
+                                              ownRole,
+                                          )
+                                        : 'Você'}
+                                    <span
+                                        className="swatch swatch--bot"
+                                        aria-hidden="true"
+                                    />
+                                    {onlineRoom
+                                        ? playerLabel(
+                                              onlineRoom,
+                                              'opponent',
+                                              ownRole,
+                                          )
+                                        : 'Bot'}
+                                </p>
+                            )}
+                        </MarblesPlayfield>
+                    )}
+                    {!online && finished && (
+                        <Panel className="marbles-result" data-testid="endgame">
+                            {result}
+                            <div className="marbles-lobby__actions">
+                                <Button onClick={game.playAgain}>
+                                    Jogar de novo
+                                </Button>
+                                <Button
+                                    variant="secondary"
+                                    onClick={game.changeMode}
+                                >
+                                    Trocar de modo
+                                </Button>
+                            </div>
+                        </Panel>
+                    )}
                     {(game.choosing || online) && (
                         <section
                             className="marbles-setup"
                             data-testid={game.choosing ? 'setup' : undefined}
                             aria-label={
-                                game.choosing ? 'Preparação da partida' : undefined
+                                game.choosing
+                                    ? 'Preparação da partida'
+                                    : undefined
                             }
                         >
                             {game.choosing && (
@@ -274,246 +446,97 @@ export function MarblesScreen({
                                 />
                             )}
                             {online ? (
-                                <MultiplayerLobby game={game} />
+                                <MultiplayerLobby
+                                    game={game}
+                                    roomStatus={status}
+                                    result={result}
+                                />
                             ) : (
                                 <MarblesSetup game={game} />
                             )}
                         </section>
                     )}
-                    {!game.choosing && (
-                        <Panel
-                            aria-labelledby="field-heading"
-                            className="marbles-field-panel"
-                        >
-                            <div className="marbles-toolbar">
-                                <h2 id="field-heading">Campo</h2>
-                                <ShotControlSelection game={game} />
-                            </div>
-                            <canvas
-                                ref={fieldRef}
-                                className="marbles-field"
-                                width={DEFAULT_PHYSICS.width}
-                                height={DEFAULT_PHYSICS.height}
-                                role="img"
-                                aria-label="Campo do jogo, visto de cima"
-                            />
-                        </Panel>
-                    )}
-                </div>
-
-                <div className="marbles-side">
-                    {game.match || onlineRoom ? (
-                        <Panel
-                            raised
-                            aria-label="Rodada"
-                            className="marbles-round"
-                        >
-                            {game.match ? (
-                                <>
-                                    <p
-                                        className="match-mode"
-                                        data-testid="match-mode"
-                                    >
-                                        {matchMode?.name} ·{' '}
-                                        {online
-                                            ? onlineRoom
-                                                ? `Online · ${playerName(onlineRoom, 'player')} × ${playerName(onlineRoom, 'opponent')}`
-                                                : 'Online'
-                                            : game.match.opponent === 'bot'
-                                              ? `Contra o bot · ${BOT_LEVEL_LABEL[game.botLevel]}`
-                                              : 'Contra a meta'}
-                                    </p>
-                                    <p
-                                        className="round-number"
-                                        data-testid="round-number"
-                                    >
-                                        Rodada {game.match.round + 1} de{' '}
-                                        {game.match.roundsPerMatch}
-                                    </p>
-                                    <Scoreboard match={game.match} />
-                                    {game.match.scoreLabel && (
-                                        <p
-                                            className="round-yield"
-                                            data-testid="round-yield"
-                                        >
-                                            {game.match.scoreLabel}:{' '}
-                                            {online
-                                                ? `${onlineRoom ? playerLabel(onlineRoom, ownRole ?? 'player', ownRole ?? 'player') : 'Você'} ${game.match.roundYield[ownRole ?? 'player']} × ${game.match.roundYield[ownRole === 'player' ? 'opponent' : 'player']} ${onlineRoom ? playerName(onlineRoom, otherPlayer(ownRole ?? 'player')) : 'Outra pessoa'}`
-                                                : game.match.opponent === 'bot'
-                                                  ? `Você ${game.match.roundYield.player} × ${game.match.roundYield.opponent} Bot`
-                                                  : game.match.roundYield
-                                                        .player}
-                                        </p>
-                                    )}
-                                    <p
-                                        className="shot-counter"
-                                        data-testid="shots-left"
-                                    >
-                                        {shotsLabel}: {shotsLeft}
-                                    </p>
-                                    <p
-                                        className="turn-indicator"
-                                        data-testid="turn"
-                                    >
-                                        {online
-                                            ? (turnFeedback?.now ??
-                                              'Aguardando a partida')
-                                            : game.match.opponent === 'bot'
-                                              ? game.match.turn === 'player'
-                                                  ? 'Sua vez'
-                                                  : game.match.turn ===
-                                                      'opponent'
-                                                    ? 'Vez do bot'
-                                                    : '—'
-                                              : 'Contra a meta'}
-                                    </p>
-                                    {turnFeedback && (
-                                        <p
-                                            className="marbles-next-turn"
-                                            data-testid="next-turn"
-                                        >
-                                            {turnFeedback.next}
-                                        </p>
-                                    )}
-                                    {(online ||
-                                        game.match.opponent === 'bot') && (
-                                        <p
-                                            className="marbles-legend"
-                                            data-testid="legend"
-                                        >
-                                            <span
-                                                className="swatch swatch--player"
-                                                aria-hidden="true"
-                                            />{' '}
-                                            {onlineRoom
-                                                ? playerLabel(
-                                                      onlineRoom,
-                                                      'player',
-                                                      ownRole ?? 'player',
-                                                  )
-                                                : 'Você'}
-                                            <span
-                                                className="swatch swatch--bot"
-                                                aria-hidden="true"
-                                            />{' '}
-                                            {online
-                                                ? onlineRoom
-                                                    ? playerLabel(
-                                                          onlineRoom,
-                                                          'opponent',
-                                                          ownRole ?? 'player',
-                                                      )
-                                                    : 'Outra pessoa'
-                                                : 'Bot'}
-                                        </p>
-                                    )}
-                                </>
-                            ) : (
-                                <p
-                                    className="round-number"
-                                    data-testid="round-number"
-                                >
-                                    {selectedMode.name} ·{' '}
-                                    {online
-                                        ? 'Online'
-                                        : game.opponent === 'bot'
-                                          ? `Contra o bot · ${BOT_LEVEL_LABEL[game.botLevel]}`
-                                          : 'Contra a meta'}
-                                </p>
-                            )}
-                            <p
-                                aria-live="polite"
-                                className="round-status"
-                                data-testid="game-status"
-                            >
-                                {statusText(game)}
-                            </p>
-                            {game.failureReason && (
-                                <p className="round-error" role="alert">
-                                    Motivo: {game.failureReason}
-                                </p>
-                            )}
-                            {game.match?.phase === 'match-over' && (
-                                <div
-                                    className="marbles-endgame"
-                                    data-testid="endgame"
-                                >
-                                    <p className="endgame-result">
-                                        {game.match.matchOutcome
-                                            ? OUTCOME_LABEL[
-                                                  game.match.matchOutcome
-                                              ]
-                                            : ''}
-                                    </p>
-                                    {!online && (
-                                        <Button onClick={game.playAgain}>
-                                            Jogar de novo
-                                        </Button>
-                                    )}
-                                    {!online && (
-                                        <Button
-                                            variant="secondary"
-                                            onClick={game.changeMode}
-                                        >
-                                            Trocar de modo
-                                        </Button>
-                                    )}
-                                </div>
-                            )}
-                            {!online &&
-                                game.match &&
-                                game.match.phase !== 'match-over' && (
-                                    <Button
-                                        variant="secondary"
-                                        onClick={game.changeMode}
-                                    >
-                                        Trocar de modo
-                                    </Button>
-                                )}
-                        </Panel>
-                    ) : (
+                    {(finished || (!match && !onlineRoom)) && (
                         <p
                             className="sr-only"
                             aria-live="polite"
                             data-testid="game-status"
                         >
-                            {statusText(game)}
+                            {status}
                         </p>
                     )}
-                    <Panel raised aria-label="Como jogar">
-                        <Eyebrow>Como jogar</Eyebrow>
-                        <ShotGuide
-                            mode={guideMode}
-                            modeId={game.match?.modeId ?? game.modeId}
-                            opponent={game.match?.opponent ?? game.opponent}
-                            shotControl={game.shotControl}
-                            ready={ready}
-                            aiming={game.aim !== null}
-                            flickPhase={game.debug.flick.phase}
-                            shotReady={game.aim?.shot != null}
-                            handVisible={game.debug.handVisible}
-                            lastResult={game.debug.flick.lastResult}
-                        />
-                    </Panel>
-                    <div className="marbles-camera">
+                </div>
+                <div className="marbles-side">
+                    {finished && (
+                        <Panel aria-label="Resultado por rodada">
+                            <h2>Resultado por rodada</h2>
+                            <Scoreboard match={match} final />
+                        </Panel>
+                    )}
+                    {!finished && (
+                        <Panel
+                            raised
+                            aria-label="Como jogar"
+                            className="marbles-play-guide"
+                        >
+                            {match ? (
+                                <>
+                                    <details className="marbles-support-details">
+                                        <summary>Como jogar</summary>
+                                        {guide}
+                                    </details>
+                                    <details className="marbles-support-details">
+                                        <summary>Controle de tiro</summary>
+                                        <ShotControlSelection
+                                            game={game}
+                                            detailed
+                                        />
+                                    </details>
+                                </>
+                            ) : (
+                                <>
+                                    <Eyebrow>Como jogar</Eyebrow>
+                                    {guide}
+                                </>
+                            )}
+                        </Panel>
+                    )}
+                    <div
+                        className="marbles-camera"
+                        hidden={finished && !camera.isActive}
+                    >
                         <CameraPanel
                             camera={camera}
                             videoRef={videoRef}
                             overlay={<HandOverlay canvasRef={overlayRef} />}
                             hideInactivePreview
+                            collapsiblePreview={Boolean(match)}
                             footer={<PrivacyNotice />}
                         />
-                        {!game.match && !onlineRoom && game.failureReason && (
+                        {!match && game.failureReason && (
                             <p className="round-error" role="alert">
                                 Motivo: {game.failureReason}
                             </p>
                         )}
                     </div>
-                    <div className="marbles-support-tools">{debugToggle}</div>
+                    {!finished && (
+                        <div className="marbles-support-tools">
+                            <Button
+                                variant="text"
+                                aria-expanded={debugDrawer.open}
+                                aria-controls={debugDrawer.panelId}
+                                onClick={debugDrawer.toggle}
+                            >
+                                Depuração
+                            </Button>
+                        </div>
+                    )}
                 </div>
             </div>
-
-            <DrawerPanel open={debugDrawer.open} panelId={debugDrawer.panelId}>
+            <DrawerPanel
+                open={!finished && debugDrawer.open}
+                panelId={debugDrawer.panelId}
+            >
                 <MarblesDebugPanel
                     debug={game.debug}
                     shotControl={game.shotControl}
