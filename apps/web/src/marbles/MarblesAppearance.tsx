@@ -9,7 +9,7 @@ import {
 
 const options: { value: MarblesTheme; label: string }[] = [
     { value: 'classic', label: 'Clássico' },
-    { value: 'realistic', label: 'Realista' },
+    { value: 'realistic', label: 'Detalhado' },
 ]
 
 export function MarblesAppearance({
@@ -32,11 +32,11 @@ export function MarblesAppearance({
             />
             {appearance.failed && (
                 <p role="status">
-                    O visual Realista falhou. Campo no Clássico.
+                    O visual Detalhado falhou. Campo no Clássico.
                 </p>
             )}
             {appearance.theme === 'realistic' && !appearance.art && (
-                <p role="status">Carregando Luz dourada…</p>
+                <p role="status">Carregando visual Detalhado…</p>
             )}
             {setup && appearance.art && (
                 <fieldset className="ds-segmented marbles-shooter">

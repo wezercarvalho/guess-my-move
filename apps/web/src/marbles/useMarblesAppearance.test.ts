@@ -18,7 +18,7 @@ beforeEach(() => {
 })
 
 describe('preferências visuais da Bolita', () => {
-    it('começa no Clássico e só carrega a arte quando o Realista é escolhido', async () => {
+    it('começa no Clássico e só carrega a arte quando o Detalhado é escolhido', async () => {
         vi.mocked(loadRealisticArt).mockResolvedValue(art)
         const { result, unmount } = renderHook(useMarblesAppearance)
         expect(result.current.theme).toBe('classic')
