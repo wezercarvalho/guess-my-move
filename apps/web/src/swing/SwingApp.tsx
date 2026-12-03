@@ -1,6 +1,5 @@
 import { ensurePilotRelease } from '../realtime/pilotRelease.js'
 import { SwingOnline } from './SwingOnline.js'
-import { TRAINING_MAP } from './training.js'
 import { useCallback, useEffect, useState } from 'react'
 
 import { Button, Panel } from '../design/index.js'
@@ -8,6 +7,7 @@ import { CitySelect } from './CitySelect.js'
 import {
     type CityCatalog,
     type CityMap,
+    DEFAULT_CITY_MAP,
     fetchCityCatalog,
     resolveCityMap,
 } from './cityCatalog.js'
@@ -26,17 +26,22 @@ const loadDefaultCatalog = () =>
 
 function cityFromUrl(catalog: CityCatalog): CityMap | null {
     const params = new URL(window.location.href).searchParams
-    return params.get('mode') === 'training'
-        ? TRAINING_MAP
-        : resolveCityMap(catalog, params.get('city'))
+    const city = params.get('city')
+    if (
+        params.get('mode') === 'training' ||
+        (city && city !== DEFAULT_CITY_MAP.id)
+    ) {
+        setCityInUrl(null)
+        return null
+    }
+    return resolveCityMap(catalog, city)
 }
 
 function setCityInUrl(id: string | null): void {
     const url = new URL(window.location.href)
     url.searchParams.delete('mode')
     url.searchParams.delete('city')
-    if (id === TRAINING_MAP.id) url.searchParams.set('mode', 'training')
-    else if (id) url.searchParams.set('city', id)
+    if (id) url.searchParams.set('city', id)
     window.history.replaceState(
         null,
         '',
@@ -88,10 +93,7 @@ export function SwingApp({
     }, [])
 
     const change = useCallback(() => {
-        const wasTraining =
-            new URL(window.location.href).searchParams.get('mode') ===
-            'training'
-        setTraveler(!wasTraining)
+        setTraveler(true)
         setCityInUrl(null)
         setSelected(null)
     }, [])
@@ -145,34 +147,13 @@ export function SwingApp({
                 <SwingPageHeading
                     id="mode-select-title"
                     title="Escolha o modo"
-                    description="Explore a cidade, pratique os gestos ou jogue em dupla."
+                    description="Explore Midtown Manhattan ou jogue em dupla."
                 />
                 <div className="swing-map-grid">
                     <Panel raised className="swing-map-card">
                         <div
                             className="swing-map-card__skyline"
-                            data-map="aurora"
-                            aria-hidden="true"
-                        >
-                            <span />
-                            <span />
-                            <span />
-                            <span />
-                            <span />
-                        </div>
-                        <h2>Treino</h2>
-                        <p>
-                            Pratique os comandos em Aurora, sem tempo nem
-                            pontuação.
-                        </p>
-                        <Button onClick={() => select(TRAINING_MAP)}>
-                            Iniciar treino
-                        </Button>
-                    </Panel>
-                    <Panel raised className="swing-map-card">
-                        <div
-                            className="swing-map-card__skyline"
-                            data-map="paulista"
+                            data-map="midtown"
                             aria-hidden="true"
                         >
                             <span />
@@ -182,12 +163,9 @@ export function SwingApp({
                             <span />
                         </div>
                         <h2>Viajante</h2>
-                        <p>
-                            Escolha uma cidade real e explore os prédios no seu
-                            ritmo.
-                        </p>
+                        <p>Explore Midtown Manhattan no seu ritmo.</p>
                         <Button onClick={() => setTraveler(true)}>
-                            Escolher cidade no Viajante
+                            Abrir Viajante
                         </Button>
                     </Panel>
                     <Panel raised className="swing-map-card">
@@ -217,7 +195,12 @@ export function SwingApp({
     if (!selected)
         return (
             <CitySelect
-                catalog={catalog}
+                catalog={{
+                    ...catalog,
+                    maps: catalog.maps.filter(
+                        ({ id }) => id === DEFAULT_CITY_MAP.id,
+                    ),
+                }}
                 onSelect={select}
                 onBack={() => setTraveler(false)}
             />

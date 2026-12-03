@@ -12,7 +12,6 @@ import type { CreateHandTracker } from '../tracker/handTracker.js'
 import type { CreateFaceTracker } from '../tracker/faceTracker.js'
 import type { CreateSwingRenderer } from './cityRenderer.js'
 import type { SwingOnlineBridge } from './multiplayerClient.js'
-import type { TrainingProgress } from './training.js'
 
 export type SwingTrackerStatus = 'idle' | 'loading' | 'ready' | 'error'
 
@@ -155,5 +154,4 @@ export interface SwingSnapshot {
     lastThrow: 'hit' | 'miss' | null
     hud: SwingHud
     attribution: string
-    training: TrainingProgress
 }

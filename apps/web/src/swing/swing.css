@@ -342,12 +342,6 @@ ul.swing-keys kbd {
     gap: var(--space-4);
 }
 
-.swing-training summary { cursor: pointer; font-weight: 700; }
-.swing-training fieldset { border: 0; padding: 0; margin: 0; }
-.swing-training p { font-size: var(--size-small); color: var(--muted); }
-.swing-training ul { list-style: none; padding: 0; font-size: var(--size-small); }
-.swing-training li { margin-block: .55rem; }
-.swing-training li[data-done="true"] { color: var(--success); }
 
 .swing-online-lobby {
     width: min(100%, 72rem);
@@ -535,10 +529,6 @@ ul.swing-keys kbd {
     font-size: clamp(2.5rem, 5vw, 4rem);
     letter-spacing: var(--tracking-display);
     line-height: var(--leading-display);
-}
-
-.swing-map-card__skyline[data-map='aurora'] {
-    background: linear-gradient(160deg, #252139, #110e18 70%);
 }
 
 .swing-map-card__skyline[data-map='cooperativo'] {

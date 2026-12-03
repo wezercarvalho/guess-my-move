@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Button, Panel } from '../design/index.js'
 import { type CityCatalog } from './cityCatalog.js'
-import { TRAINING_MAP } from './training.js'
+import { AURORA_MAP } from './aurora.js'
 import { SwingScreen } from './SwingScreen.js'
 import { SwingPageHeading } from './SwingPageHeading.js'
 import { SwingMultiplayerClient } from './multiplayerClient.js'
@@ -23,7 +23,7 @@ export function SwingOnline({
     const [nickname, setNickname] = useState('')
     const [code, setCode] = useState('')
     const [copyFeedback, setCopyFeedback] = useState('')
-    const [city, setCity] = useState(TRAINING_MAP.id)
+    const [city, setCity] = useState(AURORA_MAP.id)
     const [prepared, setPrepared] = useState(false)
     const [preparationEpoch, setPreparationEpoch] = useState(0)
     const awaitingFreshRematch = useRef(false)
@@ -38,8 +38,8 @@ export function SwingOnline({
         (player) => player.id === view.access?.playerId,
     )
     const maps = [
-        TRAINING_MAP,
-        ...catalog.maps.filter((map) => map.id !== TRAINING_MAP.id),
+        AURORA_MAP,
+        ...catalog.maps.filter((map) => map.id !== AURORA_MAP.id),
     ]
     const map = maps.find((candidate) => candidate.id === room?.cityId)
     const connected = view.connection === 'connected'
