@@ -7,7 +7,7 @@ PASS. O tema, a mídia e as preferências cosméticas são tratados no frontend,
 ## Abordagem
 
 - #206. Medir a entrada Clássica publicada e empregar o mesmo dispositivo, resolução e condições de câmera no teste comparativo. Registrar dispositivos e limitações.
-- #207. Isolar terreno e bolitas da direção artística aprovada e gerar derivados WebP dimensionados para o campo. Compor terreno, sombras e corpos em Canvas 2D. Conferir a escala em Triângulo e os quatro materiais.
+- #207. Isolar terreno e bolitas da direção artística aprovada e gerar derivados WebP dimensionados para o campo. Exibir o terreno como fundo estático e compor sombras e corpos em Canvas 2D. Conferir a escala em Triângulo e os quatro materiais.
 - #208. Carregar e decodificar a arte em paralelo após a escolha. Compartilhar a carga e renderizar pelo mesmo componente durante a troca. Reutilizar a arte decodificada e superfícies pequenas para variações de cor e sombra. Voltar ao Clássico após falha.
 - #209. Expor o catálogo na preparação do Realista. Aplicar a aparência ao participante local, inclusive quando ele tiver o papel de visitante em sala online. Conservar as cores e marcações dos participantes.
 

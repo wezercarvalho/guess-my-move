@@ -102,7 +102,14 @@ describe('drawField', () => {
                 },
             },
         )
-        expect(context.drawImage).toHaveBeenCalledWith(ground, 0, 0, 800, 600)
+        expect(context.drawImage).not.toHaveBeenCalledWith(
+            ground,
+            0,
+            0,
+            800,
+            600,
+        )
+        expect(context.fillRect).not.toHaveBeenCalled()
         expect(context.drawImage).toHaveBeenCalledWith(iron, 136, 286, 28, 28)
         expect(context.drawImage).toHaveBeenCalledWith(target, 536, 286, 28, 28)
         expect(context.drawImage).not.toHaveBeenCalledWith(

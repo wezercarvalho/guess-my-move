@@ -174,7 +174,12 @@ export function MarblesPlayfield({
                 <canvas
                     ref={field}
                     className="marbles-field"
-                    data-theme={appearance.art ? 'realistic' : 'classic'}
+                    data-theme={art ? 'realistic' : 'classic'}
+                    style={
+                        art
+                            ? { backgroundImage: `url("${art.ground.src}")` }
+                            : undefined
+                    }
                     width={DEFAULT_PHYSICS.width}
                     height={DEFAULT_PHYSICS.height}
                     role="img"

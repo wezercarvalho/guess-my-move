@@ -7,7 +7,7 @@ domain: frontend
 capability: bolita
 objective: realistic-theme
 summary: Adicionar o visual Luz dourada e quatro aparências locais para a bolita de tiro.
-status: implementing
+status: validating
 owners:
     - wezercarvalho
 reviewers: []

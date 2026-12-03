@@ -190,9 +190,7 @@ export function drawField(
     } = draw
 
     context.clearRect(0, 0, width, height)
-    if (realistic) {
-        context.drawImage(realistic.art.ground, 0, 0, width, height)
-    } else {
+    if (!realistic) {
         const sandX = width * 0.38
         const sandY = height * 0.35
         const sand = context.createRadialGradient(
@@ -230,13 +228,6 @@ export function drawField(
                       ? realistic.style
                       : 'opponent'
             context.drawImage(
-                realistic.art.shadow,
-                x - radius * 1.25,
-                y - radius * 1.2,
-                radius * 4,
-                radius * 4,
-            )
-            context.drawImage(
                 realistic.art.marbles[graphic],
                 x - radius,
                 y - radius,
@@ -266,6 +257,23 @@ export function drawField(
         }
     }
 
+    if (realistic) {
+        const shadow = realistic.art.shadow
+        const drawShadow = ({
+            pos: { x, y },
+            radius,
+        }: Pick<Body, 'pos' | 'radius'>) => {
+            context.drawImage(
+                shadow,
+                x - radius * 1.25,
+                y - radius * 1.2,
+                radius * 4,
+                radius * 4,
+            )
+        }
+        field.forEach(drawShadow)
+        decor?.resting?.forEach(drawShadow)
+    }
     field.forEach((body, index) =>
         drawMarble(body, index === 0 ? shooterOwner : undefined),
     )
