@@ -1,3 +1,5 @@
+import { SWING_PLAYABLE_CITY_ID } from '@guess-my-move/swing'
+
 export interface CityMap {
     readonly id: string
     readonly name: string
@@ -85,7 +87,7 @@ export function resolveCityMap(catalog: CityCatalog, id: string | null): CityMap
 }
 
 export const DEFAULT_CITY_MAP: CityMap = {
-    id: 'midtown',
+    id: SWING_PLAYABLE_CITY_ID,
     name: 'Midtown Manhattan',
     region: 'Nova York, Estados Unidos',
     description: 'Torres altas e avenidas largas.',

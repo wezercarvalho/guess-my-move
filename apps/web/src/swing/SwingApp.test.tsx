@@ -101,12 +101,12 @@ describe('SwingApp: seleção antes do jogo', () => {
         expect(new URL(window.location.href).searchParams.get('city')).toBeNull()
     })
 
-    it('mantém o catálogo de cidades do Cooperativo online', async () => {
+    it('oferece somente Midtown para criar salas no Cooperativo online', async () => {
         render(<SwingApp loadCatalog={() => Promise.resolve(catalog)} deps={deps().value} />)
         fireEvent.click(await screen.findByRole('button', { name: /abrir cooperativo online/i }))
-        for (const name of ['Aurora', 'Midtown Manhattan', 'Avenida Paulista', 'Santa Maria']) {
-            expect(screen.getByRole('option', { name })).toBeInTheDocument()
-        }
+        expect(screen.getByText('Midtown Manhattan')).toBeInTheDocument()
+        expect(screen.queryByText(/aurora|avenida paulista|santa maria/i)).not.toBeInTheDocument()
+        expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
     })
 
     it('abre diretamente um id válido da URL', async () => {

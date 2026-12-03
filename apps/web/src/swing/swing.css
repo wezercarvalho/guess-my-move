@@ -360,8 +360,7 @@ ul.swing-keys kbd {
     min-width: 0;
 }
 
-.swing-online-lobby input,
-.swing-online-lobby select {
+.swing-online-lobby input {
     width: 100%;
     min-width: 0;
     min-height: var(--touch-target);
@@ -381,6 +380,11 @@ ul.swing-keys kbd {
 .swing-online-entry,
 .swing-online-create {
     gap: var(--space-4);
+}
+
+.swing-online-create p {
+    margin: 0;
+    align-self: center;
 }
 
 .swing-online-entry button,

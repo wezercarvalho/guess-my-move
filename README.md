@@ -63,7 +63,7 @@ O Vite encaminha `/socket.io` e `/api` para `127.0.0.1:3000`. Para acesso em out
 
 ### Jogar Teia Urbana no cooperativo
 
-Com `yarn dev:server` e `yarn dev:web` em execução, abra `/swing.html` em dois contextos de navegador. Escolha **Cooperativo online**, informe um apelido e crie uma sala em Aurora ou em uma das cidades do catálogo. A outra pessoa entra pelo código; ambas confirmam **Estou pronto**. Coletem os sinais luminosos juntos, usando mãos/cabeça ou teclado. O painel mostra os participantes e o progresso.
+Com `yarn dev:server` e `yarn dev:web` em execução, abra `/swing.html` em dois contextos de navegador. Escolha **Cooperativo online**, informe um apelido e crie uma sala em Midtown Manhattan. A outra pessoa entra pelo código; ambas confirmam **Estou pronto**. Coletem os sinais luminosos juntos, usando mãos/cabeça ou teclado. O painel mostra os participantes e o progresso.
 
 O servidor simula os movimentos e os objetivos. Quedas pausam a sessão e reservam a vaga por 60 segundos; a retomada é automática enquanto a página permanece aberta. A credencial fica somente em memória: recarregar a página perde o acesso à vaga. Ao concluir, ambas confirmam **Nova partida** na mesma sala. Nenhuma imagem ou landmark é enviado. Consulte o [guia dos jogos](docs/games.md).
 

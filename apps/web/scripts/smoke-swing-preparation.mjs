@@ -91,6 +91,9 @@ try{
     for (const [client, name] of [[page, 'Pessoa A'], [guest, 'Pessoa B']]) {
         await client.goto(`${origin}/swing.html`)
         await client.getByRole('button', { name: 'Abrir cooperativo online', exact: true }).click()
+        const createPanel = client.getByRole('region', { name: 'Criar uma sala' })
+        await createPanel.getByText('Midtown Manhattan', { exact: true }).waitFor()
+        assert.equal(await createPanel.getByRole('combobox').count(), 0)
         await client.getByLabel('Seu apelido').fill(name)
     }
     await page.getByRole('button', { name: 'Criar sala', exact: true }).click()
@@ -104,6 +107,9 @@ try{
     await page.getByText('Pronto', { exact: true }).waitFor()
     await prepareWithKeyboard(guest)
     await page.getByText(/Coletem juntos/).first().waitFor()
+    await guest.getByText(/Coletem juntos/).first().waitFor()
+    await page.getByText(/Midtown Manhattan · Nova York/).waitFor()
+    await guest.getByText(/Midtown Manhattan · Nova York/).waitFor()
     assert.equal(await roomVideo.evaluate(element => element.isConnected), true)
     assert.deepEqual(errors, [])
     const report = {

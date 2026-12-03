@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Button, Panel } from '../design/index.js'
-import { type CityCatalog } from './cityCatalog.js'
+import {
+    DEFAULT_CITY_MAP,
+    resolveCityMap,
+    type CityCatalog,
+} from './cityCatalog.js'
 import { AURORA_MAP } from './aurora.js'
 import { SwingScreen } from './SwingScreen.js'
 import { SwingPageHeading } from './SwingPageHeading.js'
@@ -23,7 +27,6 @@ export function SwingOnline({
     const [nickname, setNickname] = useState('')
     const [code, setCode] = useState('')
     const [copyFeedback, setCopyFeedback] = useState('')
-    const [city, setCity] = useState(AURORA_MAP.id)
     const [prepared, setPrepared] = useState(false)
     const [preparationEpoch, setPreparationEpoch] = useState(0)
     const awaitingFreshRematch = useRef(false)
@@ -37,15 +40,16 @@ export function SwingOnline({
     const me = room?.players.find(
         (player) => player.id === view.access?.playerId,
     )
-    const maps = [
-        AURORA_MAP,
-        ...catalog.maps.filter((map) => map.id !== AURORA_MAP.id),
-    ]
-    const map = maps.find((candidate) => candidate.id === room?.cityId)
+    const availableCity = resolveCityMap(catalog, DEFAULT_CITY_MAP.id)
+    const map =
+        room?.cityId === AURORA_MAP.id
+            ? AURORA_MAP
+            : resolveCityMap(catalog, room?.cityId ?? null)
     const connected = view.connection === 'connected'
     const busy = view.pending || !connected || view.stale
-    const canCreate = !busy && nickname.trim().length >= 2
-    const canJoin = canCreate && code.trim().length === 6
+    const canUseLobby = !busy && nickname.trim().length >= 2
+    const canCreate = canUseLobby && availableCity !== null
+    const canJoin = canUseLobby && code.trim().length === 6
 
     async function copyRoomCode(roomCode: string) {
         try {
@@ -341,28 +345,17 @@ export function SwingOnline({
                             className="swing-online-create"
                             onSubmit={(event) => {
                                 event.preventDefault()
-                                if (canCreate)
-                                    void client.create(city, nickname)
+                                if (canCreate && availableCity)
+                                    void client.create(
+                                        availableCity.id,
+                                        nickname,
+                                    )
                             }}
                         >
-                            <label>
-                                Cidade
-                                <select
-                                    value={city}
-                                    onChange={(event) =>
-                                        setCity(event.target.value)
-                                    }
-                                >
-                                    {maps.map((candidate) => (
-                                        <option
-                                            key={candidate.id}
-                                            value={candidate.id}
-                                        >
-                                            {candidate.name}
-                                        </option>
-                                    ))}
-                                </select>
-                            </label>
+                            <p>
+                                {availableCity?.name ??
+                                    'Midtown Manhattan está indisponível.'}
+                            </p>
                             <Button type="submit" disabled={!canCreate}>
                                 Criar sala
                             </Button>

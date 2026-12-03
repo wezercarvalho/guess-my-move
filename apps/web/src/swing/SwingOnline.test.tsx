@@ -3,6 +3,7 @@ import { type ClientSocket } from '../marbles/multiplayerClient.js'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { createSwingState, type SwingRoomState } from '@guess-my-move/swing'
 import { describe, expect, it, vi } from 'vitest'
+import { DEFAULT_CITY_MAP } from './cityCatalog.js'
 import { SwingOnline } from './SwingOnline.js'
 import {
     SwingMultiplayerClient,
@@ -33,7 +34,7 @@ const player = (id: string, nickname: string) => ({
 })
 const room: SwingRoomState = {
     roomCode: 'ABC123',
-    cityId: 'aurora',
+    cityId: 'midtown',
     cityVersion: 1,
     round: 1,
     tick: 0,
@@ -72,7 +73,7 @@ function setup() {
     const back = vi.fn()
     render(
         <SwingOnline
-            catalog={{ version: 1, maps: [] }}
+            catalog={{ version: 1, maps: [DEFAULT_CITY_MAP] }}
             onBack={back}
             client={client as unknown as SwingMultiplayerClient}
         />,
@@ -146,7 +147,7 @@ describe('Cooperativo Arranha-Teia', () => {
         render(
             <StrictMode>
                 <SwingOnline
-                    catalog={{ version: 1, maps: [] }}
+                    catalog={{ version: 1, maps: [DEFAULT_CITY_MAP] }}
                     onBack={vi.fn()}
                     client={client}
                 />
@@ -170,7 +171,7 @@ describe('Cooperativo Arranha-Teia', () => {
             target: { value: 'Ana' },
         })
         fireEvent.click(screen.getByRole('button', { name: 'Criar sala' }))
-        expect(game.client.create).toHaveBeenCalledWith('aurora', 'Ana')
+        expect(game.client.create).toHaveBeenCalledWith('midtown', 'Ana')
         fireEvent.change(screen.getByLabelText('Código da sala'), {
             target: { value: 'abc123' },
         })

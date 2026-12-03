@@ -32,7 +32,7 @@ updated_at: 2026-12-03
 
 ## Abandono
 
-O mantenedor retirou o modo Treino da Teia Urbana em 2026-12-03. A experiência local Viajante passou a oferecer Midtown Manhattan. Aurora permanece como cenário do Cooperativo online. O [guia do jogo](../../docs/games.md#teia-urbana) descreve a seleção publicada.
+O mantenedor retirou o modo Treino da Teia Urbana em 2026-12-03. Viajante e novas salas do Cooperativo online passaram a oferecer apenas Midtown Manhattan. Os outros mapas seguem disponíveis como recursos do projeto. O [guia do jogo](../../docs/games.md#teia-urbana) descreve a seleção publicada.
 
 ## Contexto e escopo
 

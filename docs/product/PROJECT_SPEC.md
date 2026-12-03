@@ -270,7 +270,7 @@ Executar o teste manual do maintainer no Chrome desktop, registrar latência e d
 
 ## Evolução: Arranha-Teia cooperativo
 
-O modo cooperativo permite duas pessoas na mesma cidade, com apelidos efêmeros, sala por código, confirmação de prontidão, avatares identificáveis e coleta compartilhada de sinais luminosos. O servidor NestJS simula os controles do núcleo swing, define os objetivos e confirma o término. A dupla pode retomar após uma queda de até 60 segundos ou confirmar uma nova partida sem recriar a sala. A câmera permanece opcional e local; somente comandos derivados dos controles são enviados. Viajante é local e oferece Midtown Manhattan. Implementação e evidências são acompanhadas pela [spec de cooperação](../../specs/2026-11-06-game-swing-add-cooperative-multiplayer/spec.md) e pelas issues #119–#122; aceite final depende da revisão da entrega.
+O modo cooperativo permite duas pessoas em Midtown Manhattan, com apelidos efêmeros, sala por código, confirmação de prontidão, avatares identificáveis e coleta compartilhada de sinais luminosos. O servidor NestJS simula os controles do núcleo swing, define os objetivos e confirma o término. A dupla pode retomar após uma queda de até 60 segundos ou confirmar uma nova partida sem recriar a sala. A câmera permanece opcional e local; somente comandos derivados dos controles são enviados. Viajante é local e oferece Midtown Manhattan. Implementação e evidências são acompanhadas pela [spec de cooperação](../../specs/2026-11-06-game-swing-add-cooperative-multiplayer/spec.md) e pelas issues #119–#122; aceite final depende da revisão da entrega.
 
 ## Preparação guiada e ocular alpha do Arranha-Teia
 

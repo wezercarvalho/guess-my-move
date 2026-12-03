@@ -10,6 +10,7 @@ import {
 } from '@nestjs/websockets'
 import {
     SWING_CLIENT_EVENTS,
+    SWING_PLAYABLE_CITY_ID,
     SWING_SERVER_EVENTS,
     swingCreateSchema,
     swingJoinSchema,
@@ -179,6 +180,12 @@ export class SwingGateway
             raw,
             swingCreateSchema,
             async (data) => {
+                if (data.cityId !== SWING_PLAYABLE_CITY_ID) {
+                    throw new SwingRoomError(
+                        'city-unavailable',
+                        'Novas salas estão disponíveis apenas em Midtown Manhattan. Atualize a página.',
+                    )
+                }
                 const access = this.rooms.create(client.id, data)
                 await client.join(access.roomCode)
                 return { ok: true, access }

@@ -85,6 +85,8 @@ const roomCode = z
     .trim()
     .toUpperCase()
     .regex(/^[A-Z0-9]{6}$/)
+export const SWING_PLAYABLE_CITY_ID = 'midtown'
+
 export const swingCreateSchema = z
     .object({
         cityId: z.enum(['aurora', 'midtown', 'paulista', 'santa-maria']),

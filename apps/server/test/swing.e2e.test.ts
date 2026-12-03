@@ -63,6 +63,17 @@ afterEach(async () => {
     vi.unstubAllEnvs()
 })
 describe('cooperative Socket.IO namespace', () => {
+    it('rejects creation in retired maps before allocating a room', async () => {
+        const url = await start()
+        const host = await connect(url)
+        for (const cityId of ['aurora', 'paulista', 'santa-maria']) {
+            expect(await ack(host, events.create, { cityId, nickname: 'Ana' }))
+                .toMatchObject({ ok: false, error: { code: 'city-unavailable' } })
+        }
+        expect(app!.get(SwingRoomService).activeRooms).toBe(0)
+        expect(await ack(host, events.create, { cityId: 'midtown', nickname: 'Ana' }))
+            .toMatchObject({ ok: true })
+    })
     it('shares city, teammates and authoritative movement; pauses and resumes in the same room', async () => {
         const url = await start(),
             one = await connect(url),
@@ -74,7 +85,7 @@ describe('cooperative Socket.IO namespace', () => {
             states.push(state)
         })
         const created = await ack(one, events.create, {
-            cityId: 'aurora',
+            cityId: 'midtown',
             nickname: 'Ana',
         })
         if (!created.ok || !created.access) throw new Error('Acesso ausente.')
@@ -149,7 +160,7 @@ describe('cooperative Socket.IO namespace', () => {
             ).ok,
         ).toBe(true)
         await eventually(() => states.at(-1)?.status === 'playing')
-        expect(states.at(-1)!.cityId).toBe('aurora')
+        expect(states.at(-1)!.cityId).toBe('midtown')
         expect(states.at(-1)!.players[0].id).toBe(access.playerId)
         expect((await ack(reconnected, events.leave, {})).ok).toBe(true)
         await eventually(
@@ -172,7 +183,7 @@ describe('cooperative Socket.IO namespace', () => {
                     observed[index].push(swingRoomStateSchema.parse(raw)),
                 )
             const created = await ack(one, events.create, {
-                cityId: 'aurora',
+                cityId: 'midtown',
                 nickname: 'Ana',
             })
             if (!created.ok || !created.access)
@@ -190,7 +201,7 @@ describe('cooperative Socket.IO namespace', () => {
                 true,
             )
             const rooms = app!.get(SwingRoomService)
-            const city = loadSwingCity('aurora').index
+            const city = loadSwingCity('midtown').index
             let goalId = '',
                 route: Vec3[] = []
             // Accelerate the service clock, never the world state: every motion request
@@ -339,7 +350,7 @@ describe('cooperative Socket.IO namespace', () => {
         expect(
             (
                 await ack(first, events.create, {
-                    cityId: 'aurora',
+                    cityId: 'midtown',
                     nickname: '',
                 })
             ).ok,
@@ -347,7 +358,7 @@ describe('cooperative Socket.IO namespace', () => {
         first.disconnect()
         const second = await connect(url)
         const denied = await ack(second, events.create, {
-            cityId: 'aurora',
+            cityId: 'midtown',
             nickname: 'Ana',
         })
         expect(denied).toMatchObject({
@@ -401,7 +412,7 @@ it('recovers only its own private membership after the creation ACK is dropped',
     one.on(SWING_SERVER_EVENTS.state, (raw: unknown) =>
         states.push(swingRoomStateSchema.parse(raw)),
     )
-    one.emit(events.create, { cityId: 'aurora', nickname: 'Ana' })
+    one.emit(events.create, { cityId: 'midtown', nickname: 'Ana' })
     await eventually(() => states.length > 0)
     const recovered = await ack(one, events.recover, {})
     expect(recovered.ok).toBe(true)

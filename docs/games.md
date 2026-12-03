@@ -54,7 +54,7 @@ Uma queda de conexão pausa o jogo por até 60 segundos. Recarregar a mesma aba 
 
 Abra `/swing.html` e escolha uma experiência:
 
-- **Cooperativo online:** duas pessoas na mesma cidade, com avatares identificados e sinais luminosos para coletar em conjunto. Requer o servidor; câmera é opcional.
+- **Cooperativo online:** duas pessoas em Midtown Manhattan, com avatares identificados e sinais luminosos para coletar em conjunto. Requer o servidor; câmera é opcional.
 - **Viajante:** explore Midtown Manhattan em partida local, com dados do OpenStreetMap.
 
 ### Cooperação online
