@@ -6,6 +6,7 @@ import {
     type Vec,
 } from '@guess-my-move/marbles'
 
+import { type MarbleRolling } from './marbleRolling.js'
 import { marblePlayerColor } from './playerColors.js'
 import {
     type MarbleGraphic,
@@ -16,6 +17,8 @@ import {
 export interface RealisticField {
     art: RealisticArt
     style: MarbleStyle
+    rolling?: MarbleRolling
+    now?: number
 }
 
 type Context = CanvasRenderingContext2D
@@ -207,11 +210,13 @@ export function drawField(
     context.strokeStyle = realistic ? '#382518' : '#7a5a34'
     context.strokeRect(3, 3, width - 6, height - 6)
 
+    realistic?.rolling?.paintContacts(context, realistic.now ?? 0)
     if (decor) drawDecor(context, decor, Boolean(realistic))
 
     function drawMarble(
         body: Pick<Body, 'pos' | 'radius'>,
         owner?: Competitor,
+        index?: number,
     ) {
         const {
             pos: { x, y },
@@ -224,8 +229,11 @@ export function drawField(
                     : owner === ownRole
                       ? realistic.style
                       : 'opponent'
+            const sprite = realistic.art.marbles[graphic]
             context.drawImage(
-                realistic.art.marbles[graphic],
+                index !== undefined && realistic.rolling
+                    ? realistic.rolling.frame(index, sprite)
+                    : sprite,
                 x - radius,
                 y - radius,
                 2 * radius,
@@ -260,7 +268,7 @@ export function drawField(
         decor?.resting?.forEach(drawShadow)
     }
     field.forEach((body, index) =>
-        drawMarble(body, index === 0 ? shooterOwner : undefined),
+        drawMarble(body, index === 0 ? shooterOwner : undefined, index),
     )
 
     decor?.resting?.forEach((rest) => drawMarble(rest, rest.owner))
