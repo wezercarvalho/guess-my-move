@@ -76,37 +76,37 @@ describe('SwingApp: seleção antes do jogo', () => {
         const game = deps()
         render(<SwingApp loadCatalog={() => Promise.resolve(catalog)} deps={game.value} />)
         expect(await screen.findByRole('heading', { name: /escolha o modo/i })).toBeInTheDocument()
+        expect(screen.queryByRole('heading', { name: 'Treino' })).not.toBeInTheDocument()
         fireEvent.click(screen.getByRole('button', { name: /viajante/i }))
         expect(screen.getByRole('heading', { name: 'Midtown Manhattan' })).toBeInTheDocument()
-        expect(screen.getByRole('heading', { name: 'Avenida Paulista' })).toBeInTheDocument()
-        expect(screen.getByRole('heading', { name: 'Santa Maria' })).toBeInTheDocument()
+        expect(screen.queryByRole('heading', { name: 'Avenida Paulista' })).not.toBeInTheDocument()
+        expect(screen.queryByRole('heading', { name: 'Santa Maria' })).not.toBeInTheDocument()
+        expect(screen.queryByRole('button', { name: /iniciar treino/i })).not.toBeInTheDocument()
         expect(game.loadCity).not.toHaveBeenCalled()
     })
 
-    it('escolhe Santa Maria e monta a partida com o mapa gaúcho', async () => {
+    it('abre Midtown no Viajante e volta à seleção ao cancelar a preparação', async () => {
         const game = deps()
         render(<SwingApp loadCatalog={() => Promise.resolve(catalog)} deps={game.value} />)
         fireEvent.click(await screen.findByRole('button', { name: /viajante/i }))
-        fireEvent.click(screen.getByRole('button', { name: /viajar pela santa maria/i }))
-        await waitFor(() => expect(game.loadCity).toHaveBeenCalledWith(catalog.maps[2]))
-        expect(screen.getByText(/Santa Maria · Rio Grande do Sul, Brasil/)).toBeInTheDocument()
-        expect(new URL(window.location.href).searchParams.get('city')).toBe('santa-maria')
-    })
-
-    it('escolhe a Paulista, monta a partida com seu arquivo e permite trocar', async () => {
-        const game = deps()
-        render(<SwingApp loadCatalog={() => Promise.resolve(catalog)} deps={game.value} />)
-        fireEvent.click(await screen.findByRole('button', { name: /viajante/i }))
-        fireEvent.click(screen.getByRole('button', { name: /viajar pela avenida paulista/i }))
-        await waitFor(() => expect(game.loadCity).toHaveBeenCalledWith(catalog.maps[1]))
+        fireEvent.click(screen.getByRole('button', { name: /viajar por midtown manhattan/i }))
+        await waitFor(() => expect(game.loadCity).toHaveBeenCalledWith(catalog.maps[0]))
         expect(await screen.findByRole('heading', { level: 1, name: 'Calibrar controles' })).toBeInTheDocument()
-        expect(screen.getByText(/Avenida Paulista · São Paulo, Brasil/)).toBeInTheDocument()
-        expect(new URL(window.location.href).searchParams.get('city')).toBe('paulista')
+        expect(screen.getByText(/Midtown Manhattan · Nova York, Estados Unidos/)).toBeInTheDocument()
+        expect(new URL(window.location.href).searchParams.get('city')).toBe('midtown')
 
         fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
         expect(await screen.findByRole('heading', { name: /escolha o mapa/i })).toBeInTheDocument()
         expect(game.dispose).toHaveBeenCalled()
         expect(new URL(window.location.href).searchParams.get('city')).toBeNull()
+    })
+
+    it('oferece somente Midtown para criar salas no Cooperativo online', async () => {
+        render(<SwingApp loadCatalog={() => Promise.resolve(catalog)} deps={deps().value} />)
+        fireEvent.click(await screen.findByRole('button', { name: /abrir cooperativo online/i }))
+        expect(screen.getByText('Midtown Manhattan')).toBeInTheDocument()
+        expect(screen.queryByText(/aurora|avenida paulista|santa maria/i)).not.toBeInTheDocument()
+        expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
     })
 
     it('abre diretamente um id válido da URL', async () => {
@@ -136,15 +136,16 @@ describe('SwingApp: seleção antes do jogo', () => {
         fireEvent.click(screen.getByRole('button', { name: /tentar novamente/i }))
         expect(await screen.findByRole('heading', { name: /escolha o modo/i })).toBeInTheDocument()
     })
-    it('abre o treino por link direto e mostra exercícios fora do palco', async () => {
-        window.history.replaceState(null, '', '/swing.html?mode=training')
-        const game = deps()
-        render(<SwingApp loadCatalog={() => Promise.resolve(catalog)} deps={game.value} />)
-        expect(await screen.findByText(/Aurora · Cenário de treino/)).toBeInTheDocument()
-        fireEvent.click(await screen.findByRole('button', { name: 'Usar teclado' }))
-        fireEvent.click(screen.getByRole('button', { name: 'Iniciar com teclado' }))
-        fireEvent.click(screen.getByRole('button', { name: 'Como jogar' }))
-        expect(screen.getByRole('group', { name: /exercícios do treino/i })).toBeInTheDocument()
-        expect(screen.getByText(/lançar a teia esquerda/i)).toBeInTheDocument()
-    })
+    it.each(['?mode=training', '?city=aurora', '?city=paulista', '?city=santa-maria'])(
+        'volta à seleção para uma entrada local desativada (%s)',
+        async (query) => {
+            window.history.replaceState(null, '', `/swing.html${query}&delegate=cpu`)
+            const game = deps()
+            render(<SwingApp loadCatalog={() => Promise.resolve(catalog)} deps={game.value} />)
+            expect(await screen.findByRole('heading', { name: /escolha o modo/i })).toBeInTheDocument()
+            expect(screen.queryByRole('heading', { name: 'Treino' })).not.toBeInTheDocument()
+            expect(game.loadCity).not.toHaveBeenCalled()
+            expect(new URL(window.location.href).search).toBe('?delegate=cpu')
+        },
+    )
 })

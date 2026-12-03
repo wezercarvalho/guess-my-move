@@ -143,7 +143,7 @@ describe('coleta externa opt-in', () => {
         const swingAccess: unknown = await new Promise((resolve) =>
             swingClient!.emit(
                 SWING_CLIENT_EVENTS.create,
-                { cityId: 'aurora', nickname: 'SwingPrivateSentinel' },
+                { cityId: 'midtown', nickname: 'SwingPrivateSentinel' },
                 resolve,
             ),
         )

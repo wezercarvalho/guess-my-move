@@ -54,9 +54,8 @@ Uma queda de conexão pausa o jogo por até 60 segundos. Recarregar a mesma aba 
 
 Abra `/swing.html` e escolha uma experiência:
 
-- **Treino:** Aurora, uma cidade procedural de néon, com exercícios de comandos sem tempo nem pontuação.
-- **Cooperativo online:** duas pessoas na mesma cidade, com avatares identificados e sinais luminosos para coletar em conjunto. Requer o servidor; câmera é opcional.
-- **Viajante:** cidades reais do catálogo, incluindo Midtown Manhattan, Avenida Paulista e Santa Maria, com dados do OpenStreetMap.
+- **Cooperativo online:** duas pessoas em Midtown Manhattan, com avatares identificados e sinais luminosos para coletar em conjunto. Requer o servidor; câmera é opcional.
+- **Viajante:** explore Midtown Manhattan em partida local, com dados do OpenStreetMap.
 
 ### Cooperação online
 

@@ -20,6 +20,9 @@ export function CitySelect({ catalog, onSelect, onBack }: CitySelectProps) {
                 title="Escolha o mapa"
                 description="Escolha a cidade que você quer explorar."
             />
+            {catalog.maps.length === 0 && (
+                <p role="alert">Midtown Manhattan está indisponível.</p>
+            )}
             <div className="swing-map-grid">
                 {catalog.maps.map((map) => (
                     <Panel raised className="swing-map-card" key={map.id}>
@@ -39,7 +42,7 @@ export function CitySelect({ catalog, onSelect, onBack }: CitySelectProps) {
                                 <h2>{map.name}</h2>
                                 <p className="swing-map-region">{map.region}</p>
                             </div>
-                            {map.recommended ? (
+                            {map.recommended && catalog.maps.length > 1 ? (
                                 <span className="swing-map-badge">
                                     Recomendado
                                 </span>
@@ -47,7 +50,7 @@ export function CitySelect({ catalog, onSelect, onBack }: CitySelectProps) {
                         </div>
                         <p>{map.description}</p>
                         <Button onClick={() => onSelect(map)}>
-                            Viajar pela {map.name}
+                            Viajar por {map.name}
                         </Button>
                     </Panel>
                 ))}

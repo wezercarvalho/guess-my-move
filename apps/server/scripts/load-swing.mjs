@@ -277,7 +277,7 @@ async function profile(roomCount, replicate, warmupMs, durationMs) {
             }
             const created = ensure(
                 await command(one, 'swing:create', {
-                    cityId: 'aurora',
+                    cityId: 'midtown',
                     nickname: 'Participante A',
                 }),
             )
@@ -380,7 +380,7 @@ async function main() {
             .update(await readFile(ownFile))
             .digest('hex'),
         generatedAt: new Date().toISOString(),
-        scenario: 'isolated-loopback-swing-aurora',
+        scenario: 'isolated-loopback-swing-midtown',
         runtime: {
             node: process.version,
             platform: platform(),

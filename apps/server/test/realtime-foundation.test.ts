@@ -82,7 +82,7 @@ describe('capacidade global entre namespaces reais', () => {
             ).toMatchObject({ ok: true })
             expect(
                 await ack(swing, 'swing:create', {
-                    cityId: 'aurora',
+                    cityId: 'midtown',
                     nickname: 'Ana',
                 }),
             ).toMatchObject({ ok: false, error: { code: 'capacity' } })
@@ -91,7 +91,7 @@ describe('capacidade global entre namespaces reais', () => {
             })
             expect(
                 await ack(swing, 'swing:create', {
-                    cityId: 'aurora',
+                    cityId: 'midtown',
                     nickname: 'Ana',
                 }),
             ).toMatchObject({ ok: true })
@@ -164,7 +164,7 @@ describe('drenagem entre namespaces reais', () => {
             )
             expect(
                 await ack(swing, 'swing:create', {
-                    cityId: 'aurora',
+                    cityId: 'midtown',
                     nickname: 'Ana',
                 }),
             ).toMatchObject({ ok: false, error: { code: 'capacity' } })
@@ -172,7 +172,7 @@ describe('drenagem entre namespaces reais', () => {
             await writeFile(file, JSON.stringify({ activeSlot: 'green' }))
             expect(
                 await ack(swing, 'swing:create', {
-                    cityId: 'aurora',
+                    cityId: 'midtown',
                     nickname: 'Ana',
                 }),
             ).toMatchObject({ ok: false, error: { code: 'capacity' } })
@@ -190,7 +190,7 @@ describe('drenagem entre namespaces reais', () => {
             await writeFile(file, JSON.stringify({ activeSlot: 'blue' }))
             expect(
                 await ack(swing, 'swing:create', {
-                    cityId: 'aurora',
+                    cityId: 'midtown',
                     nickname: 'Ana',
                 }),
             ).toMatchObject({ ok: true })

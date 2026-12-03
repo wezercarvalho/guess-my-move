@@ -1,7 +1,5 @@
 import { PreparationOverlay } from './PreparationOverlay.js'
 import { type SwingOnlineBridge } from './multiplayerClient.js'
-import { TrainingPanel } from './TrainingPanel.js'
-import { TRAINING_MAP } from './training.js'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 import { CameraPanel } from '../camera/CameraPanel.js'
@@ -539,11 +537,6 @@ export function SwingScreen({
                                             </li>
                                         ))}
                                     </ul>
-                                    {!online && map.id === TRAINING_MAP.id && (
-                                        <TrainingPanel
-                                            progress={game.training}
-                                        />
-                                    )}
                                 </Panel>
                             )}
                             {panel === 'debug' && (

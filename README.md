@@ -8,12 +8,12 @@ Use a webcam para jogar cartas de gestos, disputar bolinhas de gude em Bolita, e
 
 ## Jogos disponíveis
 
-| Jogo                     | Experiência                                                                                                                                                                                                        | Página          |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------- |
-| **Cartas de gestos**     | Escolha entre quatro cartas de oscilação da mão em três categorias, em português ou inglês. Treino local ou competitivo experimental com tempo e pontos no servidor.                                               | `/cards.html`   |
-| **Bolita**               | Modos **Bete**, **Triângulo** e **Cova**, com tiro por pinça ou estalo experimental. Jogue localmente contra a meta ou o bot, ou online com outra pessoa.                                                          | `/marbles.html` |
-| **Teia Urbana**          | Lance teias, balance e escale usando mãos e cabeça. Aprenda no **Treino**, em Aurora, ou explore cidades reais no modo **Viajante**. Coopere online com outra pessoa na mesma cidade ou use controles por teclado. | `/swing.html`   |
-| **Violão no Ar (Alpha)** | Forme Em, Am, D, C ou G sobre o braço projetado no vídeo e bata com a outra mão para ouvir o acorde reconhecido. Reconhecimento experimental, ainda sem validação com câmera real após a revisão.                  | `/guitar.html`  |
+| Jogo                     | Experiência                                                                                                                                                                                       | Página          |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
+| **Cartas de gestos**     | Escolha entre quatro cartas de oscilação da mão em três categorias, em português ou inglês. Treino local ou competitivo experimental com tempo e pontos no servidor.                              | `/cards.html`   |
+| **Bolita**               | Modos **Bete**, **Triângulo** e **Cova**, com tiro por pinça ou estalo experimental. Jogue localmente contra a meta ou o bot, ou online com outra pessoa.                                         | `/marbles.html` |
+| **Teia Urbana**          | Lance teias, balance e escale usando mãos e cabeça. Explore Midtown Manhattan no modo **Viajante**. Coopere online com outra pessoa na mesma cidade ou use controles por teclado.                 | `/swing.html`   |
+| **Violão no Ar (Alpha)** | Forme Em, Am, D, C ou G sobre o braço projetado no vídeo e bata com a outra mão para ouvir o acorde reconhecido. Reconhecimento experimental, ainda sem validação com câmera real após a revisão. | `/guitar.html`  |
 
 O menu inicial destaca Bolita e Teia Urbana. Cartas de gestos e Violão no Ar podem ser acessados pelas páginas da tabela. No multiplayer de bolinhas, a sala mostra apelidos, participantes, prontidão, vez atual, próximo jogador e resultado. As duas pessoas podem confirmar uma nova partida na mesma sala.
 
@@ -63,7 +63,7 @@ O Vite encaminha `/socket.io` e `/api` para `127.0.0.1:3000`. Para acesso em out
 
 ### Jogar Teia Urbana no cooperativo
 
-Com `yarn dev:server` e `yarn dev:web` em execução, abra `/swing.html` em dois contextos de navegador. Escolha **Cooperativo online**, informe um apelido e crie uma sala em Aurora ou em uma das cidades do catálogo. A outra pessoa entra pelo código; ambas confirmam **Estou pronto**. Coletem os sinais luminosos juntos, usando mãos/cabeça ou teclado. O painel mostra os participantes e o progresso.
+Com `yarn dev:server` e `yarn dev:web` em execução, abra `/swing.html` em dois contextos de navegador. Escolha **Cooperativo online**, informe um apelido e crie uma sala em Midtown Manhattan. A outra pessoa entra pelo código; ambas confirmam **Estou pronto**. Coletem os sinais luminosos juntos, usando mãos/cabeça ou teclado. O painel mostra os participantes e o progresso.
 
 O servidor simula os movimentos e os objetivos. Quedas pausam a sessão e reservam a vaga por 60 segundos; a retomada é automática enquanto a página permanece aberta. A credencial fica somente em memória: recarregar a página perde o acesso à vaga. Ao concluir, ambas confirmam **Nova partida** na mesma sala. Nenhuma imagem ou landmark é enviado. Consulte o [guia dos jogos](docs/games.md).
 

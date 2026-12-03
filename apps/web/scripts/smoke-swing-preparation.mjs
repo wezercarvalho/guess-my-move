@@ -51,6 +51,14 @@ try{
     const cameraButton = (page) => page.getByRole('button', { name: 'Ativar câmera', exact: true })
     const page = await trackedPage()
     await page.goto(`${origin}/swing.html?mode=training&delegate=CPU`)
+    await page.getByRole('heading', { name: 'Escolha o modo', exact: true }).waitFor()
+    assert.equal(await page.getByRole('heading', { name: 'Treino', exact: true }).count(), 0)
+    await page.waitForURL(url => !url.searchParams.has('mode'))
+    await page.getByRole('button', { name: 'Abrir Viajante', exact: true }).click()
+    const cityButtons = page.getByRole('button', { name: /^Viajar por / })
+    assert.deepEqual(await cityButtons.allTextContents(), ['Viajar por Midtown Manhattan'])
+    await cityButtons.click()
+    await page.waitForURL(url => url.searchParams.get('city') === 'midtown')
     await cameraButton(page).waitFor()
     assert.match(await page.getByTestId('web-counter').textContent(), /Teias: 0/)
     await page.keyboard.press('Space')
@@ -83,6 +91,9 @@ try{
     for (const [client, name] of [[page, 'Pessoa A'], [guest, 'Pessoa B']]) {
         await client.goto(`${origin}/swing.html`)
         await client.getByRole('button', { name: 'Abrir cooperativo online', exact: true }).click()
+        const createPanel = client.getByRole('region', { name: 'Criar uma sala' })
+        await createPanel.getByText('Midtown Manhattan', { exact: true }).waitFor()
+        assert.equal(await createPanel.getByRole('combobox').count(), 0)
         await client.getByLabel('Seu apelido').fill(name)
     }
     await page.getByRole('button', { name: 'Criar sala', exact: true }).click()
@@ -96,12 +107,15 @@ try{
     await page.getByText('Pronto', { exact: true }).waitFor()
     await prepareWithKeyboard(guest)
     await page.getByText(/Coletem juntos/).first().waitFor()
+    await guest.getByText(/Coletem juntos/).first().waitFor()
+    await page.getByText(/Midtown Manhattan · Nova York/).waitFor()
+    await guest.getByText(/Midtown Manhattan · Nova York/).waitFor()
     assert.equal(await roomVideo.evaluate(element => element.isConnected), true)
     assert.deepEqual(errors, [])
     const report = {
         result: 'PASS',
         browser: browser.version(),
-        scenarios: ['activation above the fold', 'aligned instruction and camera', 'MediaPipe with synthetic camera', 'keyboard start', 'two-client cooperative with a persistent video element'],
+        scenarios: ['retired Training entry and Midtown-only Traveler', 'activation above the fold', 'aligned instruction and camera', 'MediaPipe with synthetic camera', 'keyboard start', 'two-client cooperative with a persistent video element'],
         limitations: ['software WebGL', 'loopback only', 'no physical camera or gesture accuracy measurement'],
     }
     if (process.argv[2]) await writeFile(resolve(process.argv[2]), JSON.stringify(report, null, 2) + '\n')

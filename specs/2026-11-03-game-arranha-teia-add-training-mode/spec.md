@@ -7,7 +7,7 @@ strategy: sdd
 domain: game
 capability: arranha-teia
 objective: add-training-mode
-status: implementing
+status: abandoned
 owners:
     - wezercarvalho
 reviewers: []
@@ -25,10 +25,14 @@ supersedes: []
 branch: feat/108-arranha-teia-treino
 constitution_version: 1.0.0
 created_at: 2026-11-03
-updated_at: 2026-11-04
+updated_at: 2026-12-03
 ---
 
 # Aprender Arranha-Teia num cenário de treino
+
+## Abandono
+
+O mantenedor retirou o modo Treino da Teia Urbana em 2026-12-03. Viajante e novas salas do Cooperativo online passaram a oferecer apenas Midtown Manhattan. Os outros mapas seguem disponíveis como recursos do projeto. O [guia do jogo](../../docs/games.md#teia-urbana) descreve a seleção publicada.
 
 ## Contexto e escopo
 
