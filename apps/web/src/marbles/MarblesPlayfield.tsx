@@ -1,16 +1,20 @@
-import { DEFAULT_PHYSICS } from '@guess-my-move/marbles'
+import { DEFAULT_PHYSICS, type Competitor } from '@guess-my-move/marbles'
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react'
 
 import { type UseCameraResult } from '../camera/useCamera.js'
 import { Button } from '../design/index.js'
-import { drawField } from './fieldView.js'
+import { MarblesAppearance } from './MarblesAppearance.js'
+import { drawField, type FieldDraw } from './fieldView.js'
 import { type MatchView } from './marblesController.js'
+import { type MarblesAppearance as Appearance } from './useMarblesAppearance.js'
 import { type MarblesGameView } from './useMarblesGame.js'
 
 export function MarblesPlayfield({
     game,
     match,
     camera,
+    appearance,
+    ownRole,
     modeLabel,
     status,
     shotsLabel,
@@ -21,6 +25,8 @@ export function MarblesPlayfield({
     game: MarblesGameView
     match: MatchView
     camera: UseCameraResult
+    appearance: Appearance
+    ownRole: Competitor
     modeLabel: string
     status: string
     shotsLabel: string
@@ -37,18 +43,33 @@ export function MarblesPlayfield({
     const [orientationHintDismissed, setOrientationHintDismissed] =
         useState(false)
     const { aim, opponentIntent, hand } = game
+    const { art, shooter, fallback } = appearance
 
     useEffect(() => {
-        if (!field.current) return
-        drawField(field.current, {
+        const canvas = field.current
+        if (!canvas) return
+        const scene: FieldDraw = {
             field: match.field,
             decor: match.decor,
             aim,
             opponentIntent,
             hand,
             shooterOwner: match.turn ?? 'player',
-        })
-    }, [match, aim, opponentIntent, hand])
+        }
+        if (art) {
+            try {
+                drawField(canvas, scene, {
+                    art,
+                    style: shooter,
+                    ownRole,
+                })
+                return
+            } catch {
+                fallback()
+            }
+        }
+        drawField(canvas, scene)
+    }, [match, aim, opponentIntent, hand, art, shooter, fallback, ownRole])
 
     // O campo e os controles preservam seus nós ao trocar a apresentação do diálogo.
     function toggle() {
@@ -91,14 +112,19 @@ export function MarblesPlayfield({
                         Rodada {match.round + 1} de {match.roundsPerMatch}
                     </h2>
                 </div>
-                <button
-                    ref={expandButton}
-                    type="button"
-                    className="ds-button ds-button--secondary"
-                    onClick={toggle}
-                >
-                    {expanded ? 'Sair do campo expandido' : 'Expandir campo'}
-                </button>
+                <div className="marbles-field-header__actions">
+                    <MarblesAppearance appearance={appearance} />
+                    <button
+                        ref={expandButton}
+                        type="button"
+                        className="ds-button ds-button--secondary"
+                        onClick={toggle}
+                    >
+                        {expanded
+                            ? 'Sair do campo expandido'
+                            : 'Expandir campo'}
+                    </button>
+                </div>
             </div>
             <div className="marbles-field-score" hidden={expanded}>
                 {children}
@@ -148,6 +174,12 @@ export function MarblesPlayfield({
                 <canvas
                     ref={field}
                     className="marbles-field"
+                    data-theme={art ? 'realistic' : 'classic'}
+                    style={
+                        art
+                            ? { backgroundImage: `url("${art.ground.src}")` }
+                            : undefined
+                    }
                     width={DEFAULT_PHYSICS.width}
                     height={DEFAULT_PHYSICS.height}
                     role="img"

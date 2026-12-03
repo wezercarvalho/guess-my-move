@@ -6,10 +6,35 @@ import {
     type Vec,
 } from '@guess-my-move/marbles'
 
+import {
+    type MarbleGraphic,
+    type MarbleStyle,
+    type RealisticArt,
+} from './realisticArt.js'
+
+export interface RealisticField {
+    art: RealisticArt
+    style: MarbleStyle
+    ownRole: Competitor
+}
+
 type Context = CanvasRenderingContext2D
 
-function marble(context: Context, x: number, y: number, radius: number, color: string): void {
-    const shade = context.createRadialGradient(x - radius / 3, y - radius / 3, 1, x, y, radius)
+function marble(
+    context: Context,
+    x: number,
+    y: number,
+    radius: number,
+    color: string,
+): void {
+    const shade = context.createRadialGradient(
+        x - radius / 3,
+        y - radius / 3,
+        1,
+        x,
+        y,
+        radius,
+    )
     shade.addColorStop(0, '#ffffff')
     shade.addColorStop(0.35, color)
     shade.addColorStop(1, '#00000066')
@@ -19,7 +44,13 @@ function marble(context: Context, x: number, y: number, radius: number, color: s
     context.fill()
 }
 
-function ring(context: Context, x: number, y: number, radius: number, dash: number[]): void {
+function ring(
+    context: Context,
+    x: number,
+    y: number,
+    radius: number,
+    dash: number[],
+): void {
     context.beginPath()
     context.arc(x, y, radius, 0, Math.PI * 2)
     context.setLineDash(dash)
@@ -28,7 +59,12 @@ function ring(context: Context, x: number, y: number, radius: number, dash: numb
 }
 
 /** Seta tracejada da bolinha de tiro na direção da velocidade, com ponta aberta. */
-function arrow(context: Context, from: Vec, velocity: Vec, power: number): void {
+function arrow(
+    context: Context,
+    from: Vec,
+    velocity: Vec,
+    power: number,
+): void {
     const speed = Math.hypot(velocity.x, velocity.y)
     if (speed === 0) return
     const ux = velocity.x / speed
@@ -79,11 +115,32 @@ const SHOOTER_COLOR: Record<Competitor, string> = {
 }
 
 /** Desenha o círculo do triângulo ou as covas (com a ativa destacada). */
-function drawDecor(context: Context, decor: FieldDecor): void {
+function drawDecor(
+    context: Context,
+    decor: FieldDecor,
+    realistic: boolean,
+): void {
     if (decor.circle) {
+        if (realistic) {
+            context.lineWidth = 4
+            context.strokeStyle = 'rgba(246, 203, 143, 0.75)'
+            ring(
+                context,
+                decor.circle.x,
+                decor.circle.y,
+                decor.circle.radius,
+                [6, 6],
+            )
+        }
         context.lineWidth = 2
-        context.strokeStyle = 'rgba(60, 40, 20, 0.55)'
-        ring(context, decor.circle.x, decor.circle.y, decor.circle.radius, [6, 6])
+        context.strokeStyle = realistic ? '#372214' : 'rgba(60, 40, 20, 0.55)'
+        ring(
+            context,
+            decor.circle.x,
+            decor.circle.y,
+            decor.circle.radius,
+            [6, 6],
+        )
     }
     if (decor.holes) {
         const { positions, radius, active } = decor.holes
@@ -93,7 +150,12 @@ function drawDecor(context: Context, decor: FieldDecor): void {
             context.fillStyle = '#3a2a16'
             context.fill()
             context.lineWidth = index === active ? 4 : 2
-            context.strokeStyle = index === active ? '#f2c14e' : 'rgba(60, 40, 20, 0.6)'
+            context.strokeStyle =
+                index === active
+                    ? '#f2c14e'
+                    : realistic
+                      ? '#b88a55'
+                      : 'rgba(60, 40, 20, 0.6)'
             context.stroke()
         })
     }
@@ -106,49 +168,120 @@ function drawDecor(context: Context, decor: FieldDecor): void {
  * elástico/seta de previsão. As coordenadas são as do campo; o CSS escala o
  * canvas. O desenho não conhece regras de modo: consome só corpos e geometria.
  */
-export function drawField(canvas: HTMLCanvasElement, draw: FieldDraw): void {
-    const context = canvas.getContext('2d')
-    if (!context) return
+export function drawField(
+    canvas: HTMLCanvasElement,
+    draw: FieldDraw,
+    realistic?: RealisticField,
+): void {
+    const canvasContext = canvas.getContext('2d')
+    if (!canvasContext) {
+        if (realistic) throw new Error('Canvas 2D indisponível')
+        return
+    }
+    const context = canvasContext
     const { width, height } = DEFAULT_PHYSICS
-    const { field, decor, aim, opponentIntent, hand, shooterOwner = 'player' } = draw
+    const {
+        field,
+        decor,
+        aim,
+        opponentIntent,
+        hand,
+        shooterOwner = 'player',
+    } = draw
 
     context.clearRect(0, 0, width, height)
-    const sandX = width * 0.38
-    const sandY = height * 0.35
-    const sand = context.createRadialGradient(sandX, sandY, 0, sandX, sandY, width * 0.75)
-    sand.addColorStop(0, '#b68253')
-    sand.addColorStop(1, '#875937')
-    context.fillStyle = sand
-    context.fillRect(0, 0, width, height)
+    if (!realistic) {
+        const sandX = width * 0.38
+        const sandY = height * 0.35
+        const sand = context.createRadialGradient(
+            sandX,
+            sandY,
+            0,
+            sandX,
+            sandY,
+            width * 0.75,
+        )
+        sand.addColorStop(0, '#b68253')
+        sand.addColorStop(1, '#875937')
+        context.fillStyle = sand
+        context.fillRect(0, 0, width, height)
+    }
     context.lineWidth = 6
-    context.strokeStyle = '#7a5a34'
+    context.strokeStyle = realistic ? '#382518' : '#7a5a34'
     context.strokeRect(3, 3, width - 6, height - 6)
 
-    if (decor) drawDecor(context, decor)
+    if (decor) drawDecor(context, decor, Boolean(realistic))
 
-    // A bolinha de tiro (índice 0) tem a cor do dono; as demais são vermelhas.
-    field.forEach((body, index) => {
-        marble(
-            context,
-            body.pos.x,
-            body.pos.y,
-            body.radius,
-            index === 0 ? SHOOTER_COLOR[shooterOwner] : '#e5533d',
-        )
-    })
-    if (shooterOwner === 'opponent' && field[0]) {
-        context.lineWidth = 3
-        context.strokeStyle = '#ffffff'
-        ring(context, field[0].pos.x, field[0].pos.y, field[0].radius + 5, [4, 4])
+    function drawMarble(
+        body: Pick<Body, 'pos' | 'radius'>,
+        owner?: Competitor,
+    ) {
+        const {
+            pos: { x, y },
+            radius,
+        } = body
+        if (realistic) {
+            const graphic: MarbleGraphic =
+                owner === undefined
+                    ? 'target'
+                    : owner === realistic.ownRole
+                      ? realistic.style
+                      : 'opponent'
+            context.drawImage(
+                realistic.art.marbles[graphic],
+                x - radius,
+                y - radius,
+                2 * radius,
+                2 * radius,
+            )
+        } else {
+            marble(
+                context,
+                x,
+                y,
+                radius,
+                owner ? SHOOTER_COLOR[owner] : '#e5533d',
+            )
+        }
     }
-    // Bolinhas paradas de quem não está na vez, na cor do dono (Cova competitiva).
-    decor?.resting?.forEach((rest) => {
-        marble(context, rest.pos.x, rest.pos.y, rest.radius, SHOOTER_COLOR[rest.owner])
-        if (rest.owner === 'opponent') {
+
+    function markOwner(body: Pick<Body, 'pos' | 'radius'>, owner: Competitor) {
+        if (realistic && owner === realistic.ownRole) {
+            context.lineWidth = 2
+            context.strokeStyle = '#84d5ff'
+            ring(context, body.pos.x, body.pos.y, body.radius + 3, [])
+        } else if (realistic || owner === 'opponent') {
             context.lineWidth = 3
             context.strokeStyle = '#ffffff'
-            ring(context, rest.pos.x, rest.pos.y, rest.radius + 5, [4, 4])
+            ring(context, body.pos.x, body.pos.y, body.radius + 5, [4, 4])
         }
+    }
+
+    if (realistic) {
+        const shadow = realistic.art.shadow
+        const drawShadow = ({
+            pos: { x, y },
+            radius,
+        }: Pick<Body, 'pos' | 'radius'>) => {
+            context.drawImage(
+                shadow,
+                x - radius * 1.25,
+                y - radius * 1.2,
+                radius * 4,
+                radius * 4,
+            )
+        }
+        field.forEach(drawShadow)
+        decor?.resting?.forEach(drawShadow)
+    }
+    field.forEach((body, index) =>
+        drawMarble(body, index === 0 ? shooterOwner : undefined),
+    )
+    if (field[0]) markOwner(field[0], shooterOwner)
+
+    decor?.resting?.forEach((rest) => {
+        drawMarble(rest, rest.owner)
+        markOwner(rest, rest.owner)
     })
 
     const shooter = field.length > 0 ? field[0].pos : { x: 0, y: 0 }
@@ -163,7 +296,7 @@ export function drawField(canvas: HTMLCanvasElement, draw: FieldDraw): void {
     if (aim?.direction) {
         context.lineCap = 'round'
         context.lineWidth = 3
-        context.strokeStyle = '#1e3a8a'
+        context.strokeStyle = realistic ? '#9bdcff' : '#1e3a8a'
         arrow(context, shooter, aim.direction, 0.3)
     }
 
@@ -185,7 +318,7 @@ export function drawField(canvas: HTMLCanvasElement, draw: FieldDraw): void {
     if (aim && !aim.direction) {
         context.lineCap = 'round'
         context.lineWidth = 3
-        context.strokeStyle = '#2f855a'
+        context.strokeStyle = realistic ? '#91efc0' : '#2f855a'
         context.beginPath()
         context.moveTo(aim.pinch.x, aim.pinch.y)
         context.lineTo(shooter.x, shooter.y)
@@ -198,7 +331,7 @@ export function drawField(canvas: HTMLCanvasElement, draw: FieldDraw): void {
 
         if (aim.shot) {
             context.lineWidth = 3
-            context.strokeStyle = '#1e3a8a'
+            context.strokeStyle = realistic ? '#9bdcff' : '#1e3a8a'
             arrow(context, shooter, aim.shot.velocity, aim.shot.power)
         }
     }

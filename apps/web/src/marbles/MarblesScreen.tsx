@@ -15,6 +15,7 @@ import {
 import { HandOverlay } from '../round/HandOverlay.js'
 import { PrivacyNotice } from '../shared/PrivacyNotice.js'
 import { BOT_LEVEL_LABEL } from './botOptions.js'
+import { MarblesAppearance } from './MarblesAppearance.js'
 import { MarblesDebugPanel } from './MarblesDebugPanel.js'
 import { MarblesPlayfield } from './MarblesPlayfield.js'
 import { MarblesResult } from './MarblesResult.js'
@@ -34,6 +35,7 @@ import {
     type MarblesGameView,
     useMarblesGame,
 } from './useMarblesGame.js'
+import { useMarblesAppearance } from './useMarblesAppearance.js'
 
 export interface MarblesScreenProps {
     /** `getUserMedia` injetável para teste (o navegador resolve por padrão). */
@@ -230,6 +232,7 @@ export function MarblesScreen({
         ...(deps === undefined ? {} : { deps }),
     })
 
+    const appearance = useMarblesAppearance()
     const debugDrawer = useDrawer()
     const selectedMode = modes.find((m) => m.id === game.modeId) ?? modes[0]
     const match = game.match
@@ -238,6 +241,8 @@ export function MarblesScreen({
     const ready = isOwnTurn(game) && game.trackerStatus === 'ready'
     const online = game.playType === 'online'
     const ownRole = game.multiplayer.access?.role ?? 'player'
+    const localPaletteReversed =
+        Boolean(appearance.art) && ownRole === 'opponent'
     const onlineRoom = game.multiplayer.room
     const turnFeedback =
         onlineRoom && online ? onlineTurn(onlineRoom, ownRole) : null
@@ -351,6 +356,8 @@ export function MarblesScreen({
                             game={game}
                             match={match}
                             camera={camera}
+                            appearance={appearance}
+                            ownRole={ownRole}
                             modeLabel={modeLabel}
                             status={status}
                             shotsLabel={shotsLabel}
@@ -385,7 +392,11 @@ export function MarblesScreen({
                                     data-testid="legend"
                                 >
                                     <span
-                                        className="swatch swatch--player"
+                                        className={
+                                            localPaletteReversed
+                                                ? 'swatch swatch--bot'
+                                                : 'swatch swatch--player'
+                                        }
                                         aria-hidden="true"
                                     />
                                     {onlineRoom
@@ -396,7 +407,11 @@ export function MarblesScreen({
                                           )
                                         : 'Você'}
                                     <span
-                                        className="swatch swatch--bot"
+                                        className={
+                                            localPaletteReversed
+                                                ? 'swatch swatch--player'
+                                                : 'swatch swatch--bot'
+                                        }
                                         aria-hidden="true"
                                     />
                                     {onlineRoom
@@ -446,6 +461,12 @@ export function MarblesScreen({
                                         { value: 'online', label: 'Online' },
                                     ]}
                                     onChange={game.setPlayType}
+                                />
+                            )}
+                            {!match && (
+                                <MarblesAppearance
+                                    appearance={appearance}
+                                    setup
                                 />
                             )}
                             {online ? (
