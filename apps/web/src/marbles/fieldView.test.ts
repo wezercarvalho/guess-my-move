@@ -13,6 +13,7 @@ function stubCanvas() {
     const gradient = { addColorStop: vi.fn() }
     const context = {
         clearRect: record('clearRect'),
+        drawImage: record('drawImage'),
         fillRect: record('fillRect'),
         strokeRect: record('strokeRect'),
         beginPath: record('beginPath'),
@@ -48,7 +49,9 @@ const base: FieldDraw = {
 
 describe('drawField', () => {
     it('não faz nada quando o canvas não tem contexto 2D', () => {
-        const canvas = { getContext: () => null } as unknown as HTMLCanvasElement
+        const canvas = {
+            getContext: () => null,
+        } as unknown as HTMLCanvasElement
         expect(() => {
             drawField(canvas, base)
         }).not.toThrow()
@@ -64,9 +67,51 @@ describe('drawField', () => {
     it('desenha a bolinha de tiro e as demais nas posições do campo', () => {
         const { canvas, context } = stubCanvas()
         drawField(canvas, base)
-        const centers = (context.arc.mock.calls as unknown as number[][]).map(([x, y, r]) => [x, y, r])
+        const centers = (context.arc.mock.calls as unknown as number[][]).map(
+            ([x, y, r]) => [x, y, r],
+        )
         expect(centers).toContainEqual([150, 300, 14])
         expect(centers).toContainEqual([550, 300, 14])
+    })
+
+    it('aplica o estilo ao jogador local na Cova online sem alterar o raio físico', () => {
+        const { canvas, context } = stubCanvas()
+        const ground = document.createElement('img')
+        const shadow = document.createElement('canvas')
+        const iron = document.createElement('img')
+        const opponent = document.createElement('img')
+        opponent.id = 'opponent'
+        const target = document.createElement('img')
+        drawField(
+            canvas,
+            { ...base, shooterOwner: 'opponent' },
+            {
+                style: 'iron',
+                ownRole: 'opponent',
+                art: {
+                    ground,
+                    shadow,
+                    marbles: {
+                        glass: opponent,
+                        milk: iron,
+                        'cat-eye': iron,
+                        iron,
+                        target,
+                        opponent,
+                    },
+                },
+            },
+        )
+        expect(context.drawImage).toHaveBeenCalledWith(ground, 0, 0, 800, 600)
+        expect(context.drawImage).toHaveBeenCalledWith(iron, 136, 286, 28, 28)
+        expect(context.drawImage).toHaveBeenCalledWith(target, 536, 286, 28, 28)
+        expect(context.drawImage).not.toHaveBeenCalledWith(
+            opponent,
+            136,
+            286,
+            28,
+            28,
+        )
     })
 
     it('sem mira, não desenha elástico nem seta', () => {
@@ -85,24 +130,39 @@ describe('drawField', () => {
                 direction: null,
             },
         })
-        const arcs = (context.arc.mock.calls as unknown as number[][]).map(([x, y]) => [x, y])
+        const arcs = (context.arc.mock.calls as unknown as number[][]).map(
+            ([x, y]) => [x, y],
+        )
         expect(arcs).toContainEqual([50, 300])
         expect(context.lineTo).toHaveBeenCalled()
-        expect((context.lineTo.mock.calls as unknown as number[][]).length).toBeGreaterThanOrEqual(2)
+        expect(
+            (context.lineTo.mock.calls as unknown as number[][]).length,
+        ).toBeGreaterThanOrEqual(2)
     })
 
     it('desenha o cursor da mão na posição da pinça, mesmo sem mira', () => {
         const { canvas, context } = stubCanvas()
-        drawField(canvas, { ...base, hand: { point: { x: 320, y: 210 }, closed: false } })
-        const arcs = (context.arc.mock.calls as unknown as number[][]).map(([x, y]) => [x, y])
+        drawField(canvas, {
+            ...base,
+            hand: { point: { x: 320, y: 210 }, closed: false },
+        })
+        const arcs = (context.arc.mock.calls as unknown as number[][]).map(
+            ([x, y]) => [x, y],
+        )
         expect(arcs).toContainEqual([320, 210])
     })
 
     it('a pinça fechada é preenchida e a aberta é só um anel', () => {
         const opened = stubCanvas()
         const closedHand = stubCanvas()
-        drawField(opened.canvas, { ...base, hand: { point: { x: 320, y: 210 }, closed: false } })
-        drawField(closedHand.canvas, { ...base, hand: { point: { x: 320, y: 210 }, closed: true } })
+        drawField(opened.canvas, {
+            ...base,
+            hand: { point: { x: 320, y: 210 }, closed: false },
+        })
+        drawField(closedHand.canvas, {
+            ...base,
+            hand: { point: { x: 320, y: 210 }, closed: true },
+        })
         expect(closedHand.context.fill.mock.calls.length).toBe(
             opened.context.fill.mock.calls.length + 1,
         )
@@ -112,7 +172,11 @@ describe('drawField', () => {
         const { canvas, context } = stubCanvas()
         drawField(canvas, {
             ...base,
-            aim: { pinch: { x: 150, y: 300 }, shot: null, direction: { x: 0, y: -1 } },
+            aim: {
+                pinch: { x: 150, y: 300 },
+                shot: null,
+                direction: { x: 0, y: -1 },
+            },
         })
         const lines = context.lineTo.mock.calls as unknown as number[][]
         // Haste e as duas pontas da seta.
@@ -126,7 +190,9 @@ describe('drawField', () => {
         const { canvas, context } = stubCanvas()
         const decor: FieldDecor = { circle: { x: 560, y: 300, radius: 120 } }
         drawField(canvas, { ...base, field: [body(90, 300)], decor })
-        const arcs = (context.arc.mock.calls as unknown as number[][]).map(([x, y, r]) => [x, y, r])
+        const arcs = (context.arc.mock.calls as unknown as number[][]).map(
+            ([x, y, r]) => [x, y, r],
+        )
         expect(arcs).toContainEqual([560, 300, 120])
     })
 
@@ -144,7 +210,9 @@ describe('drawField', () => {
             },
         }
         drawField(canvas, { ...base, field: [body(90, 300)], decor })
-        const arcs = (context.arc.mock.calls as unknown as number[][]).map(([x, y, r]) => [x, y, r])
+        const arcs = (context.arc.mock.calls as unknown as number[][]).map(
+            ([x, y, r]) => [x, y, r],
+        )
         expect(arcs).toContainEqual([300, 300, 22])
         expect(arcs).toContainEqual([520, 180, 22])
         expect(arcs).toContainEqual([680, 420, 22])
@@ -155,10 +223,16 @@ describe('drawField', () => {
         function colors(draw: FieldDraw): string[] {
             const { canvas, context } = stubCanvas()
             drawField(canvas, draw)
-            const gradient = context.createRadialGradient.mock.results[0]?.value as {
+            const gradient = context.createRadialGradient.mock.results[0]
+                ?.value as {
                 addColorStop: ReturnType<typeof vi.fn>
             }
-            return (gradient.addColorStop.mock.calls as unknown as [number, string][])
+            return (
+                gradient.addColorStop.mock.calls as unknown as [
+                    number,
+                    string,
+                ][]
+            )
                 .filter(([offset]) => offset === 0.35)
                 .map(([, color]) => color)
         }
@@ -177,16 +251,24 @@ describe('drawField', () => {
         it('desenha a bolinha parada do outro competidor na cor do dono', () => {
             const { canvas, context } = stubCanvas()
             const decor: FieldDecor = {
-                resting: [{ pos: { x: 222, y: 333 }, radius: 14, owner: 'opponent' }],
+                resting: [
+                    { pos: { x: 222, y: 333 }, radius: 14, owner: 'opponent' },
+                ],
             }
-            drawField(canvas, { ...base, field: [body(90, 300)], decor, shooterOwner: 'player' })
-            const arcs = (context.arc.mock.calls as unknown as number[][]).map(([x, y, r]) => [x, y, r])
+            drawField(canvas, {
+                ...base,
+                field: [body(90, 300)],
+                decor,
+                shooterOwner: 'player',
+            })
+            const arcs = (context.arc.mock.calls as unknown as number[][]).map(
+                ([x, y, r]) => [x, y, r],
+            )
             expect(arcs).toContainEqual([222, 333, 14])
             expect(arcs).toContainEqual([90, 300, 14])
         })
     })
 })
-
 
 describe('drawField: intenção e distinção do adversário', () => {
     it('desenha a seta da intenção mesmo sem mira local', () => {
@@ -201,7 +283,9 @@ describe('drawField: intenção e distinção do adversário', () => {
     it('adiciona um anel tracejado à bolinha do adversário', () => {
         const { canvas, context } = stubCanvas()
         drawField(canvas, { ...base, shooterOwner: 'opponent' })
-        const arcs = (context.arc.mock.calls as unknown as number[][]).map(([x, y, r]) => [x, y, r])
+        const arcs = (context.arc.mock.calls as unknown as number[][]).map(
+            ([x, y, r]) => [x, y, r],
+        )
         expect(arcs).toContainEqual([150, 300, 19])
         expect(context.setLineDash).toHaveBeenCalledWith([4, 4])
     })

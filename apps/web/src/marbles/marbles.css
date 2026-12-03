@@ -842,3 +842,31 @@ body:has(.marbles-field-panel:modal) {
     color: var(--success);
     font-size: var(--size-small);
 }
+
+.marbles-appearance {
+    display: grid;
+    gap: var(--space-2, 0.5rem);
+}
+
+.marbles-appearance > p {
+    margin: 0;
+}
+
+.marbles-shooter__choice {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.marbles-shooter__choice img {
+    display: block;
+    flex: none;
+}
+
+.marbles-field-header__actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
