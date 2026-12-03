@@ -68,10 +68,11 @@ export function MarblesPlayfield({
             const now = performance.now()
             const roomMatch = game.multiplayer.room?.matchNumber ?? 0
             rolling.observe(
-                `${roomMatch}:${match.modeId}:${match.round}:${shooterOwner}`,
+                `${roomMatch}:${match.modeId}:${match.round}`,
                 match.field,
                 match.phase === 'rolling',
                 now,
+                shooterOwner,
             )
             let frame = 0
             const paint = (time: number) => {

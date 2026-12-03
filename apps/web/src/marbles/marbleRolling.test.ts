@@ -48,6 +48,15 @@ describe('contato visual com a terra', () => {
         expect(rolling.frame(0, source)).toBe(source)
     })
 
+    it('deixa o rastro desaparecer naturalmente quando muda o dono do tiro', () => {
+        const rolling = new MarbleRolling()
+        rolling.observe('rodada 1', [body(50)], false, 0, 'player')
+        rolling.observe('rodada 1', [body(70)], true, 20, 'player')
+        rolling.observe('rodada 1', [body(90)], false, 30, 'opponent')
+        expect(rolling.hasContacts(90)).toBe(true)
+        expect(rolling.hasContacts(500)).toBe(false)
+    })
+
     it('atualiza a textura da esfera com o deslocamento e reaproveita o quadro quando ela para', () => {
         const size = 36
         const pixels = new Uint8ClampedArray(size * size * 4)
