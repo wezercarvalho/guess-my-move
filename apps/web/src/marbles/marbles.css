@@ -852,10 +852,26 @@ body:has(.marbles-field-panel:modal) {
     margin: 0;
 }
 
-.marbles-shooter__choice {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
+.marbles-shooter {
+    display: block;
+    min-width: 0;
+}
+
+.marbles-shooter .ds-segmented-options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2);
+}
+
+.marbles-shooter .marbles-shooter__choice {
+    min-width: 0;
+    margin: 0;
+}
+
+@media (min-width: 60rem) {
+    .marbles-shooter .ds-segmented-options {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
 }
 
 .marbles-shooter__choice img {

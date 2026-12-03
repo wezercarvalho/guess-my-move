@@ -5,7 +5,7 @@ import ironUrl from './art/realistic/iron.webp?no-inline'
 import milkUrl from './art/realistic/milk.webp?no-inline'
 
 export const MARBLE_STYLES = [
-    { id: 'glass', label: 'Vidro comum', url: glassUrl },
+    { id: 'glass', label: 'Comum', url: glassUrl },
     { id: 'milk', label: 'Leiteira', url: milkUrl },
     { id: 'cat-eye', label: 'Olho de gato', url: catEyeUrl },
     { id: 'iron', label: 'Ferro', url: ironUrl },
