@@ -84,10 +84,9 @@ describe('drawField', () => {
         const target = document.createElement('img')
         drawField(
             canvas,
-            { ...base, shooterOwner: 'opponent' },
+            { ...base, shooterOwner: 'opponent', ownRole: 'opponent' },
             {
                 style: 'iron',
-                ownRole: 'opponent',
                 art: {
                     ground,
                     shadow,
@@ -244,11 +243,25 @@ describe('drawField', () => {
                 .map(([, color]) => color)
         }
 
-        it('a bolinha de tiro do jogador é azul e a do bot tem outra cor', () => {
+        it('a bolinha de tiro local é azul e a do adversário é vermelha para os dois papéis', () => {
             const player = colors({ ...base, shooterOwner: 'player' })
             const bot = colors({ ...base, shooterOwner: 'opponent' })
             expect(player[0]).toBe('#3b82f6')
-            expect(bot[0]).not.toBe(player[0])
+            expect(bot[0]).toBe('#ef4444')
+            expect(
+                colors({
+                    ...base,
+                    ownRole: 'opponent',
+                    shooterOwner: 'opponent',
+                })[0],
+            ).toBe('#3b82f6')
+            expect(
+                colors({
+                    ...base,
+                    ownRole: 'opponent',
+                    shooterOwner: 'player',
+                })[0],
+            ).toBe('#ef4444')
         })
 
         it('sem dono informado, a bolinha de tiro é a do jogador', () => {
@@ -287,13 +300,14 @@ describe('drawField: intenção e distinção do adversário', () => {
         expect(context.lineTo).toHaveBeenCalled()
     })
 
-    it('adiciona um anel tracejado à bolinha do adversário', () => {
+    it('desenha a bolita adversária sem o anel de autoria', () => {
         const { canvas, context } = stubCanvas()
         drawField(canvas, { ...base, shooterOwner: 'opponent' })
         const arcs = (context.arc.mock.calls as unknown as number[][]).map(
             ([x, y, r]) => [x, y, r],
         )
-        expect(arcs).toContainEqual([150, 300, 19])
-        expect(context.setLineDash).toHaveBeenCalledWith([4, 4])
+        expect(arcs).toContainEqual([150, 300, 14])
+        expect(arcs).not.toContainEqual([150, 300, 19])
+        expect(context.setLineDash).not.toHaveBeenCalledWith([4, 4])
     })
 })

@@ -357,13 +357,8 @@
     border-radius: 50%;
 }
 
-.swatch--player {
-    background: #3b82f6;
-}
-
-.swatch--bot {
+.swatch + .swatch {
     margin-left: var(--space-2);
-    background: #8b5cf6;
 }
 
 .endgame-result {
@@ -576,13 +571,18 @@
     min-width: 0;
 }
 
-.marbles-field {
-    display: block;
+.marbles-field-surface {
+    position: relative;
     width: min(100%, max(22rem, calc((100dvh - 15rem) * 4 / 3)));
     min-width: 0;
+    border: 1px solid var(--line);
+}
+
+.marbles-field {
+    display: block;
+    width: 100%;
     height: auto;
     aspect-ratio: 4 / 3;
-    border: 1px solid var(--line);
     background: radial-gradient(ellipse at 38% 35%, #b68253, #875937);
 }
 
@@ -618,7 +618,7 @@ body:has(.marbles-field-panel:modal) {
     container-type: size;
 }
 
-.marbles-field-panel[data-expanded='true'] .marbles-field {
+.marbles-field-panel[data-expanded='true'] .marbles-field-surface {
     width: min(100cqw, calc(100cqh * 4 / 3));
     max-height: 100cqh;
 }
@@ -634,7 +634,7 @@ body:has(.marbles-field-panel:modal) {
         container-type: normal;
     }
 
-    .marbles-field-panel[data-expanded='true'] .marbles-field {
+    .marbles-field-panel[data-expanded='true'] .marbles-field-surface {
         width: 100%;
         max-height: none;
     }
@@ -889,4 +889,82 @@ body:has(.marbles-field-panel:modal) {
 
 .marbles-field[data-theme='realistic'] {
     background-size: 100% 100%;
+}
+
+.marbles-player-markers {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+.marbles-player-marker {
+    --marker-gap: 4px;
+    --triangle-height: 10px;
+    position: absolute;
+    inset: var(--marker-y) 0 auto;
+}
+
+.marbles-player-marker__triangle {
+    position: absolute;
+    bottom: var(--marker-gap);
+    left: clamp(7px, var(--marker-x), calc(100% - 7px));
+    width: 14px;
+    height: var(--triangle-height);
+    translate: -50% 0;
+    filter: drop-shadow(0 1px 1px #161216);
+}
+
+.marbles-player-marker__triangle::before {
+    content: '';
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: currentColor;
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+
+.marbles-player-marker__name {
+    position: absolute;
+    bottom: calc(var(--marker-gap) + var(--triangle-height) + 3px);
+    left: clamp(3.625rem, var(--marker-x), calc(100% - 3.625rem));
+    max-width: 7rem;
+    padding: 0.13rem 0.3rem;
+    translate: -50% 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    border-radius: 0.25rem;
+    color: #fff;
+    background: rgb(29 21 15 / 88%);
+    font-size: 0.75rem;
+    line-height: 1.2;
+}
+
+.marbles-player-marker[data-below='true'] .marbles-player-marker__triangle {
+    top: var(--marker-gap);
+    bottom: auto;
+    rotate: 180deg;
+}
+
+.marbles-player-marker[data-below='true'] .marbles-player-marker__name {
+    top: calc(var(--marker-gap) + var(--triangle-height) + 3px);
+    bottom: auto;
+}
+
+.marbles-player-marker[data-active='true'] {
+    z-index: 1;
+}
+
+.marbles-player-marker[data-active='true'] .marbles-player-marker__triangle::before {
+    animation: marbles-player-pulse 1.25s ease-in-out infinite;
+}
+
+@keyframes marbles-player-pulse {
+    50% { opacity: 0.5; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .marbles-player-marker[data-active='true'] .marbles-player-marker__triangle::before {
+        animation: none;
+    }
 }

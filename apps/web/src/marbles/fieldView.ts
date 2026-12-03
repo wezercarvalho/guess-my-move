@@ -6,6 +6,7 @@ import {
     type Vec,
 } from '@guess-my-move/marbles'
 
+import { marblePlayerColor } from './playerColors.js'
 import {
     type MarbleGraphic,
     type MarbleStyle,
@@ -15,7 +16,6 @@ import {
 export interface RealisticField {
     art: RealisticArt
     style: MarbleStyle
-    ownRole: Competitor
 }
 
 type Context = CanvasRenderingContext2D
@@ -106,12 +106,8 @@ export interface FieldDraw {
     hand: HandCursor | null
     /** Dono da bolinha de tiro (índice 0): define a cor. Ausente = o jogador. */
     shooterOwner?: Competitor
-}
-
-/** Cor da bolinha de tiro de cada competidor: o bot é roxo para não se confundir com o jogador. */
-const SHOOTER_COLOR: Record<Competitor, string> = {
-    player: '#3b82f6',
-    opponent: '#8b5cf6',
+    /** Perspectiva local das cores e da aparência da bolita. */
+    ownRole?: Competitor
 }
 
 /** Desenha o círculo do triângulo ou as covas (com a ativa destacada). */
@@ -187,6 +183,7 @@ export function drawField(
         opponentIntent,
         hand,
         shooterOwner = 'player',
+        ownRole = 'player',
     } = draw
 
     context.clearRect(0, 0, width, height)
@@ -224,7 +221,7 @@ export function drawField(
             const graphic: MarbleGraphic =
                 owner === undefined
                     ? 'target'
-                    : owner === realistic.ownRole
+                    : owner === ownRole
                       ? realistic.style
                       : 'opponent'
             context.drawImage(
@@ -240,20 +237,8 @@ export function drawField(
                 x,
                 y,
                 radius,
-                owner ? SHOOTER_COLOR[owner] : '#e5533d',
+                owner ? marblePlayerColor(owner, ownRole) : '#e5533d',
             )
-        }
-    }
-
-    function markOwner(body: Pick<Body, 'pos' | 'radius'>, owner: Competitor) {
-        if (realistic && owner === realistic.ownRole) {
-            context.lineWidth = 2
-            context.strokeStyle = '#84d5ff'
-            ring(context, body.pos.x, body.pos.y, body.radius + 3, [])
-        } else if (realistic || owner === 'opponent') {
-            context.lineWidth = 3
-            context.strokeStyle = '#ffffff'
-            ring(context, body.pos.x, body.pos.y, body.radius + 5, [4, 4])
         }
     }
 
@@ -277,12 +262,8 @@ export function drawField(
     field.forEach((body, index) =>
         drawMarble(body, index === 0 ? shooterOwner : undefined),
     )
-    if (field[0]) markOwner(field[0], shooterOwner)
 
-    decor?.resting?.forEach((rest) => {
-        drawMarble(rest, rest.owner)
-        markOwner(rest, rest.owner)
-    })
+    decor?.resting?.forEach((rest) => drawMarble(rest, rest.owner))
 
     const shooter = field.length > 0 ? field[0].pos : { x: 0, y: 0 }
 

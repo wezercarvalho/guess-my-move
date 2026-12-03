@@ -3,6 +3,7 @@ import { type ReactNode, useEffect, useId, useRef, useState } from 'react'
 
 import { type UseCameraResult } from '../camera/useCamera.js'
 import { Button } from '../design/index.js'
+import { MarblePlayerMarkers } from './MarblePlayerMarkers.js'
 import { MarblesAppearance } from './MarblesAppearance.js'
 import { drawField, type FieldDraw } from './fieldView.js'
 import { type MatchView } from './marblesController.js'
@@ -15,6 +16,7 @@ export function MarblesPlayfield({
     camera,
     appearance,
     ownRole,
+    playerNames,
     modeLabel,
     status,
     shotsLabel,
@@ -27,6 +29,7 @@ export function MarblesPlayfield({
     camera: UseCameraResult
     appearance: Appearance
     ownRole: Competitor
+    playerNames: Record<Competitor, string> | null
     modeLabel: string
     status: string
     shotsLabel: string
@@ -44,6 +47,7 @@ export function MarblesPlayfield({
         useState(false)
     const { aim, opponentIntent, hand } = game
     const { art, shooter, fallback } = appearance
+    const shooterOwner = match.turn ?? 'player'
 
     useEffect(() => {
         const canvas = field.current
@@ -54,14 +58,14 @@ export function MarblesPlayfield({
             aim,
             opponentIntent,
             hand,
-            shooterOwner: match.turn ?? 'player',
+            shooterOwner,
+            ownRole,
         }
         if (art) {
             try {
                 drawField(canvas, scene, {
                     art,
                     style: shooter,
-                    ownRole,
                 })
                 return
             } catch {
@@ -69,7 +73,17 @@ export function MarblesPlayfield({
             }
         }
         drawField(canvas, scene)
-    }, [match, aim, opponentIntent, hand, art, shooter, fallback, ownRole])
+    }, [
+        match,
+        aim,
+        opponentIntent,
+        hand,
+        art,
+        shooter,
+        fallback,
+        shooterOwner,
+        ownRole,
+    ])
 
     // O campo e os controles preservam seus nós ao trocar a apresentação do diálogo.
     function toggle() {
@@ -171,20 +185,31 @@ export function MarblesPlayfield({
                         </Button>
                     </aside>
                 )}
-                <canvas
-                    ref={field}
-                    className="marbles-field"
-                    data-theme={art ? 'realistic' : 'classic'}
-                    style={
-                        art
-                            ? { backgroundImage: `url("${art.ground.src}")` }
-                            : undefined
-                    }
-                    width={DEFAULT_PHYSICS.width}
-                    height={DEFAULT_PHYSICS.height}
-                    role="img"
-                    aria-label="Campo do jogo, visto de cima"
-                />
+                <div className="marbles-field-surface">
+                    <canvas
+                        ref={field}
+                        className="marbles-field"
+                        data-theme={art ? 'realistic' : 'classic'}
+                        style={
+                            art
+                                ? {
+                                      backgroundImage: `url("${art.ground.src}")`,
+                                  }
+                                : undefined
+                        }
+                        width={DEFAULT_PHYSICS.width}
+                        height={DEFAULT_PHYSICS.height}
+                        role="img"
+                        aria-label="Campo do jogo, visto de cima"
+                    />
+                    <MarblePlayerMarkers
+                        field={match.field}
+                        resting={match.decor?.resting}
+                        shooterOwner={shooterOwner}
+                        ownRole={ownRole}
+                        names={playerNames}
+                    />
+                </div>
             </div>
             {expanded && (
                 <div className="marbles-field-camera">
