@@ -29,6 +29,7 @@ import {
     playerLabel,
     playerName,
 } from './onlinePresentation.js'
+import { marblePlayerColor } from './playerColors.js'
 import { ShotGuide } from './ShotGuide.js'
 import {
     type MarblesDeps,
@@ -241,8 +242,6 @@ export function MarblesScreen({
     const ready = isOwnTurn(game) && game.trackerStatus === 'ready'
     const online = game.playType === 'online'
     const ownRole = game.multiplayer.access?.role ?? 'player'
-    const localPaletteReversed =
-        Boolean(appearance.art) && ownRole === 'opponent'
     const onlineRoom = game.multiplayer.room
     const turnFeedback =
         onlineRoom && online ? onlineTurn(onlineRoom, ownRole) : null
@@ -358,6 +357,20 @@ export function MarblesScreen({
                             camera={camera}
                             appearance={appearance}
                             ownRole={ownRole}
+                            playerNames={
+                                onlineRoom
+                                    ? {
+                                          player: playerName(
+                                              onlineRoom,
+                                              'player',
+                                          ),
+                                          opponent: playerName(
+                                              onlineRoom,
+                                              'opponent',
+                                          ),
+                                      }
+                                    : null
+                            }
                             modeLabel={modeLabel}
                             status={status}
                             shotsLabel={shotsLabel}
@@ -392,33 +405,36 @@ export function MarblesScreen({
                                     data-testid="legend"
                                 >
                                     <span
-                                        className={
-                                            localPaletteReversed
-                                                ? 'swatch swatch--bot'
-                                                : 'swatch swatch--player'
-                                        }
+                                        className="swatch"
+                                        style={{
+                                            backgroundColor: marblePlayerColor(
+                                                ownRole,
+                                                ownRole,
+                                            ),
+                                        }}
                                         aria-hidden="true"
                                     />
                                     {onlineRoom
                                         ? playerLabel(
                                               onlineRoom,
-                                              'player',
+                                              ownRole,
                                               ownRole,
                                           )
                                         : 'Você'}
                                     <span
-                                        className={
-                                            localPaletteReversed
-                                                ? 'swatch swatch--player'
-                                                : 'swatch swatch--bot'
-                                        }
+                                        className="swatch"
+                                        style={{
+                                            backgroundColor: marblePlayerColor(
+                                                otherPlayer(ownRole),
+                                                ownRole,
+                                            ),
+                                        }}
                                         aria-hidden="true"
                                     />
                                     {onlineRoom
-                                        ? playerLabel(
+                                        ? playerName(
                                               onlineRoom,
-                                              'opponent',
-                                              ownRole,
+                                              otherPlayer(ownRole),
                                           )
                                         : 'Bot'}
                                 </p>

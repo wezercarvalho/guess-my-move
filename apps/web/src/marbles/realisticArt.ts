@@ -3,6 +3,7 @@ import glassUrl from './art/realistic/glass.webp?no-inline'
 import groundUrl from './art/realistic/ground.webp?no-inline'
 import ironUrl from './art/realistic/iron.webp?no-inline'
 import milkUrl from './art/realistic/milk.webp?no-inline'
+import { marblePlayerColor } from './playerColors.js'
 
 export const MARBLE_STYLES = [
     { id: 'glass', label: 'Comum', url: glassUrl },
@@ -81,7 +82,10 @@ export function loadRealisticArt(): Promise<RealisticArt> {
                 'cat-eye': catEye,
                 iron,
                 target: colorGlass(glass, '#d32716'),
-                opponent: colorGlass(glass, '#8b5cf6'),
+                opponent: colorGlass(
+                    glass,
+                    marblePlayerColor('opponent', 'player'),
+                ),
             },
         }))
         .catch((error: unknown) => {

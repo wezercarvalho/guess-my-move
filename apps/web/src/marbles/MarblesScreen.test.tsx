@@ -661,6 +661,47 @@ describe('MarblesScreen: online', () => {
         expect(screen.getByRole('button', { name: 'Jogar novamente' })).toBeEnabled()
     })
 
+    it('identifica as bolitas pelo ponto de vista da pessoa convidada', async () => {
+        const { multiplayer } = setup()
+        await act(async () => { await multiplayer.joinRoom('ABCDEF') })
+        const session = createMatchSession({ modeId: 'hole', mode: modes.find(({ id }) => id === 'hole')!.create(), opponent: 'remote' })
+        const { playerShotsLeft: _legacy, ...snap } = session.snapshot()
+        const match = wireMatchSnapshotSchema.parse({ ...snap, opponent: 'remote' })
+        const current = multiplayer.getSnapshot()
+        const online = room('hole')
+        const names = {
+            player: { ...online.players.player, nickname: 'Lia' },
+            opponent: { ...online.players.opponent, nickname: 'Duda' },
+        }
+        act(() => multiplayer.set({
+            ...current,
+            room: {
+                ...online,
+                players: names,
+                status: 'playing',
+                match: {
+                    ...match,
+                    phase: 'opponent-turn',
+                    turn: 'opponent',
+                    decor: {
+                        ...match.decor,
+                        resting: [{ owner: 'player', pos: { x: 240, y: 50 }, radius: 12 }],
+                    },
+                },
+            },
+        }))
+        const field = screen.getByRole('img', { name: /campo do jogo/i })
+        const own = field.parentElement?.querySelector('[data-side="own"]')
+        const rival = field.parentElement?.querySelector('[data-side="rival"]')
+        expect(own).toHaveTextContent('Duda')
+        expect(own).toHaveStyle({ color: '#3b82f6' })
+        expect(own).toHaveAttribute('data-active', 'true')
+        expect(rival).toHaveTextContent('Lia')
+        expect(rival).toHaveStyle({ color: '#ef4444' })
+        expect(rival).toHaveAttribute('data-active', 'false')
+        expect(rival).toHaveAttribute('data-below', 'true')
+    })
+
     it('informa pausa de rede antes de pedir um gesto', async () => {
         const { multiplayer } = setup()
         await act(async () => { await multiplayer.createRoom('bete') })
