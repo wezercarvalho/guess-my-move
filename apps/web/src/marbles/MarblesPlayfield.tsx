@@ -6,6 +6,7 @@ import { Button } from '../design/index.js'
 import { MarblePlayerMarkers } from './MarblePlayerMarkers.js'
 import { MarblesAppearance } from './MarblesAppearance.js'
 import { drawField, type FieldDraw } from './fieldView.js'
+import { MarbleRolling } from './marbleRolling.js'
 import { type MatchView } from './marblesController.js'
 import { type MarblesAppearance as Appearance } from './useMarblesAppearance.js'
 import { type MarblesGameView } from './useMarblesGame.js'
@@ -38,6 +39,7 @@ export function MarblesPlayfield({
     children: ReactNode
 }) {
     const field = useRef<HTMLCanvasElement>(null)
+    const rollingView = useRef<MarbleRolling | null>(null)
     const dialog = useRef<HTMLDialogElement>(null)
     const expandButton = useRef<HTMLButtonElement>(null)
     const wasExpanded = useRef(false)
@@ -51,7 +53,7 @@ export function MarblesPlayfield({
 
     useEffect(() => {
         const canvas = field.current
-        if (!canvas) return
+        if (!canvas) return undefined
         const scene: FieldDraw = {
             field: match.field,
             decor: match.decor,
@@ -62,19 +64,40 @@ export function MarblesPlayfield({
             ownRole,
         }
         if (art) {
-            try {
-                drawField(canvas, scene, {
-                    art,
-                    style: shooter,
-                })
-                return
-            } catch {
-                fallback()
+            const rolling = (rollingView.current ??= new MarbleRolling())
+            const now = performance.now()
+            const roomMatch = game.multiplayer.room?.matchNumber ?? 0
+            rolling.observe(
+                `${roomMatch}:${match.modeId}:${match.round}:${shooterOwner}`,
+                match.field,
+                match.phase === 'rolling',
+                now,
+            )
+            let frame = 0
+            const paint = (time: number) => {
+                try {
+                    drawField(canvas, scene, {
+                        art,
+                        style: shooter,
+                        rolling,
+                        now: time,
+                    })
+                    if (rolling.hasContacts(time))
+                        frame = requestAnimationFrame(paint)
+                } catch {
+                    drawField(canvas, scene)
+                    fallback()
+                }
             }
+            paint(now)
+            return () => cancelAnimationFrame(frame)
         }
+        rollingView.current = null
         drawField(canvas, scene)
+        return undefined
     }, [
         match,
+        game.multiplayer.room?.matchNumber,
         aim,
         opponentIntent,
         hand,
