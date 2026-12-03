@@ -1,15 +1,11 @@
-import { type Body, type Vec } from '@guess-my-move/marbles'
+import { type Body, type Competitor, type Vec } from '@guess-my-move/marbles'
+
+import { MarbleGroundEffects } from './marbleGroundEffects.js'
 
 type Rotation = readonly [x: number, y: number, z: number, w: number]
 
-interface Contact {
-    from: Vec
-    to: Vec
-    born: number
-}
-
 interface RollingBody {
-    position: Vec
+    body: Body
     lastMark: Vec
     orientation?: Rotation
     sprite?: {
@@ -19,8 +15,6 @@ interface RollingBody {
     }
 }
 
-const CONTACT_LIFETIME = 420
-const MAX_CONTACTS = 42
 const MIN_CONTACT_DISTANCE = 9
 const SPRITE_SIZE = 36
 
@@ -136,56 +130,66 @@ function raster(
 /** Estado estritamente visual, atualizado pelos deslocamentos dos snapshots existentes. */
 export class MarbleRolling {
     private key = ''
+    private owner: Competitor | undefined
     private wasRolling = false
     private bodies: RollingBody[] = []
-    private contacts: Contact[] = []
+    private readonly ground = new MarbleGroundEffects()
+    private previousField: readonly Body[] = []
 
     observe(
         key: string,
         field: readonly Body[],
         rolling: boolean,
         now: number,
+        owner?: Competitor,
     ) {
-        this.expire(now)
         const continuous =
-            key === this.key && this.bodies.length === field.length
-        if (key !== this.key) this.contacts = []
+            key === this.key &&
+            owner === this.owner &&
+            this.bodies.length === field.length
+        if (key !== this.key) this.ground.clear()
         const previousRolling = this.wasRolling
+        if (
+            continuous &&
+            (rolling || previousRolling) &&
+            this.previousField !== field
+        ) {
+            if (previousRolling) {
+                this.ground.impacts(this.previousField, field, now)
+            } else if (field[0]) {
+                this.ground.launch(this.previousField[0], field[0], now)
+            }
+        }
+        this.previousField = field
         this.key = key
+        this.owner = owner
         this.wasRolling = rolling
         this.bodies = field.map((body, index) => {
             const previous = continuous ? this.bodies[index] : undefined
-            if (!previous) return { position: body.pos, lastMark: body.pos }
-            const dx = body.pos.x - previous.position.x
-            const dy = body.pos.y - previous.position.y
+            if (!previous) return { body, lastMark: body.pos }
+            const dx = body.pos.x - previous.body.pos.x
+            const dy = body.pos.y - previous.body.pos.y
             const distance = Math.hypot(dx, dy)
             const moved = (rolling || previousRolling) && distance > 0.01
-            if (!moved) return { ...previous, position: body.pos }
+            if (!moved) return { ...previous, body }
             // Um salto de reconciliação não estende o rastro pelo tabuleiro.
-            if (distance > body.radius * 6)
-                return { position: body.pos, lastMark: body.pos }
+            if (distance > body.radius * 6) return { body, lastMark: body.pos }
             const orientation = roll(previous.orientation, dx, dy, body.radius)
             const movedSinceMark = Math.hypot(
                 body.pos.x - previous.lastMark.x,
                 body.pos.y - previous.lastMark.y,
             )
             if (movedSinceMark < MIN_CONTACT_DISTANCE) {
-                return { ...previous, position: body.pos, orientation }
+                return { ...previous, body, orientation }
             }
-            this.contacts.push({
-                from: previous.lastMark,
-                to: body.pos,
-                born: now,
-            })
+            this.ground.trail(previous.lastMark, body, now)
             return {
                 ...previous,
-                position: body.pos,
+                body,
                 lastMark: body.pos,
                 orientation,
             }
         })
-        if (this.contacts.length > MAX_CONTACTS)
-            this.contacts = this.contacts.slice(-MAX_CONTACTS)
     }
 
     frame(index: number, source: CanvasImageSource): CanvasImageSource {
@@ -205,46 +209,10 @@ export class MarbleRolling {
     }
 
     hasContacts(now: number): boolean {
-        this.expire(now)
-        return this.contacts.length > 0
+        return this.ground.hasVisibleEffects(now)
     }
 
     paintContacts(context: CanvasRenderingContext2D, now: number): void {
-        this.expire(now)
-        if (!this.contacts.length) return
-        context.save()
-        context.lineCap = 'round'
-        for (const { from, to, born } of this.contacts) {
-            const strength = Math.max(0, 1 - (now - born) / CONTACT_LIFETIME)
-            context.globalAlpha = strength * 0.36
-            context.strokeStyle = '#59320e'
-            context.lineWidth = 3
-            context.beginPath()
-            context.moveTo(from.x, from.y + 1)
-            context.lineTo(to.x, to.y + 1)
-            context.stroke()
-            context.fillStyle = '#e1ab65'
-            context.globalAlpha = strength * 0.4
-            context.beginPath()
-            const age = 1 - strength
-            context.arc(
-                from.x - age * 3,
-                from.y + 2,
-                1 + age * 2.5,
-                0,
-                Math.PI * 2,
-            )
-            context.fill()
-        }
-        context.restore()
-    }
-
-    private expire(now: number): void {
-        while (
-            this.contacts[0] &&
-            now - this.contacts[0].born >= CONTACT_LIFETIME
-        ) {
-            this.contacts.shift()
-        }
+        this.ground.paint(context, now)
     }
 }
