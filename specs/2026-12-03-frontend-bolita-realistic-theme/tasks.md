@@ -6,12 +6,14 @@
 - [x] T004 [FR-004, FR-005] Expor os quatro tipos, respeitar o papel local e preservar a simulação.
 - [x] T005 [FR-001 a FR-005, NFR-001] Medir e verificar a candidata no navegador, com procedimento de conferência da publicação.
 
+- [x] T006 [NFR-001] Comparar os dois visuais no piloto com MediaPipe ativo e registrar a matriz mobile como evolução.
+
 ## Análise de consistência
 
 - **Status:** aprovada
 - **Revisor:** Codex
 - **Data:** 2026-12-03
-- **Lacunas:** medição em aparelhos físicos antes de encerrar a avaliação de desempenho.
+- **Lacunas:** validação mobile transferida à issue #217. A evidência de desktop explicita os limites do Chromium headless.
 
 ## Gate 2 — Plano e tarefas aprovados
 
