@@ -43,7 +43,7 @@ A cidade jogável usa fachadas, luz e céu mais simples que os da capa da Teia U
 ## Objetivos
 
 - Cobrir o mapa jogável de Midtown com a Hora azul e demonstrar fachadas de perto e horizonte durante o balanço.
-- Aproximar o trecho da referência em cor do céu, contraste entre janelas e fachadas, profundidade da avenida e visibilidade da teia.
+- Aproximar Midtown da referência em cor do céu, contraste entre janelas e fachadas, profundidade da avenida e visibilidade da teia.
 - Permitir evoluir o Detalhado sem duplicar o mapa ou a simulação.
 
 ## Fora de escopo
