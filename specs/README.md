@@ -84,3 +84,7 @@ Procure por título, domínio, capacidade, objetivo ou aliases no frontmatter de
 ## Padronização visual dos jogos
 
 [`2026-12-01-frontend-design-system-align-game-screens`](2026-12-01-frontend-design-system-align-game-screens/spec.md) — `specified`; consistência visual, preservação dos fluxos e comparativos nas quatro entradas de jogo ([#191](https://github.com/wezercarvalho/guess-my-move/issues/191)).
+
+## Visual Detalhado da Teia Urbana
+
+[`2026-12-04-frontend-swing-add-blue-hour-visual`](2026-12-04-frontend-swing-add-blue-hour-visual/spec.md) — `clarified`; Hora azul em toda a Midtown jogável, com troca local de visual e validação em dois percursos.

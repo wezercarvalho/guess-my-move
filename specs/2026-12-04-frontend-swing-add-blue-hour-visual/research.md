@@ -1,0 +1,20 @@
+# Pesquisa técnica do visual Hora azul
+
+## Base existente
+
+- O mapa versionado [Midtown](../../apps/web/public/swing/midtown.json) tem 556 prédios e 177 vias. O pacote Swing usa as mesmas pegadas e alturas para posição inicial, colisão e ancoragem. Essa geometria é a fonte para toda a cobertura.
+- [cityRenderer.ts](../../apps/web/src/swing/cityRenderer.ts) já cria um contexto Three.js, câmera, névoa, céu, janelas procedurais, ruas e teias. [cityGeometry.ts](../../apps/web/src/swing/cityGeometry.ts) agrupa faces em malhas. A alternativa de criar um objeto por janela foi descartada por multiplicar objetos e trabalho de renderização.
+- [physics.ts](../../packages/swing/src/physics.ts) expõe as teias, âncoras, comprimento, puxão e estado de agarre. [online.ts](../../packages/swing/src/online.ts) já inclui o sinal de puxão na projeção de estado. Usar esses estados permite animar o feedback sem mudanças de simulação ou rede.
+- A [spec do Detalhado da Bolita](../2026-12-03-frontend-bolita-realistic-theme/spec.md) fornece precedentes para escolha local, carregamento sob demanda e retorno ao Clássico. Teia Urbana mantém a cena e o contexto WebGL vivos ao trocar o visual.
+
+## Decisões
+
+| Escolha                                                     | Razão                                                                                                                                                                                                                                                                                                    |
+| ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Three.js e WebGL 2 existentes                               | A cena, câmera, projeção de alvos e representação cooperativa já estão integradas. O piloto mede essa base no navegador.                                                                                                                                                                                 |
+| Materiais repetíveis e determinísticos em todas as fachadas | Reusar a geometria e texturas compartilhadas dá coerência aos 556 prédios. Mipmaps e detalhes de proximidade limitados preservam a silhueta e evitam custo de modelagem manual por prédio.                                                                                                               |
+| Cor, emissão e atmosfera estáticas                          | A referência de Hora azul depende do contraste entre céu e janelas. Começar com luz nos materiais e no ambiente evita depender de luz por janela, sombras dinâmicas e reflexos por quadro.                                                                                                               |
+| Blender e glTF sob demanda                                  | Um elemento que precisar de silhueta própria pode ser modelado e exportado como glTF. O primeiro incremento de cobertura integral é entregue com os materiais e a geometria da cidade.                                                                                                                   |
+| Nenhuma engine ou backend gráfico novo nesta etapa          | O [Abyssal Garden](https://github.com/Noniv/abyssal-garden) inspira o uso de geração procedural e um percurso de teste repetível. Reimplementar o renderizador em WebGPU direto ou migrar para Godot adicionaria integração de câmera, HUD e sessão ao escopo, sem uma medição que justifique o esforço. |
+
+A [documentação do Three.js](https://threejs.org/docs/pages/GLTFLoader.html) descreve o carregamento glTF. A [referência aprovada da Hora azul](references/hora-azul.webp) orienta cor e leitura. Os quadros de [balanço](references/balanco.webp) e [escalada](references/escalada.webp) são referências de pré-produção. As imagens de conceito ficam na documentação e os números de desempenho serão medidos no jogo.
