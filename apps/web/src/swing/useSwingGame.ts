@@ -16,6 +16,7 @@ import {
 import { createMediaPipeFaceTracker } from '../tracker/faceTracker.js'
 import { type CityMap } from './cityCatalog.js'
 import { createThreeRenderer } from './cityRenderer.js'
+import { type SwingVisual } from './swingVisual.js'
 import { AURORA_MAP } from './aurora.js'
 import { fetchCity } from './loadCity.js'
 import {
@@ -55,6 +56,7 @@ export interface SwingGameView extends SwingSnapshot {
     setLookMode: (mode: 'auto' | 'face') => void
     setFaceSensitivity: (value: number) => void
     resize: (width: number, height: number) => void
+    setVisual: (visual: SwingVisual) => Promise<boolean>
 }
 
 function resolveEnv(map: CityMap, deps: SwingDeps | undefined): SwingEnv {
@@ -173,5 +175,6 @@ export function useSwingGame(options: UseSwingGameOptions): SwingGameView {
         setLookMode: controller.setLookMode,
         setFaceSensitivity: controller.setFaceSensitivity,
         resize: controller.resize,
+        setVisual: controller.setVisual,
     }
 }

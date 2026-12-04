@@ -57,6 +57,10 @@ Abra `/swing.html` e escolha uma experiência:
 - **Cooperativo online:** duas pessoas em Midtown Manhattan, com avatares identificados e sinais luminosos para coletar em conjunto. Requer o servidor; câmera é opcional.
 - **Viajante:** explore Midtown Manhattan em partida local, com dados do OpenStreetMap.
 
+### Clássico e Detalhado
+
+Na preparação ou no campo de Midtown Manhattan, use **Visual da partida** para escolher entre **Clássico** e **Detalhado**. Hora azul cobre o mapa inteiro com céu azul, fachadas de pedra e vidro, janelas quentes e decoração estática. Os detalhes de rua são exibidos mais perto do jogador. O Detalhado realça a chegada da teia na fachada, o puxão e o contato com a parede. Cada pessoa escolhe seu próprio visual e a troca mantém o controle, a física e a sala em andamento.
+
 ### Cooperação online
 
 1. Inicie o servidor e a web conforme o README; escolha **Cooperativo online**.

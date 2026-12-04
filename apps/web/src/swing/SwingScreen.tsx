@@ -1,14 +1,16 @@
 import { PreparationOverlay } from './PreparationOverlay.js'
 import { type SwingOnlineBridge } from './multiplayerClient.js'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 
 import { CameraPanel } from '../camera/CameraPanel.js'
 import { type GetUserMedia } from '../camera/cameraService.js'
 import { useCamera } from '../camera/useCamera.js'
-import { Button, Panel, Steps } from '../design/index.js'
+import { Button, Panel, SegmentedControl, Steps } from '../design/index.js'
 import { HandOverlay } from '../round/HandOverlay.js'
 import { PrivacyNotice } from '../shared/PrivacyNotice.js'
 import { DEFAULT_CITY_MAP, type CityMap } from './cityCatalog.js'
+import { useSwingAppearance } from './useSwingAppearance.js'
+import { type SwingVisual } from './swingVisual.js'
 import {
     KEYS,
     STEPS,
@@ -59,6 +61,11 @@ function statusText(game: SwingGameView): string {
         return 'Pressione Espaço para lançar a teia.'
     return statusLine(game.cue)
 }
+
+const SWING_VISUALS: readonly { value: SwingVisual; label: string }[] = [
+    { value: 'classic', label: 'Clássico' },
+    { value: 'detailed', label: 'Detalhado' },
+]
 
 const SIDE_NAMES = { '-1': 'esquerda', '0': 'centro', '1': 'direita' } as const
 
@@ -116,6 +123,13 @@ export function SwingScreen({
         effectsRef,
         ...(deps === undefined ? {} : { deps }),
     })
+    const visualId = useId()
+    const visualAvailable = map.id === DEFAULT_CITY_MAP.id
+    const appearance = useSwingAppearance(
+        visualAvailable,
+        game.phase === 'playing',
+        game.setVisual,
+    )
     const preparing = game.phase !== 'error' && !game.preparation.ready
     const cameraVisible = preparing
         ? !choosing && game.preparation.mode !== 'keyboard'
@@ -269,6 +283,7 @@ export function SwingScreen({
             className="swing-screen"
             data-expanded={expanded}
             data-preparing={preparing}
+            data-visual={visualAvailable ? appearance.applied : 'classic'}
             onCancel={(event) => {
                 event.preventDefault()
                 if (expanded) exitExpanded()
@@ -285,6 +300,28 @@ export function SwingScreen({
                     </p>
                 </div>
                 <div className="swing-header__actions">
+                    {visualAvailable && game.phase !== 'error' && (
+                        <div className="swing-appearance">
+                            <SegmentedControl
+                                legend="Visual da partida"
+                                name={visualId}
+                                options={SWING_VISUALS}
+                                value={appearance.visual}
+                                onChange={appearance.select}
+                            />
+                            {appearance.loading && (
+                                <small role="status">
+                                    Carregando Hora azul…
+                                </small>
+                            )}
+                            {appearance.failed && (
+                                <small role="status">
+                                    Hora azul indisponível. Selecione Detalhado
+                                    para tentar novamente.
+                                </small>
+                            )}
+                        </div>
+                    )}
                     {onChangeMap && !expanded && (
                         <Button variant="text" onClick={onChangeMap}>
                             {preparing ? 'Cancelar' : 'Trocar mapa'}
@@ -327,6 +364,9 @@ export function SwingScreen({
             >
                 <div
                     ref={stageRef}
+                    data-gripped={
+                        appearance.applied === 'detailed' && game.hud.gripped
+                    }
                     className="swing-stage"
                     data-cue={game.cue}
                     data-testid="swing-stage"

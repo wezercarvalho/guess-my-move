@@ -22,6 +22,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+    localStorage.removeItem('gmm.swing.visual')
     vi.restoreAllMocks()
 })
 
@@ -82,6 +83,27 @@ function openCamera() {
 }
 
 describe('SwingScreen', () => {
+    it('troca a aparência no mesmo campo, guarda a escolha e permite repetir após falha', async () => {
+        const setVisual = vi.fn<(visual: 'classic' | 'detailed') => Promise<boolean>>()
+            .mockResolvedValueOnce(true)
+            .mockRejectedValueOnce(new Error('falha da arte'))
+            .mockResolvedValue(true)
+        const createRenderer = vi.fn(() => ({ resize: vi.fn(), render: vi.fn(), dispose: vi.fn(), setVisual }))
+        await openGame(harness({ createRenderer }))
+        const canvas = screen.getByRole('img', { name: /vista em primeira pessoa/i })
+        const detailed = screen.getByRole('radio', { name: 'Detalhado' })
+        expect(screen.getByRole('radio', { name: 'Clássico' })).toBeChecked()
+        fireEvent.click(detailed)
+        await waitFor(() => expect(screen.getByText(/hora azul indisponível/i)).toBeInTheDocument())
+        expect(screen.getByRole('radio', { name: 'Clássico' })).toBeChecked()
+        expect(canvas).toBeInTheDocument()
+
+        fireEvent.click(detailed)
+        await waitFor(() => expect(canvas.closest('dialog')).toHaveAttribute('data-visual', 'detailed'))
+        expect(localStorage.getItem('gmm.swing.visual')).toBe('detailed')
+        expect(createRenderer).toHaveBeenCalledOnce()
+    })
+
     it('mostra o título, a frase de apoio e o crédito do mapa', async () => {
         await openGame()
         expect(screen.getByRole('heading', { level: 1, name: 'Teia Urbana' })).toBeInTheDocument()

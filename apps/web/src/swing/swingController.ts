@@ -55,6 +55,7 @@ import { drawFace } from '../round/faceOverlay.js'
 import { type FaceTracker } from '../tracker/faceTracker.js'
 import { type HandTracker, type TrackedHand } from '../tracker/handTracker.js'
 import { type SwingRenderer } from './cityRenderer.js'
+import { type SwingVisual } from './swingVisual.js'
 import { combineReticles, drawReticle, reticlePlacement } from './reticle.js'
 import { drawSpeedLines } from './speedLines.js'
 
@@ -481,6 +482,9 @@ export class SwingController {
             this.renderer.resize(this.size.width, this.size.height)
         this.sync()
     }
+
+    setVisual = (visual: SwingVisual): Promise<boolean> =>
+        this.renderer?.setVisual?.(visual) ?? Promise.resolve(false)
 
     private fail(message: string): void {
         this.phase = 'error'
