@@ -15,6 +15,7 @@ const modes = process.argv.includes('--classic-only')
 const fast = process.argv.includes('--quick')
 const captureOnly = process.argv.includes('--capture-only')
 const software = process.argv.includes('--software')
+const realCamera = process.argv.includes('--camera-real')
 const evidenceDirectory = process.env.GMM_SWING_BENCH_EVIDENCE
 const server = await createServer({
     root: new URL('../', import.meta.url).pathname,
@@ -24,12 +25,17 @@ await server.listen()
 let browser
 try {
     browser = await chromium.launch({
+        headless: !realCamera,
         ...(process.env.GMM_CHROMIUM_PATH
             ? { executablePath: process.env.GMM_CHROMIUM_PATH }
             : {}),
         args: [
-            '--use-fake-ui-for-media-stream',
-            '--use-fake-device-for-media-stream',
+            ...(realCamera
+                ? []
+                : [
+                      '--use-fake-ui-for-media-stream',
+                      '--use-fake-device-for-media-stream',
+                  ]),
             ...(software
                 ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']
                 : []),
@@ -51,7 +57,7 @@ try {
     })
     await page.goto(new URL('/swing.html', server.resolvedUrls.local[0]).href)
     const report = await page.evaluate(
-        async ({ modes, fast, capture, captureOnly }) => {
+        async ({ modes, fast, capture, captureOnly, realCamera }) => {
             const [rendererModule, catalog, hands, face] = await Promise.all([
                 import('/src/swing/cityRenderer.ts'),
                 fetch('/swing/midtown.json').then((response) =>
@@ -108,8 +114,8 @@ try {
                 z: a.z + (b.z - a.z) * amount,
             })
             const params = {
-                short: fast ? 4_000 : 30_000,
-                long: fast ? 6_000 : 60_000,
+                short: fast ? 3_000 : 30_000,
+                long: fast ? 4_000 : 60_000,
             }
             const warmup = fast ? 1_000 : 5_000
             let lastVideo = -1
@@ -268,7 +274,12 @@ try {
                         const { width, height, frameRate } = stream
                             .getVideoTracks()[0]
                             .getSettings()
-                        return { width, height, frameRate, synthetic: true }
+                        return {
+                            width,
+                            height,
+                            frameRate,
+                            synthetic: !realCamera,
+                        }
                     })(),
                     params,
                     warmup,
@@ -283,7 +294,7 @@ try {
                 for (const track of stream.getTracks()) track.stop()
             }
         },
-        { modes, fast, capture: !!evidenceDirectory, captureOnly },
+        { modes, fast, capture: !!evidenceDirectory, captureOnly, realCamera },
     )
     if (shaderErrors.length) throw new Error(shaderErrors.join('\n'))
     const { stills, ...metrics } = report

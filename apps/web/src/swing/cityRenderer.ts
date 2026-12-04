@@ -428,7 +428,7 @@ export const createThreeRenderer: CreateSwingRenderer = (canvas, city) => {
                 rope.visible = length > 0.01
                 rope.position.copy(from).addScaledVector(direction, 0.5)
                 const presentation = ropePresentation(web, look !== null)
-                const width = presentation === 'pulling' ? .72 : presentation === 'swinging' ? .48 : 1
+                const width = presentation === 'pulling' ? .26 : presentation === 'swinging' ? .17 : 1
                 rope.material = look && presentation !== 'classic'
                     ? (presentation === 'pulling' ? look.feedback.pulling : look.feedback.swinging)
                     : ropeMaterial

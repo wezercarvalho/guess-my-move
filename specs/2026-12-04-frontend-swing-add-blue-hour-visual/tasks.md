@@ -12,20 +12,20 @@
 
 ## Incremento 1 — Arquitetura visual e seletor
 
-- [ ] T002 [US-001] [FR-001, FR-003, FR-004, NFR-001] Escrever testes falhando para padrão, seleção, preferência, fallback, troca concorrente e sessão preservada. Confirmar falhas com Vitest no workspace web.
-- [ ] T003 [US-001] [FR-001, FR-003, FR-004, NFR-001] Implementar o seletor na preparação e no campo, carregar o recurso visual sob demanda e aplicar a troca no renderizador compartilhado. Registrar a preferência após sucesso e liberar recursos ao desmontar.
-- [ ] T004 [US-001] [FR-003, FR-004, SC-002] Rodar os testes direcionados. Integrar no fluxo real e demonstrar troca com teia ativa e dois clientes em visuais diferentes. Refatorar com a sessão e a câmera preservadas.
+- [x] T002 [US-001] [FR-001, FR-003, FR-004, NFR-001] Escrever testes falhando para padrão, seleção, preferência, fallback, troca concorrente e sessão preservada. Confirmar falhas com Vitest no workspace web.
+- [x] T003 [US-001] [FR-001, FR-003, FR-004, NFR-001] Implementar o seletor na preparação e no campo, carregar o recurso visual sob demanda e aplicar a troca no renderizador compartilhado. Registrar a preferência após sucesso e liberar recursos ao desmontar.
+- [x] T004 [US-001] [FR-003, FR-004, SC-002] Rodar os testes direcionados. Integrar no fluxo real e demonstrar troca com teia ativa e dois clientes em visuais diferentes. Refatorar com a sessão e a câmera preservadas.
 
 ## Incremento 2 — Hora azul em toda Midtown
 
-- [ ] T005 [US-002] [FR-002, FR-005] Escrever testes falhando para aplicação do visual em toda a geometria de Midtown, seleção previsível de materiais e simplificação dos detalhes à distância.
-- [ ] T006 [US-002] [FR-002, FR-005, NFR-001] Aplicar céu, névoa, material de fachada, janelas e chão a toda Midtown. Adicionar decoração estática com alcance limitado e preservar a geometria jogável.
-- [ ] T007 [US-002] [FR-002, FR-005, SC-001] Rodar os testes, integrar a aparência ao seletor e demonstrar a rota curta e os marcos da travessia. Revisar transições, leitura e custo de recursos e refatorar com testes verdes.
+- [x] T005 [US-002] [FR-002, FR-005] Escrever testes falhando para aplicação do visual em toda a geometria de Midtown, seleção previsível de materiais e simplificação dos detalhes à distância.
+- [x] T006 [US-002] [FR-002, FR-005, NFR-001] Aplicar céu, névoa, material de fachada, janelas e chão a toda Midtown. Adicionar decoração estática com alcance limitado e preservar a geometria jogável.
+- [x] T007 [US-002] [FR-002, FR-005, SC-001] Rodar os testes, integrar a aparência ao seletor e demonstrar a rota curta e os marcos da travessia. Revisar transições, leitura e custo de recursos e refatorar com testes verdes.
 
 ## Incremento 3 — Feedback da teia e escalada
 
-- [ ] T008 [US-002] [FR-003, FR-006] Escrever testes falhando para distinguir ancoragem, balanço, puxão, soltura e contato de escalada com os snapshots atuais.
-- [ ] T009 [US-002] [FR-003, FR-006] Integrar o feedback visual no Detalhado com leitura do estado de corda e agarre. Rodar testes direcionados, demonstrar o movimento em partida e revisar a legibilidade com a cena em Hora azul.
+- [x] T008 [US-002] [FR-003, FR-006] Escrever testes falhando para distinguir ancoragem, balanço, puxão, soltura e contato de escalada com os snapshots atuais.
+- [x] T009 [US-002] [FR-003, FR-006] Integrar o feedback visual no Detalhado com leitura do estado de corda e agarre. Rodar testes direcionados, demonstrar o movimento em partida e revisar a legibilidade com a cena em Hora azul.
 
 ## Convergência
 

@@ -122,7 +122,7 @@ try{
     await setVisual(page, 'Clássico', 'classic')
 
     const guest = await trackedPage()
-    await Promise.all([page, guest].map(client => client.setViewportSize({ width: 900, height: 640 })))
+    await Promise.all([page, guest].map(client => client.setViewportSize({ width: 800, height: 620 })))
     for (const [client, name] of [[page, 'Pessoa A'], [guest, 'Pessoa B']]) {
         await client.goto(`${origin}/swing.html`)
         await client.getByRole('button', { name: 'Abrir cooperativo online', exact: true }).click()
@@ -152,6 +152,7 @@ try{
     await page.getByText(/Midtown Manhattan · Nova York/).waitFor()
     await guest.getByText(/Midtown Manhattan · Nova York/).waitFor()
     assert.equal(await roomVideo.evaluate(element => element.isConnected), true)
+    await page.bringToFront()
     await setVisual(page, 'Detalhado', 'detailed')
     await applied(guest, 'classic')
     await page.getByText(/Coletem juntos/).first().waitFor()
