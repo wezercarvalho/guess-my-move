@@ -37,7 +37,7 @@ try{
     process.env.ALLOWED_ORIGINS=origin;process.env.OBSERVE_ENABLED='false'
     const {createServerApp}=await import(pathToFileURL(resolve(root,'apps/server/dist/app.setup.js')).href)
     app=await createServerApp({logger:false});await app.listen(0,'127.0.0.1');apiOrigin=`http://127.0.0.1:${app.getHttpServer().address().port}`
-    browser=await chromium.launch({headless:true,...(process.env.GMM_CHROMIUM_PATH?{executablePath:process.env.GMM_CHROMIUM_PATH}:{}),args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream']})
+    browser=await chromium.launch({headless:true,...(process.env.GMM_CHROMIUM_PATH?{executablePath:process.env.GMM_CHROMIUM_PATH}:{}),args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-renderer-backgrounding','--disable-background-timer-throttling','--disable-backgrounding-occluded-windows','--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream']})
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, permissions: ['camera'] })
     context.setDefaultTimeout(60000)
     const trackedPage = async () => {
@@ -49,8 +49,12 @@ try{
         return page
     }
     const prepareWithKeyboard = async (page) => {
-        await page.getByRole('button', { name: 'Usar teclado', exact: true }).click()
-        await page.getByRole('button', { name: 'Iniciar com teclado', exact: true }).click()
+        await page.bringToFront()
+        for (const name of ['Usar teclado', 'Iniciar com teclado']) {
+            const button = page.getByRole('button', { name, exact: true })
+            await button.waitFor({ state: 'visible' })
+            await button.evaluate(element => element.click())
+        }
     }
     const cameraButton = (page) => page.getByRole('button', { name: 'Ativar câmera', exact: true })
     const page = await trackedPage()

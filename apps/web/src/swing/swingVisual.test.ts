@@ -8,8 +8,8 @@ describe('visual local da Teia Urbana', () => {
     it('não carrega o Detalhado por padrão e reutiliza os recursos na mesma sessão', async () => {
         const look = { dispose: vi.fn() }
         const prepare = vi.fn(() => look)
-        const load = vi.fn(async () => prepare)
-        const apply = vi.fn()
+        const load = vi.fn(() => Promise.resolve(prepare))
+        const apply = vi.fn<(resource: typeof look | null) => void>()
         const visual = createSwingVisual(load, apply)
         expect(load).not.toHaveBeenCalled()
         await visual.select('detailed')
@@ -50,7 +50,7 @@ describe('visual local da Teia Urbana', () => {
             .fn<() => Promise<() => typeof look>>()
             .mockRejectedValueOnce(new Error('recurso indisponível'))
             .mockResolvedValueOnce(() => look)
-        const apply = vi.fn()
+        const apply = vi.fn<(resource: typeof look | null) => void>()
         const visual = createSwingVisual(load, apply)
         await expect(visual.select('detailed')).rejects.toThrow(
             'recurso indisponível',

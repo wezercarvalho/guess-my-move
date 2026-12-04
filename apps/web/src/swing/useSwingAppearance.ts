@@ -58,7 +58,7 @@ export function useSwingAppearance(
         failed,
         loading:
             enabled && visual === 'detailed' && applied !== visual && ready,
-        select(visual: SwingVisual) {
+        select: (visual: SwingVisual) => {
             setFailed(false)
             setVisual(visual)
         },
