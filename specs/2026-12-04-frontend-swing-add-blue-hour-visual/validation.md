@@ -14,6 +14,17 @@ A medição preliminar do [Clássico em WebGL por software](evidence/baseline-so
 
 A execução completa do orçamento de quadros na GPU de referência permanece pendente. Esta máquina não disponibiliza GPU física ao navegador. O protocolo completo está no [plano](plan.md#protocolo-de-avaliação), e `yarn workspace @guess-my-move/web benchmark:swing-visual` executa os dois percursos. A opção `--software --quick` identifica uma coleta preliminar. Em um desktop com GPU e webcam, usar `--camera-real` sem essas duas opções para executar o protocolo com uma câmera física.
 
+## Comparação preliminar com o renderizador final
+
+[Execução pareada](evidence/comparison-software.json) em Chromium 159, SwiftShader e 1280 × 800, com os dois detectores em CPU e câmera sintética de 640 × 480. Três repetições, um segundo de aquecimento e janelas de coleta de três e quatro segundos.
+
+| Percurso  | Mediana dos p95 do Clássico | Mediana dos p95 do Detalhado |
+| --------- | --------------------------: | ---------------------------: |
+| Curto     |                    1.267 ms |                     1.583 ms |
+| Travessia |                    1.233 ms |                     1.800 ms |
+
+Todas as amostras passaram de 33,3 ms, com apenas duas a cinco amostras por execução. O custo da emulação saturou a medição. Esses dados exercitam o protocolo e servem de diagnóstico local. A medição em GPU física e o aceite do orçamento de quadros continuam pendentes.
+
 ## Evidência funcional revisada
 
 - Os 27 testes direcionados no workspace web passaram. Exercitam seleção e persistência, falha e nova tentativa, descarte de seleção assíncrona obsoleta, recursos reutilizados, sinal de puxão e atribuição de fachadas em toda a geometria de Midtown.
