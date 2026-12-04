@@ -56,6 +56,9 @@ T001 precede mudança no renderizador. O incremento 1 habilita o incremento 2 e 
 
 ## Gate 2 — Plano e tarefas aprovados
 
-- **Status:** pendente
-- **Artefatos para revisão:** [pesquisa](research.md), [plano](plan.md) e [tarefas](tasks.md)
-- **Exceções solicitadas:** nenhuma
+- **Status:** aprovado
+- **Aprovador:** mantenedor, @wezercarvalho
+- **Data:** `2026-12-04`
+- **Artefatos aprovados:** `research.md`, `plan.md` e `tasks.md`
+- **Referência:** autorização de implementar as três issues em um pacote e publicar no piloto, seguida de confirmação explícita dos gates nesta conversa.
+- **Exceções:** nenhuma para iniciar a implementação.

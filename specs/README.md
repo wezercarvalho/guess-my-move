@@ -87,4 +87,4 @@ Procure por título, domínio, capacidade, objetivo ou aliases no frontmatter de
 
 ## Visual Detalhado da Teia Urbana
 
-[`2026-12-04-frontend-swing-add-blue-hour-visual`](2026-12-04-frontend-swing-add-blue-hour-visual/spec.md) — `clarified`; Hora azul em toda a Midtown jogável, com troca local de visual e validação em dois percursos.
+[`2026-12-04-frontend-swing-add-blue-hour-visual`](2026-12-04-frontend-swing-add-blue-hour-visual/spec.md) — `implementing`; Hora azul em toda a Midtown jogável, com troca local de visual e validação em dois percursos.

@@ -360,6 +360,17 @@ ul.swing-keys kbd {
     min-width: 0;
 }
 
+.swing-appearance {
+    min-width: 0;
+}
+
+.swing-appearance small {
+    display: block;
+    max-width: 22ch;
+    margin-top: var(--space-1);
+    color: var(--muted);
+}
+
 .swing-online-lobby input {
     width: 100%;
     min-width: 0;
@@ -987,4 +998,14 @@ body.swing-page .app.app-fill {
 
 .swing-screen[data-preparing='true'] .swing-header__actions {
     flex: none;
+}
+
+.swing-stage[data-gripped='true']::after {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    pointer-events: none;
+    border: 1px solid #9ce9d888;
+    box-shadow: inset 0 -36px 44px -36px #9ce9d8a0;
+    content: '';
 }

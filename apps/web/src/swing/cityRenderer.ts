@@ -39,11 +39,13 @@ import { type MeshData, buildRoofs, buildWalls } from './cityGeometry.js'
 import { CITY_ATMOSPHERE, roadPaintLayers } from './cityVisual.js'
 import { type ScreenPoint } from './reticle.js'
 import { createStreetSigns } from './streetSignsView.js'
+import { createSwingVisual, ropePresentation, type SwingVisual } from './swingVisual.js'
 
 /** O que a tela precisa do desenho 3D: tamanho, um quadro por estado e liberação. */
 export interface SwingRenderer {
     resize(width: number, height: number): void
     render(state: SwingState): void
+    setVisual?(visual: SwingVisual): Promise<boolean>
     setOnline?(room: SwingRoomState | null, playerId: string | null, dt: number): void
     /** Onde um ponto do mundo cai no quadro atual (0 a 1), ou `null` antes do primeiro desenho. */
     project?(point: Vec3): ScreenPoint | null
@@ -126,14 +128,17 @@ function facadeTexture(): CanvasTexture {
 }
 
 /** Chão: calçada escura com as ruas do mapa desenhadas por cima. */
-function groundTexture(city: City): { texture: CanvasTexture; size: number; cx: number; cz: number } {
+function groundTexture(
+    city: City,
+    palette?: { pavement: string; sidewalk: string; asphalt: string; markings: string },
+): { texture: CanvasTexture; size: number; cx: number; cz: number } {
     const { bounds } = city
     const size = Math.max(bounds.maxX - bounds.minX, bounds.maxZ - bounds.minZ) + 2 * GROUND_PAD
     const cx = (bounds.minX + bounds.maxX) / 2
     const cz = (bounds.minZ + bounds.maxZ) / 2
     const { canvas, context } = canvasOf(GROUND_PIXELS)
     const pixelsPerMeter = GROUND_PIXELS / size
-    context.fillStyle = '#34322f'
+    context.fillStyle = palette?.pavement ?? '#34322f'
     context.fillRect(0, 0, GROUND_PIXELS, GROUND_PIXELS)
     context.lineCap = 'round'
     context.lineJoin = 'round'
@@ -147,7 +152,9 @@ function groundTexture(city: City): { texture: CanvasTexture; size: number; cx: 
         for (const road of city.roads) {
             const layer = roadPaintLayers(road.width).find((candidate) => candidate.role === role)
             if (!layer) continue
-            context.strokeStyle = layer.color
+            context.strokeStyle = palette
+                ? role === 'center-line' ? palette.markings : palette[role]
+                : layer.color
             context.lineWidth = Math.max(1, layer.width * pixelsPerMeter)
             context.setLineDash(layer.dashes?.map((value) => value * pixelsPerMeter) ?? [])
             context.beginPath()
@@ -171,6 +178,7 @@ function geometryOf(data: MeshData): BufferGeometry {
     geometry.setAttribute('position', new Float32BufferAttribute(data.positions, 3))
     geometry.setAttribute('color', new Float32BufferAttribute(data.colors, 3))
     geometry.setAttribute('uv', new Float32BufferAttribute(data.uvs, 2))
+    if (data.facadeStyles) geometry.setAttribute('facadeStyle', new Float32BufferAttribute(data.facadeStyles, 1))
     geometry.setIndex(new Uint32BufferAttribute(data.indices, 1))
     return geometry
 }
@@ -217,8 +225,8 @@ export const createThreeRenderer: CreateSwingRenderer = (canvas, city) => {
     }
 
     const sky = skyDome(aurora)
+    const classicSkyMaterial = track(sky.material as MeshBasicMaterial)
     track(sky.geometry)
-    track(sky.material as MeshBasicMaterial)
     scene.add(sky)
 
     const facade = track(facadeTexture())
@@ -321,6 +329,49 @@ export const createThreeRenderer: CreateSwingRenderer = (canvas, city) => {
     })
 
     const onlineScene = createOnlineScene(scene)
+    const classicFog = scene.fog
+
+    async function loadAppearance() {
+        const { BLUE_HOUR, blueHourFacadeMaterial, blueHourSky, blueHourStreetDetails, blueHourWebFeedback } =
+            await import('./blueHourDetail.js')
+        return () => {
+            const resources: { dispose(): void }[] = []
+            const retain = <T extends { dispose(): void }>(value: T): T => {
+                resources.push(value)
+                return value
+            }
+            try {
+                const facade = retain(blueHourFacadeMaterial())
+                const skyMap = retain(blueHourSky())
+                const sky = retain(new MeshBasicMaterial({
+                    map: skyMap, side: BackSide, depthWrite: false, fog: false,
+                }))
+                const details = retain(blueHourStreetDetails(city, index))
+                const groundMap = retain(groundTexture(city, BLUE_HOUR).texture)
+                const feedback = retain(blueHourWebFeedback())
+                const fog = new Fog(BLUE_HOUR.fog, CITY_ATMOSPHERE.fogNear, CITY_ATMOSPHERE.fogFar)
+                return { facade, sky, details, groundMap, fog, feedback, palette: BLUE_HOUR, dispose() {
+                    for (const resource of resources.reverse()) resource.dispose()
+                } }
+            } catch (error) {
+                for (const resource of resources.reverse()) resource.dispose()
+                throw error
+            }
+        }
+    }
+
+    let look: ReturnType<Awaited<ReturnType<typeof loadAppearance>>> | null = null
+    const visuals = createSwingVisual(loadAppearance, (next) => {
+        if (look) scene.remove(look.details.group, look.feedback.group)
+        look = next
+        if (next) scene.add(next.details.group, next.feedback.group)
+        walls.material = next?.facade ?? wallMaterial
+        sky.material = next?.sky ?? classicSkyMaterial
+        streets.material.map = next?.groundMap ?? ground.texture
+        roofMaterial.color.set(next?.palette.roof ?? 0xffffff)
+        base.material.color.set(next?.palette.pavement ?? new Color(0.15, 0.15, 0.17))
+        scene.fog = next?.fog ?? classicFog
+    })
 
     const projected = new Vector3()
     const up = new Vector3(0, 1, 0)
@@ -331,6 +382,7 @@ export const createThreeRenderer: CreateSwingRenderer = (canvas, city) => {
 
     return {
         setOnline: (room, playerId, dt) => onlineScene.update(room, playerId, dt),
+        setVisual: (visual) => aurora ? Promise.resolve(false) : visuals.select(visual),
         resize(width, height) {
             renderer.setSize(width, height, false)
             camera.aspect = width / Math.max(1, height)
@@ -352,10 +404,13 @@ export const createThreeRenderer: CreateSwingRenderer = (canvas, city) => {
             camera.rotation.set(pitch, -yaw, roll, 'YXZ')
             sky.position.copy(camera.position)
             signs.update(position, yaw)
+            look?.details.update(position)
 
             const ahead = forwardFromAngles(yaw, pitch)
+            const time = look ? performance.now() : 0
             ropes.forEach((rope, slot) => {
                 const web = webs.find((candidate) => candidate.side === slot - 1)
+                look?.feedback.update(slot, web, camera, time)
                 if (!web) {
                     rope.visible = false
                     return
@@ -372,7 +427,12 @@ export const createThreeRenderer: CreateSwingRenderer = (canvas, city) => {
                 const length = direction.length()
                 rope.visible = length > 0.01
                 rope.position.copy(from).addScaledVector(direction, 0.5)
-                rope.scale.set(1, length, 1)
+                const presentation = ropePresentation(web, look !== null)
+                const width = presentation === 'pulling' ? .72 : presentation === 'swinging' ? .48 : 1
+                rope.material = look && presentation !== 'classic'
+                    ? (presentation === 'pulling' ? look.feedback.pulling : look.feedback.swinging)
+                    : ropeMaterial
+                rope.scale.set(width, length, width)
                 rope.quaternion.copy(orientation.setFromUnitVectors(up, direction.normalize()))
             })
             renderer.render(scene, camera)
@@ -389,6 +449,7 @@ export const createThreeRenderer: CreateSwingRenderer = (canvas, city) => {
 
         dispose() {
             onlineScene.dispose()
+            visuals.dispose()
             for (const item of disposables) item.dispose()
         },
     }

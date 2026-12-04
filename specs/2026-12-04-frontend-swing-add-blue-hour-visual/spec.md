@@ -7,7 +7,7 @@ domain: frontend
 capability: swing
 objective: add-blue-hour-visual
 summary: Oferecer Hora azul em toda a Midtown jogável com troca local entre Clássico e Detalhado.
-status: clarified
+status: implementing
 owners:
     - wezercarvalho
 reviewers: []

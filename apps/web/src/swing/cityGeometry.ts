@@ -7,6 +7,7 @@ export interface MeshData {
     colors: Float32Array
     uvs: Float32Array
     indices: Uint32Array
+    facadeStyles?: Float32Array
 }
 
 /** Largura e altura, em metros, de uma janela na textura de fachada. */
@@ -56,8 +57,12 @@ function signedArea(ring: readonly number[]): number {
     return area / 2
 }
 
+export function facadeStyle(buildingId: number): 0 | 1 {
+    return buildingId % 5 < 2 ? 1 : 0
+}
+
 function wallsOf(building: CityBuilding, id: number, out: number[][], aurora = false): void {
-    const [positions, colors, uvs, indices] = out as [number[], number[], number[], number[]]
+    const [positions, colors, uvs, indices, facadeStyles] = out as [number[], number[], number[], number[], number[]]
     const { ring, height } = building
     const tint: readonly [number, number, number] = aurora ? ([[0.16,0.85,0.9],[0.9,0.24,0.6],[0.45,0.32,0.95],[0.2,0.7,0.6]][id % 4] as [number,number,number]) : tintOf(id)
     const outward = signedArea(ring) > 0 ? 1 : -1
@@ -81,6 +86,7 @@ function wallsOf(building: CityBuilding, id: number, out: number[][], aurora = f
         positions.push(ax, 0, az, bx, 0, bz, bx, height, bz, ax, height, az)
         uvs.push(u0, 0, u1, 0, u1, v1, u0, v1)
         for (const level of [0.6, 0.6, 1, 1]) {
+            facadeStyles.push(facadeStyle(id))
             colors.push(tint[0] * shade * level, tint[1] * shade * level, tint[2] * shade * level)
         }
         indices.push(base, base + 1, base + 2, base, base + 2, base + 3)
@@ -90,11 +96,11 @@ function wallsOf(building: CityBuilding, id: number, out: number[][], aurora = f
 
 /** Paredes de todos os prédios: um quadrilátero por aresta, com u em metros de perímetro. */
 export function buildWalls(city: City): MeshData {
-    const out: number[][] = [[], [], [], []]
+    const out: number[][] = [[], [], [], [], []]
     city.buildings.forEach((building, id) => {
         wallsOf(building, id, out, city.visual?.theme === 'aurora')
     })
-    return finish(out[0] ?? [], out[1] ?? [], out[2] ?? [], out[3] ?? [])
+    return { ...finish(out[0] ?? [], out[1] ?? [], out[2] ?? [], out[3] ?? []), facadeStyles: Float32Array.from(out[4] ?? []) }
 }
 
 /** Telhados: a pegada triangulada na altura do prédio, em cor lisa. */
