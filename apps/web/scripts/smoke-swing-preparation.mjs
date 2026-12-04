@@ -141,12 +141,16 @@ try{
     await prepareWithKeyboard(page)
     await page.getByText('Pronto', { exact: true }).waitFor()
     await prepareWithKeyboard(guest)
-    const playerReady = guest.getByRole('button', { name: 'Estou pronto', exact: true })
-    if (await playerReady.count()) {
-        await playerReady.evaluate(button => {
-            if (!button.disabled && button.textContent.trim() === 'Estou pronto') button.click()
-        })
-    }
+    await guest.waitForFunction(() => {
+        if (document.body.textContent.includes('Coletem juntos')) return true
+        return Array.from(document.querySelectorAll('button')).some(button =>
+            ['Estou pronto', 'Ainda não estou pronto'].includes(button.textContent.trim()) && !button.disabled)
+    })
+    await guest.evaluate(() => {
+        const unconfirmed = Array.from(document.querySelectorAll('button')).find(button =>
+            button.textContent.trim() === 'Estou pronto' && !button.disabled)
+        unconfirmed?.click()
+    })
     await page.getByText(/Coletem juntos/).first().waitFor()
     await guest.getByText(/Coletem juntos/).first().waitFor()
     await page.getByText(/Midtown Manhattan · Nova York/).waitFor()
