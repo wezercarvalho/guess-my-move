@@ -549,26 +549,28 @@ describe('MarblesScreen: vez do bot', () => {
 })
 
 describe('MarblesScreen: controle de tiro e fim de partida', () => {
-    it('o controle de tiro é um segmentado com a pinça marcada e o estalo como alpha', () => {
+    it('o controle de tiro é um segmentado com a pinça marcada e as duas mãos estáveis, sem estalo', () => {
         renderScreen(harness())
         fireEvent.click(screen.getByText('Opções de tiro'))
         const group = screen.getByRole('group', { name: /controle de tiro/i })
         expect(within(group).getByRole('radio', { name: /pinça/i })).toBeChecked()
-        const flick = within(group).getByRole('radio', { name: /estalo/i })
-        expect(flick).not.toBeChecked()
-        expect(flick.closest('label')).toHaveTextContent(/alpha/i)
+        const twoHand = within(group).getByRole('radio', { name: /duas mãos/i })
+        expect(twoHand).not.toBeChecked()
+        expect(group).not.toHaveTextContent(/alpha|estalo/i)
+        expect(within(group).getAllByRole('radio')).toHaveLength(2)
     })
 
-    it('trocar para o estalo mostra as linhas do estalo na depuração', async () => {
+    it('trocar para as duas mãos mostra as linhas das duas mãos na depuração', async () => {
         const h = harness()
         renderScreen(h)
         await activateCamera()
         fireEvent.click(screen.getByRole('button', { name: /depuração/i }))
-        expect(screen.queryByText('Velocidade da abertura')).not.toBeInTheDocument()
+        expect(screen.queryByText('Mão esquerda (força)')).not.toBeInTheDocument()
         fireEvent.click(screen.getByText('Opções de tiro'))
-        fireEvent.click(screen.getByRole('radio', { name: /estalo/i }))
-        expect(screen.getByText('Velocidade da abertura')).toBeInTheDocument()
-        expect(screen.getByText('Força do último estalo')).toBeInTheDocument()
+        fireEvent.click(screen.getByRole('radio', { name: /duas mãos/i }))
+        expect(screen.getByText('Mão esquerda (força)')).toBeInTheDocument()
+        expect(screen.getByText('Mão direita (direção)')).toBeInTheDocument()
+        expect(screen.getByText('Último tiro solto por')).toBeInTheDocument()
     })
 
     it('ao terminar, oferece Jogar de novo e Trocar de modo', async () => {

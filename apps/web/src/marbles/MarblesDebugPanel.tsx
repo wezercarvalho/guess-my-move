@@ -1,21 +1,50 @@
-import { type MarblesDebug, type ShotControl } from './marblesController.js'
+import { type HandSide, type ReleaseTrigger } from '@guess-my-move/marbles'
+import { Fragment } from 'react'
+
+import {
+    type DebugHand,
+    type MarblesDebug,
+    type ShotControl,
+    type TwoHandAimView,
+} from './marblesController.js'
 
 const DASH = '—'
 
 const yesNo = (value: boolean) => (value ? 'sim' : 'não')
 const millis = (value: number | null) => (value === null ? DASH : `${Math.round(value)} ms`)
 
+const SIDE_LABEL: Record<HandSide, string> = { left: 'Mão esquerda (força)', right: 'Mão direita (direção)' }
+
+const TRIGGER_LABEL: Record<ReleaseTrigger, string> = { thumb: 'joinha', snap: 'estalo (punho → joinha)' }
+
+/** Como uma mão foi lida: rótulo bruto do MediaPipe e gesto com a pontuação. */
+function handText(hand: DebugHand | undefined): string {
+    if (!hand) return 'não vista'
+    const gesture = hand.gesture ? `${hand.gesture.name} (${Math.round(hand.gesture.score * 100)}%)` : 'sem gesto'
+    return `vista · MediaPipe ${hand.label ?? '?'} · ${gesture}`
+}
+
+/** Ângulo da seta em graus, 0° para a direita e 90° para cima, como o jogador vê. */
+function degrees(direction: TwoHandAimView['direction']): string {
+    if (!direction) return DASH
+    const angle = Math.round((Math.atan2(-direction.y, direction.x) * 180) / Math.PI)
+    return `${angle}°`
+}
+
 /**
  * Painel de depuração das bolinhas: o que o detector está lendo, para calibrar
- * a pinça e o estalo. Apenas números locais; nada é enviado nem gravado.
+ * a pinça e as duas mãos. Apenas números locais; nada é enviado nem gravado.
  */
 export function MarblesDebugPanel({
     debug,
     shotControl = 'pinch',
+    controls = null,
 }: {
     debug: MarblesDebug
     shotControl?: ShotControl
+    controls?: TwoHandAimView | null
 }) {
+    const { hands, lastTrigger } = debug.twoHand
     return (
         <section aria-labelledby="marbles-debug-heading" className="debug-panel">
             <h2 id="marbles-debug-heading">Depuração</h2>
@@ -50,35 +79,26 @@ export function MarblesDebugPanel({
                 <dd>{millis(debug.medianMs)}</dd>
                 <dt>Latência p95</dt>
                 <dd>{millis(debug.p95Ms)}</dd>
-                {shotControl === 'flick' && (
+                {shotControl === 'twoHand' && (
                     <>
-                        <dt>Armado</dt>
-                        <dd>{yesNo(debug.flick.armed)}</dd>
-                        <dt>Gesto reconhecido</dt>
-                        <dd>
-                            {debug.flick.gesture === null
-                                ? DASH
-                                : `${debug.flick.gesture.name} (${Math.round(debug.flick.gesture.score * 100)}%)`}
+                        {(['left', 'right'] as const).map((side) => (
+                            <Fragment key={side}>
+                                <dt>{SIDE_LABEL[side]}</dt>
+                                <dd data-testid={`debug-hand-${side}`}>
+                                    {handText(hands.find((hand) => hand.side === side))}
+                                </dd>
+                            </Fragment>
+                        ))}
+                        <dt>Mãos sem lateralidade</dt>
+                        <dd>{hands.filter((hand) => hand.side === null).length}</dd>
+                        <dt>Força</dt>
+                        <dd>{controls ? `${Math.round(controls.power * 100)}%` : DASH}</dd>
+                        <dt>Direção</dt>
+                        <dd>{degrees(controls?.direction ?? null)}</dd>
+                        <dt>Último tiro solto por</dt>
+                        <dd data-testid="debug-last-trigger">
+                            {lastTrigger === null ? DASH : TRIGGER_LABEL[lastTrigger]}
                         </dd>
-                        <dt>Velocidade da abertura</dt>
-                        <dd>
-                            {debug.flick.lastOpenSpeed === null
-                                ? DASH
-                                : `${debug.flick.lastOpenSpeed.toLocaleString('pt-BR', {
-                                      maximumFractionDigits: 1,
-                                      minimumFractionDigits: 1,
-                                  })} razão/s`}
-                        </dd>
-                        <dt>Duração da subida</dt>
-                        <dd>{millis(debug.flick.lastRiseMs)}</dd>
-                        <dt>Força do último estalo</dt>
-                        <dd>
-                            {debug.flick.lastPower === null
-                                ? DASH
-                                : `${Math.round(debug.flick.lastPower * 100)}%`}
-                        </dd>
-                        <dt>Resultado do último estalo</dt>
-                        <dd aria-live="polite">{debug.flick.lastResult ?? DASH}</dd>
                     </>
                 )}
             </dl>

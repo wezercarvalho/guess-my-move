@@ -131,9 +131,9 @@ describe('drawField', () => {
         drawField(canvas, {
             ...base,
             aim: {
+                kind: 'pinch',
                 pinch: { x: 50, y: 300 },
                 shot: { velocity: { x: 500, y: 0 }, power: 0.45 },
-                direction: null,
             },
         })
         const arcs = (context.arc.mock.calls as unknown as number[][]).map(
@@ -174,22 +174,33 @@ describe('drawField', () => {
         )
     })
 
-    it('no estalo armado, desenha a seta de direção da mão, sem elástico da pinça', () => {
+    it('nas duas mãos, desenha a seta na direção apontada, maior com mais força, sem elástico da pinça', () => {
+        const tipFor = (power: number) => {
+            const { canvas, context } = stubCanvas()
+            drawField(canvas, {
+                ...base,
+                aim: { kind: 'twoHand', direction: { x: 0, y: -1 }, power },
+            })
+            const lines = context.lineTo.mock.calls as unknown as number[][]
+            // Haste e as duas pontas da seta.
+            expect(lines.length).toBe(3)
+            expect(context.arc).not.toHaveBeenCalledWith(150, 300, 9, 0, Math.PI * 2)
+            return lines[1]
+        }
+        const weak = tipFor(0.1)
+        const strong = tipFor(0.9)
+        expect(weak[0]).toBeCloseTo(150, 6)
+        expect(weak[1]).toBeLessThan(300)
+        expect(strong[1]).toBeLessThan(weak[1])
+    })
+
+    it('nas duas mãos sem direção apontada, não desenha seta', () => {
         const { canvas, context } = stubCanvas()
         drawField(canvas, {
             ...base,
-            aim: {
-                pinch: { x: 150, y: 300 },
-                shot: null,
-                direction: { x: 0, y: -1 },
-            },
+            aim: { kind: 'twoHand', direction: null, power: 0.8 },
         })
-        const lines = context.lineTo.mock.calls as unknown as number[][]
-        // Haste e as duas pontas da seta.
-        expect(lines.length).toBe(3)
-        const tip = lines[1]
-        expect(tip[0]).toBeCloseTo(150, 6)
-        expect(tip[1]).toBeLessThan(300)
+        expect(context.lineTo).not.toHaveBeenCalled()
     })
 
     it('desenha o círculo do modo Triângulo quando há decoração de círculo', () => {
