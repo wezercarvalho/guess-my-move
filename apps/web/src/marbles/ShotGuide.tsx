@@ -1,20 +1,22 @@
-import { type Mode, type Opponent } from '@guess-my-move/marbles'
+import { type FlickPhase, type Mode, type Opponent } from '@guess-my-move/marbles'
 
 import { Steps } from '../design/index.js'
 import { STEPS, currentStep, guideHint, rulesText } from './guideSteps.js'
-import { type ShotControl, type TwoHandAimView } from './marblesController.js'
+import { type FlickOutcome, type ShotControl } from './marblesController.js'
 
 export interface ShotGuideProps {
     mode: Mode
+    modeId: string
     opponent: Opponent
     shotControl: ShotControl
     /** É a vez do jogador e a câmera está pronta. */
     ready: boolean
-    /** Há mira da pinça em andamento. */
+    /** Há mira em andamento. */
     aiming: boolean
+    flickPhase: FlickPhase
     shotReady: boolean
-    /** Força e direção das duas mãos. */
-    controls: TwoHandAimView | null
+    handVisible: boolean
+    lastResult: FlickOutcome | null
 }
 
 /**
@@ -24,15 +26,18 @@ export interface ShotGuideProps {
  */
 export function ShotGuide({
     mode,
+    modeId,
     opponent,
     shotControl,
     ready,
     aiming,
+    flickPhase,
     shotReady,
-    controls,
+    handVisible,
+    lastResult,
 }: ShotGuideProps) {
-    const step = currentStep({ shotControl, ready, aiming, shotReady, controls })
-    const hint = guideHint({ shotControl, ready, controls })
+    const step = currentStep({ shotControl, ready, aiming, flickPhase, shotReady })
+    const hint = guideHint({ shotControl, modeId, ready, aiming, handVisible, lastResult })
     return (
         <div className="shot-guide">
             <p className="guide-rules" data-testid="guide-rules">

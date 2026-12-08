@@ -171,24 +171,6 @@ describe('detectAll (várias mãos)', () => {
         expect(tracker.detect(video, 2)?.landmarks[0]?.x).toBe(0.2)
     })
 
-    it('devolve a lateralidade bruta do MediaPipe de cada mão, quando informada', async () => {
-        const detectForVideo = vi.fn(() => ({
-            landmarks: [hand(0.2), hand(0.8), hand(0.5)],
-            handedness: [
-                [{ categoryName: 'Right', score: 0.97 }],
-                [{ categoryName: 'Left', score: 0.95 }],
-                [{ categoryName: 'Ambidestra', score: 0.5 }],
-            ],
-        }))
-        const loader: MediaPipeLoader = {
-            load: vi.fn().mockResolvedValue({}),
-            create: vi.fn().mockResolvedValue({ detectForVideo, close: vi.fn() }),
-        }
-        const tracker = await createMediaPipeHandTracker(loader)
-        const hands = tracker.detectAll?.(video, 1) ?? []
-        expect(hands.map((h) => h.handedness)).toEqual(['Right', 'Left', undefined])
-    })
-
     it('sem mãos devolve lista vazia', async () => {
         const mp = landmarker([])
         const loader: MediaPipeLoader = {

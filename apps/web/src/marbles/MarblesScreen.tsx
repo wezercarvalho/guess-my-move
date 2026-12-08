@@ -12,14 +12,14 @@ import {
     SegmentedControl,
     useDrawer,
 } from '../design/index.js'
-import { HandOverlay } from '../round/HandOverlayView.js'
+import { HandOverlay } from '../round/HandOverlay.js'
 import { PrivacyNotice } from '../shared/PrivacyNotice.js'
 import { BOT_LEVEL_LABEL } from './botOptions.js'
 import { MarblesAppearance } from './MarblesAppearance.js'
 import { MarblesDebugPanel } from './MarblesDebugPanel.js'
 import { MarblesPlayfield } from './MarblesPlayfield.js'
 import { MarblesResult } from './MarblesResult.js'
-import { type MatchView, type TwoHandAimView } from './marblesController.js'
+import { type MatchView } from './marblesController.js'
 import { MarblesSetup, ShotControlSelection } from './MarblesSetup.js'
 import { MultiplayerLobby } from './MultiplayerLobby.js'
 import {
@@ -71,15 +71,6 @@ function isOwnTurn(game: MarblesGameView): boolean {
     )
 }
 
-/** O que falta no tiro com as duas mãos: mãos à vista, força, direção e o joinha. */
-function twoHandStatus(controls: TwoHandAimView | null): string {
-    if (!controls || (!controls.leftVisible && !controls.rightVisible))
-        return 'Mostre as duas mãos para a câmera.'
-    if (controls.releasing) return 'Soltando…'
-    if (!controls.direction) return 'Aponte com o indicador da mão direita.'
-    return 'Força e direção prontas. Faça joinha 👍 para soltar.'
-}
-
 function statusText(game: MarblesGameView): string {
     if (game.playType === 'online') {
         const { room, connection } = game.multiplayer
@@ -118,14 +109,17 @@ function statusText(game: MarblesGameView): string {
             if (game.cameraFailed) return 'Libere o acesso à câmera para jogar.'
             if (game.trackerStatus !== 'ready')
                 return 'Sua vez. Ative a câmera para jogar.'
-            if (game.shotControl === 'twoHand')
-                return `Sua vez. ${twoHandStatus(game.controls)}`
             if (!game.debug.handVisible)
                 return 'Sua vez. Mostre a mão inteira para a câmera.'
-            if (game.aim?.kind !== 'pinch') return 'Sua vez. Feche a pinça.'
-            return game.aim.shot
-                ? 'Mira pronta. Abra os dedos.'
-                : 'Mirando: afaste mais a mão.'
+            if (!game.aim)
+                return game.shotControl === 'flick'
+                    ? 'Sua vez. Feche a mão.'
+                    : 'Sua vez. Feche a pinça.'
+            return game.shotControl === 'flick'
+                ? 'Armado. Mire e estique o polegar.'
+                : game.aim.shot
+                  ? 'Mira pronta. Abra os dedos.'
+                  : 'Mirando: afaste mais a mão.'
         }
     }
     if (game.failureReason)
@@ -142,16 +136,18 @@ function statusText(game: MarblesGameView): string {
         case 'player-turn':
             if (game.trackerStatus !== 'ready')
                 return 'Ative a câmera para jogar.'
-            if (game.shotControl === 'twoHand')
-                return twoHandStatus(game.controls)
             if (!game.debug.handVisible)
                 return 'Mostre a mão inteira para a câmera.'
-            if (game.aim?.kind === 'pinch') {
+            if (game.aim) {
+                if (game.shotControl === 'flick')
+                    return 'Armado. Mire e estique o polegar.'
                 return game.aim.shot
                     ? 'Mira pronta. Abra os dedos.'
                     : 'Mirando: afaste mais a mão.'
             }
-            return 'Sua vez. Feche a pinça.'
+            return game.shotControl === 'flick'
+                ? 'Sua vez. Feche a mão.'
+                : 'Sua vez. Feche a pinça.'
         case 'opponent-turn':
             return match.opponent === 'bot'
                 ? 'Vez do bot…'
@@ -296,12 +292,15 @@ export function MarblesScreen({
     const guide = (
         <ShotGuide
             mode={guideMode}
+            modeId={match?.modeId ?? game.modeId}
             opponent={match?.opponent ?? game.opponent}
             shotControl={game.shotControl}
             ready={ready}
-            aiming={game.aim?.kind === 'pinch'}
-            shotReady={game.aim?.kind === 'pinch' && game.aim.shot !== null}
-            controls={game.controls}
+            aiming={game.aim !== null}
+            flickPhase={game.debug.flick.phase}
+            shotReady={game.aim?.shot != null}
+            handVisible={game.debug.handVisible}
+            lastResult={game.debug.flick.lastResult}
         />
     )
 
@@ -579,7 +578,6 @@ export function MarblesScreen({
                 <MarblesDebugPanel
                     debug={game.debug}
                     shotControl={game.shotControl}
-                    controls={game.controls}
                 />
             </DrawerPanel>
         </div>

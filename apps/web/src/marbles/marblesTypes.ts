@@ -3,34 +3,35 @@ import type {
     BotLevel,
     BotPlanner,
     Competitor,
+    FlickPhase,
     FieldDecor,
-    HandSide,
+    HandGesture,
     MatchPhase,
     ModeId,
     Opponent,
     Outcome,
-    ReleaseTrigger,
-    ShotMissing,
     Vec,
 } from '@guess-my-move/marbles'
 import type {
-    HandTracker,
-    MediaPipeHandedness,
+    CreateHandTracker,
     TrackerDelegate,
 } from '../tracker/handTracker.js'
 import type { MultiplayerSnapshot } from './multiplayerClient.js'
 
 export type MarblesTrackerStatus = 'idle' | 'loading' | 'ready' | 'error'
 
-/** Modo de tiro: a pinça com arrasto (padrão) ou as duas mãos (força e direção separadas). */
-export type ShotControl = 'pinch' | 'twoHand'
+/** Modo de tiro: a pinça com arrasto (padrão) ou o estalo do polegar (alpha). */
+export type ShotControl = 'pinch' | 'flick'
 
 export type PlayType = 'local' | 'online'
 
+/** O que aconteceu no último estalo, para a depuração. */
+export type FlickOutcome =
+    'disparado' | 'fraco demais' | 'não sustentado' | 'mão aberta' | 'sem mira'
+
 /** Dependências do controlador; em testes, o relógio e os quadros são controlados. */
 export interface MarblesEnv {
-    /** Cria o detector para uma mão (pinça) ou duas (duas mãos). */
-    createTracker: (maxHands: 1 | 2) => Promise<HandTracker>
+    createTracker: CreateHandTracker
     requestFrame: (callback: () => void) => number
     cancelFrame: (handle: number) => void
     /** Relógio monotônico em ms. */
@@ -47,15 +48,6 @@ export interface MarblesSurfaces {
     getOverlay: () => HTMLCanvasElement | null
 }
 
-/** Uma mão lida no quadro, para a depuração. */
-export interface DebugHand {
-    /** Lado do jogador; `null` quando o MediaPipe não informou a lateralidade. */
-    side: HandSide | null
-    /** Rótulo bruto do MediaPipe. */
-    label: MediaPipeHandedness | null
-    gesture: { name: string; score: number } | null
-}
-
 /** Números do painel de depuração. */
 export interface MarblesDebug {
     delegate: TrackerDelegate | null
@@ -66,37 +58,23 @@ export interface MarblesDebug {
     cameraFps: number | null
     medianMs: number | null
     p95Ms: number | null
-    twoHand: {
-        hands: readonly DebugHand[]
-        /** Gesto que soltou o último tiro: joinha simples ou estalo. */
-        lastTrigger: ReleaseTrigger | null
+    flick: {
+        armed: boolean
+        phase: FlickPhase
+        gesture: HandGesture | null
+        lastOpenSpeed: number | null
+        lastRiseMs: number | null
+        lastPower: number | null
+        lastResult: FlickOutcome | null
     }
 }
 
-/** Mira da pinça em andamento: o campo desenha o elástico e a seta. */
-export interface PinchAimView {
-    kind: 'pinch'
+/** Mira em andamento, exposta à tela para o campo desenhar o elástico/seta. */
+export interface AimView {
     pinch: Vec
     shot: { velocity: Vec; power: number } | null
-}
-
-/** Controle das duas mãos: força da esquerda, direção da direita e o joinha. */
-export interface TwoHandAimView {
-    kind: 'twoHand'
-    /** Força de 0 a 1. */
-    power: number
-    /** Direção unitária no campo; `null` enquanto não apontou nesta vez. */
     direction: Vec | null
-    leftVisible: boolean
-    rightVisible: boolean
-    /** Joinha em andamento. */
-    releasing: boolean
-    /** O que faltou no último joinha. */
-    missing: ShotMissing | null
 }
-
-/** Mira exposta à tela, conforme o controle de tiro. */
-export type AimView = PinchAimView | TwoHandAimView
 
 /** Próximo tiro anunciado do adversário antes de ser aplicado. */
 export interface OpponentIntent {
@@ -140,8 +118,6 @@ export interface MarblesSnapshot {
     failureReason: string | null
     /** A partida em andamento; `null` enquanto na tela de escolha. */
     match: MatchView | null
-    /** Duas mãos: força e direção sempre que a câmera lê (barra de força e guia). */
-    controls: TwoHandAimView | null
     /** Mira em andamento (só na vez do jogador). */
     aim: AimView | null
     /** Próximo tiro do adversário enquanto a prévia curta está visível. */

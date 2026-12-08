@@ -5,7 +5,6 @@ import {
     createMediaPipeHandTracker,
     delegatePreferenceFromSearch,
     realGestureLoader,
-    realTwoHandGestureLoader,
 } from '../tracker/mediapipeTracker.js'
 import {
     type MarblesEnv,
@@ -55,9 +54,9 @@ function resolveEnv(deps: MarblesDeps | undefined): MarblesEnv {
     return {
         createTracker:
             deps?.createTracker ??
-            ((maxHands) =>
+            (() =>
                 createMediaPipeHandTracker(
-                    maxHands === 2 ? realTwoHandGestureLoader : realGestureLoader,
+                    realGestureLoader,
                     delegatePreferenceFromSearch(window.location.search),
                 )),
         requestFrame:

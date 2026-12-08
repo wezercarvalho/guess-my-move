@@ -9,6 +9,19 @@ export {
     createAimController,
 } from './aim/index.js'
 export {
+    DEFAULT_FLICK,
+    type FlickConfig,
+    type FlickDetector,
+    type FlickPhase,
+    type FlickReading,
+    type FlickRelease,
+    type FlickPower,
+    type FlickVerdict,
+    type HandGesture,
+    createFlickDetector,
+    flickPower,
+} from './flick.js'
+export {
     BOT_LEVELS,
     type BotConfig,
     type BotLevel,
@@ -105,21 +118,6 @@ export {
     pinchRatio,
 } from './pinch.js'
 export { DEFAULT_SHOT, type Shot, type ShotConfig, computeShot } from './shot.js'
-export {
-    DEFAULT_TWO_HAND,
-    type HandPoint,
-    type HandSide,
-    type LabeledHand,
-    type ReleaseTrigger,
-    type ShotMissing,
-    type TwoHandConfig,
-    type TwoHandFire,
-    type TwoHandFrame,
-    type TwoHandReading,
-    type TwoHandShot,
-    createTwoHandShot,
-    shotVelocity,
-} from './twoHand.js'
 export {
     type BeteConfig as BeteModeConfig,
     DEFAULT_BETE_CONFIG,

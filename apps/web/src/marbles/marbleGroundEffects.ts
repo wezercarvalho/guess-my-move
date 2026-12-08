@@ -25,18 +25,7 @@ interface EffectTiming {
 
 type GroundEffect = (Trail | Burst) & EffectTiming
 
-/** Sulco deixado pela bolita na terra; não esmaece até o chão ser limpo. */
-interface Mark {
-    from: Vec
-    to: Vec
-    intensity: number
-}
-
 const MAX_EFFECTS = 42
-/** Teto de sulcos por chão; acima dele, os mais antigos saem primeiro. */
-const MAX_MARKS = 1500
-export const MARK_COLOR = '#4a2a0c'
-export const TRAIL_COLOR = '#59320e'
 const STRONG_LAUNCH_SPEED = 650
 const STRONG_IMPACT_SPEED = 420
 const IMPACT_POSITION_MARGIN = 12
@@ -134,17 +123,13 @@ function wallImpact(previous: Body, current: Body): Impact | null {
 
 export class MarbleGroundEffects {
     private effects: GroundEffect[] = []
-    private marks: Mark[] = []
 
     clear(): void {
         this.effects = []
-        this.marks = []
     }
 
     trail(from: Vec, body: Body, now: number): void {
         const intensity = intensityFor(Math.hypot(body.vel.x, body.vel.y))
-        if (this.marks.length === MAX_MARKS) this.marks.shift()
-        this.marks.push({ from, to: body.pos, intensity })
         this.add({
             kind: 'trail',
             from,
@@ -207,9 +192,7 @@ export class MarbleGroundEffects {
         return this.effects.length > 0
     }
 
-    /** Desenha os sulcos permanentes e, por cima, os efeitos que ainda estão visíveis. */
     paint(context: CanvasRenderingContext2D, now: number): void {
-        this.paintMarks(context)
         if (!this.hasVisibleEffects(now)) return
         context.save()
         context.lineCap = 'round'
@@ -219,7 +202,7 @@ export class MarbleGroundEffects {
             if (effect.kind === 'trail') {
                 const { from, to, intensity } = effect
                 context.globalAlpha = fade * (0.13 + 0.48 * intensity)
-                context.strokeStyle = TRAIL_COLOR
+                context.strokeStyle = '#59320e'
                 context.lineWidth = 1 + 4 * intensity
                 context.beginPath()
                 context.moveTo(from.x, from.y + 1)
@@ -240,23 +223,6 @@ export class MarbleGroundEffects {
             } else {
                 this.paintBurst(context, effect, age)
             }
-        }
-        context.restore()
-    }
-
-    /** Sulcos discretos e sem esmaecer; a ponta reta evita contas escuras nas emendas. */
-    private paintMarks(context: CanvasRenderingContext2D): void {
-        if (this.marks.length === 0) return
-        context.save()
-        context.lineCap = 'butt'
-        context.strokeStyle = MARK_COLOR
-        for (const { from, to, intensity } of this.marks) {
-            context.globalAlpha = 0.1 + 0.2 * intensity
-            context.lineWidth = 1.5 + 3 * intensity
-            context.beginPath()
-            context.moveTo(from.x, from.y + 1)
-            context.lineTo(to.x, to.y + 1)
-            context.stroke()
         }
         context.restore()
     }
