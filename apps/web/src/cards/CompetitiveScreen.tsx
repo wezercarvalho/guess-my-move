@@ -5,7 +5,7 @@ import { useCamera } from '../camera/useCamera.js'
 import { CardView } from '../card/CardView.js'
 import { Notice } from '../design/index.js'
 import { useI18n } from '../i18n/locale.js'
-import { HandOverlay } from '../round/HandOverlay.js'
+import { HandOverlay } from '../round/HandOverlayView.js'
 import {
     createMediaPipeHandTracker,
     delegatePreferenceFromSearch,

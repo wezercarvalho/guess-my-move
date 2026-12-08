@@ -14,7 +14,7 @@ import {
     Steps,
     useDrawer,
 } from '../design/index.js'
-import { HandOverlay } from '../round/HandOverlay.js'
+import { HandOverlay } from '../round/HandOverlayView.js'
 import { PrivacyNotice } from '../shared/PrivacyNotice.js'
 import { ChordDiagram } from './ChordDiagram.js'
 import { GuitarDebugPanel } from './GuitarDebugPanel.js'
