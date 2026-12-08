@@ -8,15 +8,7 @@ export interface TrackedHand {
     landmarks: readonly HandLandmark[]
     /** Gesto pronto reconhecido (só quando o detector é o reconhecedor de gestos). */
     gesture?: { name: string; score: number } | null
-    /**
-     * Lateralidade bruta do MediaPipe (`Left`/`Right`), rotulada como se a imagem
-     * fosse espelhada; quem consome converte para o lado do jogador.
-     */
-    handedness?: MediaPipeHandedness
 }
-
-/** Rótulo de lateralidade devolvido pelo MediaPipe. */
-export type MediaPipeHandedness = 'Left' | 'Right'
 
 /**
  * Detector de mão por quadro de vídeo. A interface isola o MediaPipe: a tela e

@@ -9,12 +9,7 @@ import {
 } from '@guess-my-move/marbles'
 import { describe, expect, it, vi } from 'vitest'
 
-import {
-    CLOSED_RATIO,
-    OPEN_RATIO,
-    aimingHands,
-    pinchHand,
-} from '../test-utils/fakeHand.js'
+import { CLOSED_RATIO, OPEN_RATIO, pinchHand } from '../test-utils/fakeHand.js'
 import { type HandTracker, type TrackedHand } from '../tracker/handTracker.js'
 import {
     MarblesController,
@@ -26,7 +21,7 @@ import { type MultiplayerSnapshot } from './multiplayerClient.js'
 /** Relógio, quadros de vídeo e detector controlados pelo teste. */
 function harness(
     options: {
-        createTracker?: (maxHands: 1 | 2) => Promise<HandTracker>
+        createTracker?: () => Promise<HandTracker>
         /** Sem semente fixa: o bot sorteia uma por partida (comportamento real). */
         randomSeed?: boolean
         createBot?: (level: BotLevel) => BotPlanner
@@ -36,7 +31,6 @@ function harness(
     let queued: (() => void) | null = null
     const media = { currentTime: 0 }
     let next: TrackedHand | null = null
-    let nextAll: TrackedHand[] = []
 
     const video = {
         readyState: 4,
@@ -49,11 +43,9 @@ function harness(
 
     const detect = vi.fn((): TrackedHand | null => next)
     const close = vi.fn()
-    const detectAll = vi.fn((): TrackedHand[] => nextAll)
-    const tracker: HandTracker = { delegate: 'GPU', detect, detectAll, close }
+    const tracker: HandTracker = { delegate: 'GPU', detect, close }
     const createTracker =
-        options.createTracker ??
-        vi.fn((_maxHands: 1 | 2) => Promise.resolve(tracker))
+        options.createTracker ?? vi.fn(() => Promise.resolve(tracker))
     const cancelFrame = vi.fn(() => {
         queued = null
     })
@@ -75,7 +67,6 @@ function harness(
     const api = {
         controller,
         detect,
-        detectAll,
         createTracker,
         async ready() {
             controller.setCamera(true, false)
@@ -84,13 +75,8 @@ function harness(
             })
         },
         run(hand: TrackedHand | null, count = 1, stepMs = 33) {
-            api.runHands(hand ? [hand] : [], count, stepMs)
-        },
-        /** Como `run`, com todas as mãos do quadro (o detector das duas mãos). */
-        runHands(hands: TrackedHand[], count = 1, stepMs = 33) {
             for (let i = 0; i < count; i++) {
-                next = hands[0] ?? null
-                nextAll = hands
+                next = hand
                 nowMs += stepMs
                 media.currentTime += stepMs / 1000
                 const callback = queued
@@ -344,59 +330,32 @@ describe('MarblesController: vez do bot', () => {
 })
 
 describe('MarblesController: controle de tiro', () => {
-    it('setShotControl troca entre pinça e duas mãos no snapshot', async () => {
+    it('setShotControl troca entre pinça e estalo no snapshot', async () => {
         const h = harness()
         await h.ready()
         expect(h.controller.getSnapshot().shotControl).toBe('pinch')
-        h.controller.setShotControl('twoHand')
-        expect(h.controller.getSnapshot().shotControl).toBe('twoHand')
+        h.controller.setShotControl('flick')
+        expect(h.controller.getSnapshot().shotControl).toBe('flick')
         h.controller.setShotControl('pinch')
         expect(h.controller.getSnapshot().shotControl).toBe('pinch')
     })
 
-    it('a pinça carrega o detector para uma mão e as duas mãos o recriam para duas', async () => {
-        const h = harness()
-        await h.ready()
-        expect(h.createTracker).toHaveBeenLastCalledWith(1)
-        h.controller.setShotControl('twoHand')
-        await vi.waitFor(() => {
-            expect(h.controller.getSnapshot().trackerStatus).toBe('ready')
-        })
-        expect(h.createTracker).toHaveBeenLastCalledWith(2)
-        expect(h.createTracker).toHaveBeenCalledTimes(2)
-    })
-
-    it('na pinça, o controle das duas mãos fica de fora do snapshot', async () => {
-        const h = harness()
-        await h.ready()
-        h.controller.startMatch()
-        h.runHands(aimingHands(), 3)
-        const snap = h.controller.getSnapshot()
-        expect(snap.controls).toBeNull()
-        expect(snap.debug.twoHand.hands).toEqual([])
-        expect(h.detectAll).not.toHaveBeenCalled()
-    })
-
-    it('duas mãos: força, direção e joinha na vez do jogador contam um tiro', async () => {
+    it('estalo: armar e disparar na vez do jogador conta um tiro', async () => {
         const h = harness()
         await h.ready()
         h.controller.setMode('bete')
         h.controller.setOpponent('target')
-        h.controller.setShotControl('twoHand')
-        await vi.waitFor(() => {
-            expect(h.controller.getSnapshot().trackerStatus).toBe('ready')
-        })
+        h.controller.setShotControl('flick')
         h.controller.startMatch()
         const before = h.controller.getSnapshot().match?.shotsLeft.player ?? 0
-        h.runHands(aimingHands({ power: 0.8 }), 30)
-        const aiming = h.controller.getSnapshot()
-        expect(aiming.controls?.power).toBeGreaterThan(0.5)
-        expect(aiming.aim?.kind).toBe('twoHand')
-        expect(aiming.debug.handVisible).toBe(true)
-        h.runHands(aimingHands({ power: 0.8, thumb: true }), 5)
-        // O joinha disparou (antes de a rolagem encerrar a rodada e zerar os tiros).
+        const tucked = (ratio: number, x = 220) =>
+            pinchHand({ ratio, x, y: 300 })
+        h.run(tucked(0.8, 300), 1, 67)
+        h.run(tucked(0.8, 220), 2, 67)
+        h.run(tucked(1.5), 3, 67)
+        // O estalo disparou neste quadro (antes de a rolagem encerrar a rodada e zerar os tiros).
         const snap = h.controller.getSnapshot()
-        expect(snap.debug.twoHand.lastTrigger).toBe('thumb')
+        expect(snap.debug.flick.lastResult).toBe('disparado')
         expect(
             (snap.match?.shotsLeft.player ?? before) < before ||
                 snap.match?.phase === 'rolling',
@@ -432,10 +391,9 @@ describe('MarblesController: jogar de novo e trocar de modo', () => {
 })
 
 describe('shotControlFromSearch', () => {
-    it('?mode=duas-maos (ou o antigo ?mode=estalo) escolhe as duas mãos; qualquer outro valor mantém a pinça', () => {
-        expect(shotControlFromSearch('?mode=duas-maos')).toBe('twoHand')
-        expect(shotControlFromSearch('?mode=estalo')).toBe('twoHand')
-        expect(shotControlFromSearch('?mode=ESTALO')).toBe('twoHand')
+    it('?mode=estalo escolhe o estalo; qualquer outro valor mantém a pinça', () => {
+        expect(shotControlFromSearch('?mode=estalo')).toBe('flick')
+        expect(shotControlFromSearch('?mode=ESTALO')).toBe('flick')
         expect(shotControlFromSearch('')).toBe('pinch')
         expect(shotControlFromSearch('?mode=pinca')).toBe('pinch')
         expect(shotControlFromSearch('?delegate=cpu')).toBe('pinch')
@@ -605,7 +563,7 @@ describe('MarblesController: driver remoto', () => {
 })
 
 describe('MarblesController: autoridade da sala', () => {
-    for (const control of ['pinch', 'twoHand'] as const) {
+    for (const control of ['pinch', 'flick'] as const) {
         for (const role of ['player', 'opponent'] as const) {
             it(`${control}: só envia vetores na própria vez de ${role}`, async () => {
                 const h = harness()
@@ -623,8 +581,9 @@ describe('MarblesController: autoridade da sala', () => {
                 function shoot() {
                     if (control === 'pinch') firePinch(h)
                     else {
-                        h.runHands(aimingHands({ power: 0.8 }), 30)
-                        h.runHands(aimingHands({ power: 0.8, thumb: true }), 5)
+                        h.run(pinchHand({ ratio: 0.8, x: 300, y: 300 }), 1, 67)
+                        h.run(pinchHand({ ratio: 0.8, x: 220, y: 300 }), 2, 67)
+                        h.run(pinchHand({ ratio: 1.5, x: 220, y: 300 }), 3, 67)
                     }
                 }
                 shoot()

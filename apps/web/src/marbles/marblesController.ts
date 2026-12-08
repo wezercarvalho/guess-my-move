@@ -14,13 +14,11 @@ export type {
     MarblesTrackerStatus,
     ShotControl,
     PlayType,
+    FlickOutcome,
     MarblesEnv,
     MarblesSurfaces,
     MarblesDebug,
-    DebugHand,
     AimView,
-    PinchAimView,
-    TwoHandAimView,
     OpponentIntent,
     MatchView,
     MarblesSnapshot,
@@ -46,18 +44,16 @@ import {
     modes,
 } from '@guess-my-move/marbles'
 
-import { drawHands } from '../round/handOverlay.js'
+import { drawHand } from '../round/handOverlay.js'
 import { summarizeLatency } from '../round/latency.js'
-import { type HandTracker, type TrackedHand } from '../tracker/handTracker.js'
+import { type HandTracker } from '../tracker/handTracker.js'
 import { type MultiplayerSnapshot } from './multiplayerClient.js'
 
-/**
- * Lê `?mode=duas-maos` da URL (o antigo `?mode=estalo` também abre as duas
- * mãos, que o substituem); qualquer outro valor mantém a pinça.
- */
+/** Lê `?mode=estalo` da URL; qualquer outro valor mantém a pinça. */
 export function shotControlFromSearch(search: string): ShotControl {
-    const mode = new URLSearchParams(search).get('mode')?.toLowerCase()
-    return mode === 'duas-maos' || mode === 'estalo' ? 'twoHand' : 'pinch'
+    return new URLSearchParams(search).get('mode')?.toLowerCase() === 'estalo'
+        ? 'flick'
+        : 'pinch'
 }
 
 function outcomeForRole(
@@ -121,8 +117,14 @@ export class MarblesController {
     private get reading() {
         return this.handInput.reading
     }
+    private get flickReading() {
+        return this.handInput.flickReading
+    }
     private get aimView() {
         return this.handInput.aimView
+    }
+    private get lastFlick() {
+        return this.handInput.lastFlick
     }
     // Escolha da tela inicial.
     private modeId: ModeId
@@ -277,13 +279,11 @@ export class MarblesController {
         this.sync()
     }
 
-    /** Troca o controle de tiro (pinça/duas mãos); zera a mira em andamento. */
+    /** Troca o controle de tiro (pinça/estalo); zera a mira em andamento. */
     readonly setShotControl = (control: ShotControl): void => {
         if (control === this.shotControl) return
         this.shotControl = control
         this.handInput.resetForSession()
-        // A pinça lê uma mão e as duas mãos, duas: o detector é recriado.
-        if (this.trackerStatus !== 'idle') this.releaseTracker()
         this.sync()
     }
 
@@ -361,8 +361,7 @@ export class MarblesController {
     }
     private loadTracker(): void {
         if (this.cameraFailed) return
-        const maxHands = this.shotControl === 'twoHand' ? 2 : 1
-        this.detector.load(() => this.env.createTracker(maxHands), {
+        this.detector.load(() => this.env.createTracker(), {
             alive: () =>
                 this.attached && this.cameraActive && !this.cameraFailed,
             onReady: () => this.sync(),
@@ -405,20 +404,15 @@ export class MarblesController {
         ) {
             processedFrame = true
             try {
-                const hands = this.detectHands(tracker, video, now)
+                const hand = tracker.detect(video, now)
                 this.latencies.push(env.now() - now)
                 if (this.latencies.length > LATENCY_WINDOW)
                     this.latencies.shift()
                 this.frames++
                 const aspect = video.videoWidth / video.videoHeight
-                this.readHands(hands, aspect, now)
+                this.readHand(hand, aspect, now)
                 const canvas = this.surfaces.getOverlay()
-                if (canvas)
-                    drawHands(
-                        canvas,
-                        video,
-                        hands.map((hand) => hand.landmarks),
-                    )
+                if (canvas) drawHand(canvas, video, hand?.landmarks ?? null)
             } catch (error) {
                 this.releaseTracker()
                 this.detector.fail(error)
@@ -475,26 +469,14 @@ export class MarblesController {
         this.session?.firePlayerShot(velocity)
     }
 
-    /** A pinça lê uma mão; as duas mãos, até duas (o detector é criado para duas). */
-    private detectHands(
-        tracker: HandTracker,
-        video: HTMLVideoElement,
-        now: number,
-    ): TrackedHand[] {
-        if (this.shotControl === 'twoHand' && tracker.detectAll)
-            return tracker.detectAll(video, now).slice(0, 2)
-        const single = tracker.detect(video, now)
-        return single ? [single] : []
-    }
-
-    /** Lê as mãos do quadro e, na própria vez, alimenta o controle de tiro. */
-    private readHands(
-        hands: readonly TrackedHand[],
+    /** Lê a mão no quadro e, na própria vez, alimenta o controlador de mira. */
+    private readHand(
+        hand: ReturnType<HandTracker['detect']>,
         aspect: number,
         now: number,
     ): void {
         const shot = this.handInput.update(
-            hands,
+            hand,
             aspect,
             now,
             this.currentShooter(),
@@ -595,14 +577,7 @@ export class MarblesController {
     private clearOverlay(): void {
         const canvas = this.surfaces.getOverlay()
         const video = this.surfaces.getVideo()
-        if (canvas && video) drawHands(canvas, video, [])
-    }
-
-    /** Pinça: a mão é vista; duas mãos: ao menos uma delas é vista. */
-    private handVisible(): boolean {
-        const controls = this.handInput.controls
-        if (controls) return controls.leftVisible || controls.rightVisible
-        return this.reading?.handVisible ?? false
+        if (canvas && video) drawHand(canvas, video, null)
     }
 
     private handOnField(): MarblesSnapshot['hand'] {
@@ -697,7 +672,6 @@ export class MarblesController {
             cameraFailed: this.cameraFailed,
             failureReason: this.failureReason,
             match: this.matchView(),
-            controls: this.handInput.controls,
             aim: ownTurn ? this.aimView : null,
             opponentIntent:
                 this.playType === 'online'
@@ -710,10 +684,23 @@ export class MarblesController {
                 delegate: this.delegate,
                 ratio: this.reading?.ratio ?? null,
                 pinchClosed: this.reading?.closed ?? false,
-                handVisible: this.handVisible(),
-                twoHand: {
-                    hands: this.handInput.debugHands,
-                    lastTrigger: this.handInput.lastTrigger,
+                handVisible: this.reading?.handVisible ?? false,
+                flick: {
+                    armed:
+                        this.shotControl === 'flick' &&
+                        (this.reading?.closed ?? false),
+                    phase:
+                        this.shotControl === 'flick'
+                            ? (this.flickReading?.phase ?? 'idle')
+                            : 'idle',
+                    gesture:
+                        this.shotControl === 'flick'
+                            ? (this.flickReading?.gesture ?? null)
+                            : null,
+                    lastOpenSpeed: this.lastFlick?.openSpeed ?? null,
+                    lastRiseMs: this.lastFlick?.riseMs ?? null,
+                    lastPower: this.lastFlick?.power ?? null,
+                    lastResult: this.lastFlick?.result ?? null,
                 },
                 frames: this.frames,
                 cameraFps: this.cameraFps,

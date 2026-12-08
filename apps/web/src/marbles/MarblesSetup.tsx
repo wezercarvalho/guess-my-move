@@ -23,10 +23,9 @@ const SHOT_CONTROLS = [
             'Junte o polegar e o indicador para mirar. Abra para lançar.',
     },
     {
-        value: 'twoHand',
-        label: 'Duas mãos',
-        description:
-            'A mão esquerda dá a força e o indicador direito aponta. Faça joinha para lançar.',
+        value: 'flick',
+        label: 'Estalo (alpha)',
+        description: 'Feche a mão para mirar. Estique o polegar para lançar.',
     },
 ] as const satisfies readonly {
     value: ShotControl
@@ -64,7 +63,7 @@ export function MarblesSetup({
     const bot = game.opponent === 'bot'
     const modeName =
         modes.find((mode) => mode.id === game.modeId)?.name ?? modes[0].name
-    const shotLabel = game.shotControl === 'twoHand' ? 'Duas mãos' : 'Pinça'
+    const shotLabel = game.shotControl === 'flick' ? 'Estalo (alpha)' : 'Pinça'
     const level = BOT_LEVEL_LABEL[game.botLevel]
 
     return (

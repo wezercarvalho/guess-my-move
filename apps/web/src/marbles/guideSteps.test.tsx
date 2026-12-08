@@ -3,24 +3,9 @@ import { render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
 import { STEPS, currentStep, guideHint, rulesText } from './guideSteps.js'
-import { type TwoHandAimView } from './marblesController.js'
 import { ShotGuide } from './ShotGuide.js'
 
 const holeMode = modes.find((m) => m.id === 'hole')!.create()
-
-/** Leitura das duas mãos: as duas à vista, força média e direção apontada. */
-function controls(overrides: Partial<TwoHandAimView> = {}): TwoHandAimView {
-    return {
-        kind: 'twoHand',
-        power: 0.5,
-        direction: { x: 1, y: 0 },
-        leftVisible: true,
-        rightVisible: true,
-        releasing: false,
-        missing: null,
-        ...overrides,
-    }
-}
 
 /** Conta frases: segmentos terminados em . ! ou ? com conteúdo. */
 function sentenceCount(text: string): number {
@@ -28,28 +13,40 @@ function sentenceCount(text: string): number {
 }
 
 describe('currentStep', () => {
-    const pinch = { shotControl: 'pinch', controls: null } as const
-    const twoHand = { shotControl: 'twoHand', aiming: false, shotReady: false } as const
-
     it('fora da mira (não pronto) nenhuma etapa fica destacada', () => {
-        expect(currentStep({ ...twoHand, ready: false, controls: controls() })).toBeNull()
-        expect(currentStep({ ...pinch, ready: false, aiming: false, shotReady: false })).toBeNull()
+        expect(
+            currentStep({ shotControl: 'flick', ready: false, aiming: false, flickPhase: 'idle', shotReady: false }),
+        ).toBeNull()
+        expect(
+            currentStep({ shotControl: 'pinch', ready: false, aiming: false, flickPhase: 'idle', shotReady: false }),
+        ).toBeNull()
     })
 
     it('pronto e sem armar: etapa 1 nos dois controles', () => {
-        expect(currentStep({ ...twoHand, ready: true, controls: null })).toBe(1)
-        expect(currentStep({ ...pinch, ready: true, aiming: false, shotReady: false })).toBe(1)
+        expect(
+            currentStep({ shotControl: 'flick', ready: true, aiming: false, flickPhase: 'idle', shotReady: false }),
+        ).toBe(1)
+        expect(
+            currentStep({ shotControl: 'pinch', ready: true, aiming: false, flickPhase: 'idle', shotReady: false }),
+        ).toBe(1)
     })
 
-    it('duas mãos: sem força é a etapa 1, com força e sem direção a 2, com as duas a 3', () => {
-        expect(currentStep({ ...twoHand, ready: true, controls: controls({ power: 0 }) })).toBe(1)
-        expect(currentStep({ ...twoHand, ready: true, controls: controls({ direction: null }) })).toBe(2)
-        expect(currentStep({ ...twoHand, ready: true, controls: controls() })).toBe(3)
+    it('estalo: armado é a etapa 2 e confirmando é a etapa 3', () => {
+        expect(
+            currentStep({ shotControl: 'flick', ready: true, aiming: true, flickPhase: 'armed', shotReady: false }),
+        ).toBe(2)
+        expect(
+            currentStep({ shotControl: 'flick', ready: true, aiming: true, flickPhase: 'pending', shotReady: false }),
+        ).toBe(3)
     })
 
     it('pinça: mirando é a etapa 2 e, com arrasto bom, a etapa 3', () => {
-        expect(currentStep({ ...pinch, ready: true, aiming: true, shotReady: false })).toBe(2)
-        expect(currentStep({ ...pinch, ready: true, aiming: true, shotReady: true })).toBe(3)
+        expect(
+            currentStep({ shotControl: 'pinch', ready: true, aiming: true, flickPhase: 'idle', shotReady: false }),
+        ).toBe(2)
+        expect(
+            currentStep({ shotControl: 'pinch', ready: true, aiming: true, flickPhase: 'idle', shotReady: true }),
+        ).toBe(3)
     })
 })
 
@@ -69,37 +66,34 @@ describe('rulesText: cada modo e adversário traz vitória, derrota e empate em 
 })
 
 describe('guideHint', () => {
-    const pinch = { shotControl: 'pinch', ready: true, controls: null } as const
-    const twoHand = { ...pinch, shotControl: 'twoHand' } as const
+    const base = {
+        shotControl: 'flick',
+        modeId: 'bete',
+        ready: true,
+        aiming: false,
+        handVisible: true,
+        lastResult: null,
+    } as const
 
-    it('a pinça não mostra dica, nem sem a mão à vista', () => {
-        expect(guideHint(pinch)).toBeNull()
+    it('sem mão à vista, dá a dica de posição', () => {
+        expect(guideHint({ ...base, handVisible: false })).toMatch(/palma para a câmera/i)
     })
 
-    it('duas mãos sem nenhuma mão à vista não mostra dica', () => {
-        expect(guideHint(twoHand)).toBeNull()
-        expect(
-            guideHint({ ...twoHand, controls: controls({ leftVisible: false, rightVisible: false }) }),
-        ).toBeNull()
+    it('depois de um estalo que não disparou, diz o que corrigir', () => {
+        expect(guideHint({ ...base, lastResult: 'fraco demais' })).toMatch(/de uma vez/i)
+        expect(guideHint({ ...base, lastResult: 'não sustentado' })).toMatch(/segure/i)
+        expect(guideHint({ ...base, lastResult: 'mão aberta' })).toMatch(/punho/i)
+        expect(guideHint({ ...base, lastResult: 'sem mira' })).toMatch(/afaste mais/i)
     })
 
-    it('duas mãos: diz o que faltou no joinha e qual mão saiu da câmera', () => {
-        expect(guideHint({ ...twoHand, controls: controls({ missing: 'direction' }) })).toMatch(/indicador/i)
-        expect(guideHint({ ...twoHand, controls: controls({ missing: 'power' }) })).toMatch(/mão esquerda/i)
-        expect(guideHint({ ...twoHand, controls: controls({ leftVisible: false }) })).toMatch(/força ficou/i)
-        expect(guideHint({ ...twoHand, controls: controls({ rightVisible: false }) })).toMatch(/direção ficou/i)
+    it('no modo Cova, o estalo fraco dá a dica específica da cova', () => {
+        expect(guideHint({ ...base, modeId: 'hole', lastResult: 'fraco demais' })).toMatch(/cova/i)
     })
 
-    it('duas mãos fora da vez ou com tudo certo não geram dica', () => {
-        expect(guideHint({ ...twoHand, ready: false })).toBeNull()
-        expect(guideHint({ ...twoHand, controls: controls() })).toBeNull()
-    })
-
-    it('as dicas têm no máximo duas frases', () => {
-        for (const missing of ['direction', 'power'] as const) {
-            const hint = guideHint({ ...twoHand, controls: controls({ missing }) }) ?? ''
-            expect(sentenceCount(hint)).toBeLessThanOrEqual(2)
-        }
+    it('estalo disparado, sem resultado anterior ou na pinça não geram dica de erro', () => {
+        expect(guideHint({ ...base, lastResult: 'disparado' })).toBeNull()
+        expect(guideHint(base)).toBeNull()
+        expect(guideHint({ ...base, shotControl: 'pinch', lastResult: 'sem mira' })).toBeNull()
     })
 })
 
@@ -108,18 +102,21 @@ describe('ShotGuide', () => {
         render(
             <ShotGuide
                 mode={holeMode}
+                modeId="hole"
                 opponent="bot"
-                shotControl="twoHand"
+                shotControl="flick"
                 ready
-                aiming={false}
+                aiming
+                flickPhase="armed"
                 shotReady={false}
-                controls={controls({ direction: null })}
+                handVisible
+                lastResult={null}
             />,
         )
         expect(screen.getByTestId('guide-rules')).toHaveTextContent(/completar/i)
         const list = screen.getByRole('list', { name: /como jogar/i })
         const items = within(list).getAllByRole('listitem')
-        expect(items).toHaveLength(STEPS.twoHand.length)
+        expect(items).toHaveLength(STEPS.flick.length)
         expect(items.map((item) => item.getAttribute('aria-current'))).toEqual([null, 'step', null])
     })
 
@@ -127,12 +124,15 @@ describe('ShotGuide', () => {
         render(
             <ShotGuide
                 mode={holeMode}
+                modeId="hole"
                 opponent="target"
                 shotControl="pinch"
                 ready
                 aiming={false}
+                flickPhase="idle"
                 shotReady={false}
-                controls={null}
+                handVisible
+                lastResult={null}
             />,
         )
         const items = within(screen.getByRole('list', { name: /como jogar/i })).getAllByRole('listitem')
@@ -141,19 +141,37 @@ describe('ShotGuide', () => {
     })
 
     it('a dica fica numa região aria-live e some quando não há o que corrigir', () => {
-        const props = {
-            mode: holeMode,
-            opponent: 'target',
-            shotControl: 'twoHand',
-            ready: true,
-            aiming: false,
-            shotReady: false,
-        } as const
-        const { rerender } = render(<ShotGuide {...props} controls={controls({ missing: 'direction' })} />)
+        const { rerender } = render(
+            <ShotGuide
+                mode={holeMode}
+                modeId="bete"
+                opponent="target"
+                shotControl="flick"
+                ready
+                aiming={false}
+                flickPhase="idle"
+                shotReady={false}
+                handVisible
+                lastResult="não sustentado"
+            />,
+        )
         const hint = screen.getByTestId('guide-hint')
         expect(hint).toHaveAttribute('aria-live', 'polite')
-        expect(hint).toHaveTextContent(/indicador/i)
-        rerender(<ShotGuide {...props} controls={controls()} />)
+        expect(hint).toHaveTextContent(/segure/i)
+        rerender(
+            <ShotGuide
+                mode={holeMode}
+                modeId="bete"
+                opponent="target"
+                shotControl="flick"
+                ready
+                aiming={false}
+                flickPhase="idle"
+                shotReady={false}
+                handVisible
+                lastResult="disparado"
+            />,
+        )
         expect(screen.getByTestId('guide-hint')).toBeEmptyDOMElement()
     })
 })

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import aimSource from '../src/aim/index.ts?raw'
 import { DEFAULT_SHOT } from '../src/shot.js'
+import { type FlickReading, type FlickRelease } from '../src/flick.js'
 import { type PinchReading } from '../src/pinch.js'
 import { createAimController } from '../src/aim/index.js'
 
@@ -115,6 +116,82 @@ describe('createAimController: pinça', () => {
         aim.observePinch(SHOOTER, reading(50, 300, true), 116)
         aim.cancel()
         const out = aim.observePinch(SHOOTER, reading(50, 300, true), 132)
+        expect(out.aiming).toBeNull()
+    })
+})
+
+describe('createAimController: estalo (alpha)', () => {
+    const ANCHOR = { x: 0.25, y: 0.5 }
+    const PULL_LEFT = { x: 0.15, y: 0.5 }
+
+    const flick = (opts: {
+        armed?: boolean
+        pending?: boolean
+        visible?: boolean
+        at?: { x: number; y: number }
+        release?: FlickRelease | null
+    }): FlickReading => {
+        const visible = opts.visible ?? true
+        const armed = visible && (opts.armed ?? false)
+        return {
+            handVisible: visible,
+            closed: armed,
+            phase: armed ? (opts.pending ? 'pending' : 'armed') : 'idle',
+            gesture: null,
+            ratio: visible ? (armed ? 0.8 : 1.4) : null,
+            point: visible ? (opts.at ?? ANCHOR) : null,
+            release: opts.release ?? null,
+        }
+    }
+    const release = (overrides: Partial<FlickRelease> = {}): FlickRelease => ({
+        verdict: 'confirmed',
+        openSpeed: 8,
+        riseMs: 67,
+        point: PULL_LEFT,
+        ...overrides,
+    })
+
+    function aimingFlick() {
+        const aim = readyAim()
+        aim.observeFlick(SHOOTER, flick({ armed: true }), 0)
+        aim.observeFlick(SHOOTER, flick({ armed: true, at: PULL_LEFT }), 16)
+        return aim
+    }
+
+    it('arma assim que a mão está armada e a seta segue o deslocamento', () => {
+        const aim = aimingFlick()
+        const out = aim.observeFlick(SHOOTER, flick({ armed: true, at: PULL_LEFT }), 32)
+        expect(out.aiming?.kind).toBe('flick')
+        expect(out.aiming?.direction?.x).toBeCloseTo(1, 9)
+        expect(out.aiming?.direction?.y).toBeCloseTo(0, 9)
+    })
+
+    it('estalo confirmado dispara na direção travada, com a força do polegar', () => {
+        const aim = aimingFlick()
+        const out = aim.observeFlick(
+            SHOOTER,
+            flick({ armed: false, at: { x: 0.9, y: 0.9 }, release: release({ openSpeed: 8 }) }),
+            48,
+        )
+        expect(out.fired).not.toBeNull()
+        expect(out.fired?.x).toBeGreaterThan(0)
+        expect(out.fired?.y).toBeCloseTo(0, 6)
+        expect(out.aiming).toBeNull()
+    })
+
+    it('estalo fraco, não sustentado ou mão aberta cancela sem disparar', () => {
+        for (const verdict of ['weak', 'unsustained', 'open_hand'] as const) {
+            const aim = aimingFlick()
+            const out = aim.observeFlick(SHOOTER, flick({ armed: false, release: release({ verdict }) }), 48)
+            expect(out.fired).toBeNull()
+            expect(out.aiming).toBeNull()
+        }
+    })
+
+    it('uma mão esticada, sem armar, não inicia a mira', () => {
+        const aim = readyAim()
+        aim.observeFlick(SHOOTER, flick({ armed: false }), 0)
+        const out = aim.observeFlick(SHOOTER, flick({ armed: false }), 16)
         expect(out.aiming).toBeNull()
     })
 })

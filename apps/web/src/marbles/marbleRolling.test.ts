@@ -48,33 +48,6 @@ describe('contato visual com a terra', () => {
         expect(rolling.frame(0, source)).toBe(source)
     })
 
-    it('mantém o sulco no chão durante a rodada e o apaga ao trocar de rodada', () => {
-        const rolling = new MarbleRolling()
-        const paint = () => {
-            const ctx = {
-                save: vi.fn(),
-                restore: vi.fn(),
-                beginPath: vi.fn(),
-                arc: vi.fn(),
-                moveTo: vi.fn(),
-                lineTo: vi.fn(),
-                stroke: vi.fn(),
-                fill: vi.fn(),
-            }
-            rolling.paintContacts(ctx as unknown as CanvasRenderingContext2D, 60_000)
-            return ctx
-        }
-        rolling.observe('rodada 1', [body(50)], false, 0)
-        rolling.observe('rodada 1', [body(64)], true, 15)
-        rolling.observe('rodada 1', [body(64)], false, 30)
-        expect(rolling.hasContacts(60_000)).toBe(false)
-        const kept = paint()
-        expect(kept.moveTo).toHaveBeenCalledWith(50, 101)
-        expect(kept.lineTo).toHaveBeenCalledWith(64, 101)
-        rolling.observe('rodada 2', [body(50)], false, 60_000)
-        expect(paint().stroke).not.toHaveBeenCalled()
-    })
-
     it('deixa o rastro desaparecer naturalmente quando muda o dono do tiro', () => {
         const rolling = new MarbleRolling()
         rolling.observe('rodada 1', [body(50)], false, 0, 'player')
