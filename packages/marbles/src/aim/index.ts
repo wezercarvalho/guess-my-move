@@ -1,11 +1,9 @@
 /**
- * Controlador de mira puro e determinístico. Transforma leituras da mão (pinça
- * e estalo) num tiro — um vetor de velocidade no campo — sem conhecer alvo,
+ * Controlador de mira puro e determinístico. Transforma leituras da pinça num tiro — um vetor de velocidade no campo — sem conhecer alvo,
  * rodada, placar nem física. É a extração literal da leitura que vivia em
  * `round.ts`, para qualquer modo reaproveitar a mesma mira. O tempo entra só
  * pelos argumentos e NÃO importa `physics.ts` nem `round.ts`.
  */
-import { DEFAULT_FLICK, type FlickConfig, type FlickReading, flickPower } from '../flick.js'
 import { type PinchReading } from '../pinch.js'
 import { DEFAULT_SHOT, type Shot, type ShotConfig, computeShot } from '../shot.js'
 
@@ -21,8 +19,6 @@ export interface AimConfig {
     width: number
     height: number
     shot: ShotConfig
-    /** Parâmetros do estalo (modo alpha). */
-    flick: FlickConfig
     /** Quanto o arrasto da mão vale no campo; a mira é relativa ao ponto onde a pinça fechou. */
     aimScale: number
     /** Tempo sem a mão, durante a mira, que cancela o tiro. */
@@ -33,23 +29,20 @@ export const DEFAULT_AIM: AimConfig = {
     width: 800,
     height: 600,
     shot: DEFAULT_SHOT,
-    flick: DEFAULT_FLICK,
     aimScale: 1.5,
     lostHandMs: 300,
 }
 
-/** Qual gesto está mirando: a pinça mostra o elástico; o estalo, só a seta. */
-export type AimKind = 'pinch' | 'flick'
+/** Qual gesto está mirando: a pinça mostra o elástico. */
+export type AimKind = 'pinch'
 
-/** Mira em andamento. `shot`/`direction` ficam `null` quando o arrasto ainda é curto. */
+/** Mira em andamento. `shot` fica `null` quando o arrasto ainda é curto. */
 export interface AimInProgress {
     kind: AimKind
     /** Pinça virtual: a bolinha de tiro mais o arrasto da mão, na escala do campo. */
     pinch: AimVec
-    /** Previsão do tiro da pinça (elástico); `null` fora do modo pinça ou com arrasto curto. */
+    /** Previsão do tiro da pinça (elástico); `null` com arrasto curto. */
     shot: Shot | null
-    /** Direção unitária do estalo; `null` fora do modo estalo ou com arrasto curto. */
-    direction: AimVec | null
 }
 
 /** Resultado de uma observação: a mira em andamento (ou `null`) e o tiro disparado (ou `null`). */
@@ -62,8 +55,6 @@ export interface AimOutcome {
 export interface AimController {
     /** Leitura da pinça a partir da posição corrente da bolinha de tiro; `nowMs` é o relógio do chamador. */
     observePinch(shooter: AimVec, reading: PinchReading, nowMs: number): AimOutcome
-    /** Leitura do detector de estalo (modo alpha); `closed` significa armado. */
-    observeFlick(shooter: AimVec, reading: FlickReading, nowMs: number): AimOutcome
     /** Cancela a mira em andamento (o chamador decidiu abortar). */
     cancel(): void
     /** Zera o controlador para uma nova mira (nenhum gesto em andamento). */
@@ -103,26 +94,13 @@ export function createAimController(overrides: Partial<AimConfig> = {}): AimCont
         }
     }
 
-    /** Direção unitária do estilingue (da pinça virtual para a bolinha); `null` se o arrasto é curto. */
-    function aimDirection(shooter: AimVec, pinch: AimVec): AimVec | null {
-        const shot = computeShot(shooter, pinch, cfg.shot)
-        if (!shot) return null
-        const length = Math.hypot(shot.velocity.x, shot.velocity.y)
-        return { x: shot.velocity.x / length, y: shot.velocity.y / length }
-    }
-
     function pinchAiming(shooter: AimVec): AimInProgress | null {
         if (aimKind !== 'pinch' || !aimPinch) return null
-        return { kind: 'pinch', pinch: { ...aimPinch }, shot: computeShot(shooter, aimPinch, cfg.shot), direction: null }
-    }
-
-    function flickAiming(shooter: AimVec): AimInProgress | null {
-        if (aimKind !== 'flick' || !aimPinch) return null
-        return { kind: 'flick', pinch: { ...aimPinch }, shot: null, direction: aimDirection(shooter, aimPinch) }
+        return { kind: 'pinch', pinch: { ...aimPinch }, shot: computeShot(shooter, aimPinch, cfg.shot) }
     }
 
     function aimingOf(shooter: AimVec): AimInProgress | null {
-        return aimKind === 'pinch' ? pinchAiming(shooter) : aimKind === 'flick' ? flickAiming(shooter) : null
+        return aimKind === 'pinch' ? pinchAiming(shooter) : null
     }
 
     function observePinch(shooter: AimVec, reading: PinchReading, nowMs: number): AimOutcome {
@@ -158,51 +136,8 @@ export function createAimController(overrides: Partial<AimConfig> = {}): AimCont
         return { aiming: aimingOf(shooter), fired }
     }
 
-    function observeFlick(shooter: AimVec, reading: FlickReading, nowMs: number): AimOutcome {
-        const point = fieldPoint(reading)
-        const armedNow = reading.closed && point !== null
-        let fired: AimVec | null = null
-
-        if (aimKind === null) {
-            if (armedNow && point) {
-                aimAnchor = point
-                aimPinch = { ...shooter }
-                aimKind = 'flick'
-                lastSeenMs = nowMs
-            }
-        } else if (aimKind === 'flick') {
-            if (!point) {
-                if (nowMs - lastSeenMs > cfg.lostHandMs) clearAim()
-                return { aiming: aimingOf(shooter), fired: null }
-            }
-            lastSeenMs = nowMs
-            if (reading.release) {
-                // A mira trava na posição da mão antes de o polegar subir.
-                const strength = flickPower(reading.release, cfg.flick)
-                const locked = {
-                    x: reading.release.point.x * cfg.width,
-                    y: reading.release.point.y * cfg.height,
-                }
-                const direction = strength ? aimDirection(shooter, virtualPinch(shooter, locked)) : null
-                if (strength && direction) {
-                    fired = { x: direction.x * strength.speed, y: direction.y * strength.speed }
-                }
-                clearAim()
-            } else if (armedNow) {
-                // Enquanto o polegar sobe (confirmando), a posição da mão perturbada não mexe na mira.
-                if (reading.phase !== 'pending') aimPinch = virtualPinch(shooter, point)
-            } else {
-                // O detector zerou o armado sem soltura (a mão sumiu e voltou esticada).
-                clearAim()
-            }
-        }
-
-        return { aiming: aimingOf(shooter), fired }
-    }
-
     return {
         observePinch,
-        observeFlick,
         cancel() {
             clearAim()
         },

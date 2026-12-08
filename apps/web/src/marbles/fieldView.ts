@@ -92,12 +92,20 @@ export interface HandCursor {
     closed: boolean
 }
 
-/** Mira em andamento a desenhar: elástico da pinça e/ou seta do estalo. */
-export interface AimDraw {
-    pinch: Vec
-    shot: { velocity: Vec; power: number } | null
-    direction: Vec | null
-}
+/** Mira em andamento a desenhar: elástico da pinça ou seta das duas mãos. */
+export type AimDraw =
+    | {
+          kind: 'pinch'
+          pinch: Vec
+          shot: { velocity: Vec; power: number } | null
+      }
+    | {
+          /** Direção da mão direita, força da esquerda e se o joinha começou. */
+          kind: 'twoHand'
+          direction: Vec | null
+          power: number
+          releasing?: boolean
+      }
 
 /** O que a tela entrega ao desenho do campo de um modo qualquer. */
 export interface FieldDraw {
@@ -282,11 +290,16 @@ export function drawField(
         arrow(context, shooter, opponentIntent.velocity, opponentIntent.power)
     }
 
-    if (aim?.direction) {
+    // Duas mãos: direção do indicador da direita, comprimento pela força da esquerda.
+    if (field.length > 0 && aim?.kind === 'twoHand' && aim.direction) {
         context.lineCap = 'round'
-        context.lineWidth = 3
-        context.strokeStyle = realistic ? '#9bdcff' : '#1e3a8a'
-        arrow(context, shooter, aim.direction, 0.3)
+        context.lineWidth = aim.releasing ? 4 : 3
+        context.strokeStyle = aim.releasing
+            ? '#f2c14e'
+            : realistic
+              ? '#9bdcff'
+              : '#1e3a8a'
+        arrow(context, shooter, aim.direction, aim.power)
     }
 
     if (hand && !aim) {
@@ -304,7 +317,7 @@ export function drawField(
         }
     }
 
-    if (aim && !aim.direction) {
+    if (aim?.kind === 'pinch') {
         context.lineCap = 'round'
         context.lineWidth = 3
         context.strokeStyle = realistic ? '#91efc0' : '#2f855a'
