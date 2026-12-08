@@ -12,7 +12,7 @@ import {
     SegmentedControl,
     useDrawer,
 } from '../design/index.js'
-import { HandOverlay } from '../round/HandOverlay.js'
+import { HandOverlay } from '../round/HandOverlayView.js'
 import { PrivacyNotice } from '../shared/PrivacyNotice.js'
 import { BOT_LEVEL_LABEL } from './botOptions.js'
 import { MarblesAppearance } from './MarblesAppearance.js'
