@@ -8,7 +8,7 @@ import { useCamera } from '../camera/useCamera.js'
 import { CardView } from '../card/CardView.js'
 import { DebugPanel } from './DebugPanel.js'
 import { PrivacyNotice } from '../shared/PrivacyNotice.js'
-import { HandOverlay } from './HandOverlay.js'
+import { HandOverlay } from './HandOverlayView.js'
 import { type GestureRoundDeps, useGestureRound } from './useGestureRound.js'
 
 /** Props da tela: a carta completa fica no motor; a tela exibe só a projeção pública. */
