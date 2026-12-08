@@ -7,6 +7,7 @@ import { MarblePlayerMarkers } from './MarblePlayerMarkers.js'
 import { MarblesAppearance } from './MarblesAppearance.js'
 import { drawField, type FieldDraw } from './fieldView.js'
 import { MarbleRolling } from './marbleRolling.js'
+import { PowerMeter } from './PowerMeter.js'
 import { type MatchView } from './marblesController.js'
 import { type MarblesAppearance as Appearance } from './useMarblesAppearance.js'
 import { type MarblesGameView } from './useMarblesGame.js'
@@ -130,6 +131,34 @@ export function MarblesPlayfield({
         expandButton.current?.focus({ preventScroll: true })
     }
 
+    const surface = (
+        <div className="marbles-field-surface">
+            <canvas
+                ref={field}
+                className="marbles-field"
+                data-theme={art ? 'realistic' : 'classic'}
+                style={
+                    art
+                        ? {
+                              backgroundImage: `url("${art.ground.src}")`,
+                          }
+                        : undefined
+                }
+                width={DEFAULT_PHYSICS.width}
+                height={DEFAULT_PHYSICS.height}
+                role="img"
+                aria-label="Campo do jogo, visto de cima"
+            />
+            <MarblePlayerMarkers
+                field={match.field}
+                resting={match.decor?.resting}
+                shooterOwner={shooterOwner}
+                ownRole={ownRole}
+                names={playerNames}
+            />
+        </div>
+    )
+
     return (
         <dialog
             ref={dialog}
@@ -209,31 +238,17 @@ export function MarblesPlayfield({
                         </Button>
                     </aside>
                 )}
-                <div className="marbles-field-surface">
-                    <canvas
-                        ref={field}
-                        className="marbles-field"
-                        data-theme={art ? 'realistic' : 'classic'}
-                        style={
-                            art
-                                ? {
-                                      backgroundImage: `url("${art.ground.src}")`,
-                                  }
-                                : undefined
-                        }
-                        width={DEFAULT_PHYSICS.width}
-                        height={DEFAULT_PHYSICS.height}
-                        role="img"
-                        aria-label="Campo do jogo, visto de cima"
-                    />
-                    <MarblePlayerMarkers
-                        field={match.field}
-                        resting={match.decor?.resting}
-                        shooterOwner={shooterOwner}
-                        ownRole={ownRole}
-                        names={playerNames}
-                    />
-                </div>
+                {game.shotControl === 'twoHand' ? (
+                    <div className="marbles-arena">
+                        {surface}
+                        <PowerMeter
+                            power={game.controls?.power ?? 0}
+                            handVisible={game.controls?.leftVisible ?? false}
+                        />
+                    </div>
+                ) : (
+                    surface
+                )}
             </div>
             {expanded && (
                 <div className="marbles-field-camera">

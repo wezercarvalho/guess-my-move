@@ -88,3 +88,7 @@ Procure por título, domínio, capacidade, objetivo ou aliases no frontmatter de
 ## Visual Detalhado da Teia Urbana
 
 [`2026-12-04-frontend-swing-add-blue-hour-visual`](2026-12-04-frontend-swing-add-blue-hour-visual/spec.md) — `implementing`; Hora azul em toda a Midtown jogável, com troca local de visual e validação em dois percursos.
+
+## Tiro das bolinhas com as duas mãos
+
+[`2026-11-12-game-marbles-build-two-hand-shot`](2026-11-12-game-marbles-build-two-hand-shot/spec.md) — `implementing`; substitui o Estalo (alpha) pela opção estável Duas mãos, ao lado da Pinça (padrão, inalterada): força pela altura da mão esquerda numa barra, direção pelo indicador da mão direita e soltura por joinha de qualquer mão, com lateralidade nativa do MediaPipe. Falta o teste com câmera real (T020).
