@@ -17,6 +17,7 @@ export interface HandLandmarkerLike {
     ): {
         landmarks: readonly (readonly { x: number; y: number }[])[]
         gestures?: readonly (readonly { categoryName: string; score: number }[])[]
+        handedness?: readonly (readonly { categoryName: string; score: number }[])[]
     }
     close(): void
 }
@@ -142,9 +143,12 @@ export async function createMediaPipeHandTracker(
         const landmarks = result.landmarks[index]
         if (!landmarks) return null
         const top = result.gestures?.[index]?.[0]
-        return top
+        const side = result.handedness?.[index]?.[0]?.categoryName
+        const hand: TrackedHand = top
             ? { landmarks, gesture: { name: top.categoryName, score: top.score } }
             : { landmarks }
+        if (side === 'Left' || side === 'Right') hand.handedness = side
+        return hand
     }
     return {
         delegate,
