@@ -6,6 +6,10 @@ Use a webcam para jogar cartas de gestos, disputar bolinhas de gude em Bolita, e
 
 [Começar](#executar-localmente) · [Como jogar](docs/games.md) · [Identidade visual](docs/product/visual-identity.md) · [Contribuir](CONTRIBUTING.md) · [Segurança](SECURITY.md) · [Conduta](CODE_OF_CONDUCT.md) · [Issues](https://github.com/wezercarvalho/guess-my-move/issues) · [Licença MIT](LICENSE)
 
+<p align="center">
+  <img src="docs/assets/tutorials/menu.png" width="720" alt="Menu inicial do Guess My Move com o título “Jogue com as mãos.” e os cartões de Bolita e Teia Urbana, cada um com o botão para jogar.">
+</p>
+
 ## Jogos disponíveis
 
 | Jogo                     | Experiência                                                                                                                                                                                       | Página          |
@@ -18,6 +22,30 @@ Use a webcam para jogar cartas de gestos, disputar bolinhas de gude em Bolita, e
 O menu inicial destaca Bolita e Teia Urbana. Cartas de gestos e Violão no Ar podem ser acessados pelas páginas da tabela. No multiplayer de bolinhas, a sala mostra apelidos, participantes, prontidão, vez atual, próximo jogador e resultado. As duas pessoas podem confirmar uma nova partida na mesma sala.
 
 **Estado do projeto:** experimental e em desenvolvimento ativo. Compatibilidade de referência: Chrome desktop com webcam. Reconhecimento, calibragem e desempenho ainda precisam de validação em diferentes pessoas, dispositivos e condições de iluminação; os testes automatizados não substituem esses testes com câmera real. Uma IA jogadora que adivinha mímicas é uma possibilidade futura, não uma funcionalidade atual.
+
+## Veja como se joga
+
+Os GIFs abaixo saem do próprio jogo. Uma mão animada faz o gesto, e o gerador entrega os mesmos pontos ao jogo no lugar da câmera. O tiro, a mira, a física e as teias são a reação real do jogo; nenhuma pessoa ou câmera real aparece. A mão é sintética: os GIFs mostram o gesto esperado, mas não comprovam a precisão com câmera real.
+
+### Bolita: tiro de pinça
+
+<p align="center">
+  <img src="docs/assets/tutorials/bolita-pinca.gif" width="600" alt="Na Bete, uma mão animada fecha a pinça perto da bolinha azul, puxa para a esquerda esticando o elástico da mira e abre os dedos. A bolinha rola até o alvo, e o aviso muda para “Rodada: Venceu”.">
+</p>
+
+1. Feche a pinça, com polegar e indicador juntos.
+2. Puxe a mão para longe do alvo, como um estilingue. A seta mostra a direção e a força.
+3. Abra os dedos para atirar.
+
+### Teia Urbana: lançar e alternar teias
+
+<p align="center">
+  <img src="docs/assets/tutorials/teia-urbana-teia.gif" width="540" alt="Em Midtown Manhattan, duas mãos animadas aparecem. A esquerda faz a pose de teia, com indicador e mindinho esticados, e a teia prende num prédio. Depois a direita lança outra teia enquanto a esquerda abre a palma, e a velocidade aumenta. No fim, as duas palmas abertas soltam a teia.">
+</p>
+
+1. Mostre as duas mãos à câmera depois da calibragem.
+2. Estique o indicador e o mindinho para lançar a teia do lado daquela mão.
+3. Alterne as mãos para balançar. A palma aberta solta a teia.
 
 ## Executar localmente
 
@@ -107,6 +135,10 @@ Contribuições com correções, documentação e relatos de testes são bem-vin
 | `yarn security:dependencies` | Auditar dependências.                     |
 
 Para visualizar o frontend compilado, execute `yarn build` e depois `yarn workspace @guess-my-move/web preview`. O preview não inicia o servidor de multiplayer.
+
+### Imagens e GIFs de tutorial
+
+O menu e os GIFs de [Veja como se joga](#veja-como-se-joga) são regenerados por `yarn workspace @guess-my-move/web tutorials:capture`. O comando é opcional e não faz parte dos gates. Ele sobe o Vite com o MediaPipe trocado pelos roteiros de [`apps/web/src/tutorials`](apps/web/src/tutorials) e grava a página com o Playwright. Depois, monta os arquivos em [`docs/assets/tutorials`](docs/assets/tutorials) com Python 3 e Pillow. A captura falha se o jogo não registrar o acerto da bolinha ou as duas teias. Os dois requisitos ficam fora do `package.json`: informe `GMM_PLAYWRIGHT_PATH` (e, se quiser, `GMM_CHROMIUM_PATH`) e `GMM_PYTHON` quando `python3` não estiver no `PATH`. Para gerar só parte, passe os nomes: `menu`, `bolita` ou `teia`.
 
 ## Documentação
 
