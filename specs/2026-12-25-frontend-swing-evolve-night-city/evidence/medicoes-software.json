@@ -1,0 +1,140 @@
+{
+    "data": "2026-12-26",
+    "ambiente": {
+        "navegador": "Chromium 156.0.8078.4",
+        "webgl": "SwiftShader (software)",
+        "processadores": 2,
+        "janela": "1280x800"
+    },
+    "observacao": "Sem GPU física. Serve para contagem de desenho e custo no processador, não para fluidez.",
+    "desenhoPorCaptura": [
+        {
+            "captura": "classic-short-1",
+            "chamadas": 6,
+            "triangulos": 11627
+        },
+        {
+            "captura": "classic-short-2",
+            "chamadas": 6,
+            "triangulos": 11627
+        },
+        {
+            "captura": "classic-short-3",
+            "chamadas": 5,
+            "triangulos": 11603
+        },
+        {
+            "captura": "classic-long-1",
+            "chamadas": 5,
+            "triangulos": 11603
+        },
+        {
+            "captura": "classic-long-2",
+            "chamadas": 5,
+            "triangulos": 11603
+        },
+        {
+            "captura": "classic-long-3",
+            "chamadas": 5,
+            "triangulos": 11603
+        },
+        {
+            "captura": "classic-long-4",
+            "chamadas": 5,
+            "triangulos": 11603
+        },
+        {
+            "captura": "classic-long-5",
+            "chamadas": 5,
+            "triangulos": 11603
+        },
+        {
+            "captura": "detailed-short-1",
+            "chamadas": 56,
+            "triangulos": 266491
+        },
+        {
+            "captura": "detailed-short-2",
+            "chamadas": 37,
+            "triangulos": 232565
+        },
+        {
+            "captura": "detailed-short-3",
+            "chamadas": 31,
+            "triangulos": 230047
+        },
+        {
+            "captura": "detailed-long-1",
+            "chamadas": 59,
+            "triangulos": 280527
+        },
+        {
+            "captura": "detailed-long-2",
+            "chamadas": 58,
+            "triangulos": 273627
+        },
+        {
+            "captura": "detailed-long-3",
+            "chamadas": 59,
+            "triangulos": 279515
+        },
+        {
+            "captura": "detailed-long-4",
+            "chamadas": 57,
+            "triangulos": 274479
+        },
+        {
+            "captura": "detailed-long-5",
+            "chamadas": 59,
+            "triangulos": 281123
+        }
+    ],
+    "processadorPorQuadroMs": {
+        "protocolo": "Tempo de JavaScript em render(), 120 quadros por amostra, três amostras alternadas de cada visual na mesma página",
+        "classico": [
+            {
+                "mediana": 0.4,
+                "p95": 1.1
+            },
+            {
+                "mediana": 0.3,
+                "p95": 0.7
+            },
+            {
+                "mediana": 0.3,
+                "p95": 0.8
+            }
+        ],
+        "detalhado": [
+            {
+                "mediana": 0.8,
+                "p95": 2.2
+            },
+            {
+                "mediana": 0.7,
+                "p95": 2.4
+            },
+            {
+                "mediana": 0.7,
+                "p95": 2.3
+            }
+        ]
+    },
+    "trocaParaDetalhadoMs": {
+        "primeira": 573,
+        "seguintes": [
+            0,
+            0
+        ]
+    },
+    "pacoteBytes": {
+        "blueHourDetail": {
+            "bruto": 112703,
+            "gzip": 36292
+        },
+        "swing": {
+            "bruto": 714864,
+            "gzip": 188557
+        }
+    }
+}
