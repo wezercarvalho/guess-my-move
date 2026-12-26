@@ -88,7 +88,7 @@ Como jogador, quero atravessar Midtown com a atmosfera da capa e distinguir a te
 - **FR-002:** Aplicar céu, atmosfera, fachadas e janelas em Hora azul a todo o mapa jogável atual de Midtown. Usar menor densidade visual à distância, preservando continuidade e silhueta. Preservar a leitura da mira, dos pontos de ancoragem e dos elementos cooperativos existentes.
 - **FR-003:** Usar os mesmos dados de mapa, câmera, colisão, física e sessão nos dois visuais. Alterar o visual sem reiniciar a partida nem transmitir a preferência à outra pessoa.
 - **FR-004:** Carregar os recursos exclusivos do Detalhado ao ativar ou restaurar a preferência. Se o carregamento falhar, seguir em Clássico na mesma sessão e oferecer nova tentativa.
-- **FR-005:** Manter céu, árvores, iluminação das janelas e os poucos carros estacionados estáticos. Mostrar o deslocamento e a profundidade da cidade pela perspectiva durante o percurso.
+- **FR-005:** Manter céu, árvores, iluminação das janelas e os poucos carros estacionados estáticos. Mostrar o deslocamento e a profundidade da cidade pela perspectiva durante o percurso. _Revisto em 2026-12-25: a [evolução da cidade noturna](../2026-12-25-frontend-swing-evolve-night-city/spec.md) põe trânsito e nuvens em movimento, sem colisão._
 - **FR-006:** Tornar distinguíveis a ancoragem, o balanço com a teia presa, o puxão que encurta a teia, a soltura e o contato com a parede durante a escalada. O retorno visual deve acompanhar os estados existentes do jogo.
 
 ## Requisitos não funcionais

@@ -59,7 +59,7 @@ Abra `/swing.html` e escolha uma experiência:
 
 ### Clássico e Detalhado
 
-Na preparação ou no campo de Midtown Manhattan, use **Visual da partida** para escolher entre **Clássico** e **Detalhado**. Hora azul cobre o mapa inteiro com céu azul, fachadas de pedra e vidro, janelas quentes e decoração estática. Os detalhes de rua são exibidos mais perto do jogador. O Detalhado realça a chegada da teia na fachada, o puxão e o contato com a parede. Cada pessoa escolhe seu próprio visual e a troca mantém o controle, a física e a sala em andamento.
+Na preparação ou no campo de Midtown Manhattan, use **Visual da partida** para escolher entre **Clássico** e **Detalhado**. O Detalhado cobre o mapa inteiro com a cidade ao anoitecer: prédios de vidro e concreto com interiores acesos, avenida molhada com trânsito, árvores, horizonte distante e teia trançada. Carros, árvores e terraços são decoração e não têm colisão. O trânsito e as nuvens param quando o sistema pede movimento reduzido. Na primeira escolha, a cidade é preparada em segundo plano e aparece quando fica pronta. Se o aparelho não acompanhar, o jogo reduz a nitidez da cena aos poucos; o Clássico continua sendo a opção mais leve. O Detalhado realça a chegada da teia na fachada, o puxão e o contato com a parede. Cada pessoa escolhe seu próprio visual e a troca mantém o controle, a física e a sala em andamento.
 
 ### Cooperação online
 
