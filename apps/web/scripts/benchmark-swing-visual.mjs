@@ -66,6 +66,24 @@ try {
                 import('/src/tracker/mediapipeTracker.ts'),
                 import('/src/tracker/faceTracker.ts'),
             ])
+            // Custo de cada quadro capturado, contado nas chamadas que chegam ao WebGL.
+            const cost = { calls: 0, triangles: 0 }
+            const gl = WebGL2RenderingContext.prototype
+            for (const [name, countAt, instancesAt] of [
+                ['drawArrays', 2],
+                ['drawElements', 1],
+                ['drawArraysInstanced', 2, 3],
+                ['drawElementsInstanced', 1, 4],
+            ]) {
+                const original = gl[name]
+                gl[name] = function (...args) {
+                    cost.calls++
+                    if (args[0] === gl.TRIANGLES)
+                        cost.triangles +=
+                            (args[countAt] / 3) * (args[instancesAt] ?? 1)
+                    return original.apply(this, args)
+                }
+            }
             const canvas = document.createElement('canvas')
             document.body.replaceChildren(canvas)
             document.body.style.margin = '0'
@@ -230,6 +248,8 @@ try {
                                 mode,
                                 route: name,
                                 trial: trial + 1,
+                                // Menor que o canvas pedido quando o Detalhado baixou a resolução.
+                                canvasWidth: canvas.width,
                                 count: samples.length,
                                 median: percentile(0.5),
                                 p95: percentile(0.95),
@@ -249,9 +269,11 @@ try {
                             long: [0.04, 0.26, 0.48, 0.72, 0.96],
                         })) {
                             for (const [index, point] of points.entries()) {
+                                cost.calls = cost.triangles = 0
                                 draw(route, point, performance.now())
                                 stills.push({
                                     name: `${mode}-${route}-${index + 1}.png`,
+                                    ...cost,
                                     data: canvas.toDataURL('image/png'),
                                 })
                             }
@@ -298,6 +320,7 @@ try {
     )
     if (shaderErrors.length) throw new Error(shaderErrors.join('\n'))
     const { stills, ...metrics } = report
+    metrics.stills = stills.map(({ data, ...still }) => still)
     if (evidenceDirectory) {
         await mkdir(evidenceDirectory, { recursive: true })
         for (const { name, data } of stills)
@@ -310,7 +333,10 @@ try {
     if (output && !output.startsWith('--'))
         await writeFile(output, result + '\n')
     console.log(
-        JSON.stringify(report.metrics.map(({ samples, ...metric }) => metric)),
+        JSON.stringify([
+            ...report.metrics.map(({ samples, ...metric }) => metric),
+            ...metrics.stills,
+        ]),
     )
 } finally {
     await browser?.close()

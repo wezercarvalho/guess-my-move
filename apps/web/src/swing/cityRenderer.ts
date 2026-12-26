@@ -37,9 +37,11 @@ import {
 
 import { type MeshData, buildRoofs, buildWalls } from './cityGeometry.js'
 import { CITY_ATMOSPHERE, roadPaintLayers } from './cityVisual.js'
+// `import type` some do pacote: com `{ type … }` o módulo sob demanda viria junto do Clássico.
+import type { BlueHourScene } from './blueHourDetail.js'
 import { type ScreenPoint } from './reticle.js'
 import { createStreetSigns } from './streetSignsView.js'
-import { createSwingVisual, ropePresentation, type SwingVisual } from './swingVisual.js'
+import { createSwingVisual, type SwingVisual } from './swingVisual.js'
 
 /** O que a tela precisa do desenho 3D: tamanho, um quadro por estado e liberação. */
 export interface SwingRenderer {
@@ -128,17 +130,14 @@ function facadeTexture(): CanvasTexture {
 }
 
 /** Chão: calçada escura com as ruas do mapa desenhadas por cima. */
-function groundTexture(
-    city: City,
-    palette?: { pavement: string; sidewalk: string; asphalt: string; markings: string },
-): { texture: CanvasTexture; size: number; cx: number; cz: number } {
+function groundTexture(city: City): { texture: CanvasTexture; size: number; cx: number; cz: number } {
     const { bounds } = city
     const size = Math.max(bounds.maxX - bounds.minX, bounds.maxZ - bounds.minZ) + 2 * GROUND_PAD
     const cx = (bounds.minX + bounds.maxX) / 2
     const cz = (bounds.minZ + bounds.maxZ) / 2
     const { canvas, context } = canvasOf(GROUND_PIXELS)
     const pixelsPerMeter = GROUND_PIXELS / size
-    context.fillStyle = palette?.pavement ?? '#34322f'
+    context.fillStyle = '#34322f'
     context.fillRect(0, 0, GROUND_PIXELS, GROUND_PIXELS)
     context.lineCap = 'round'
     context.lineJoin = 'round'
@@ -152,9 +151,7 @@ function groundTexture(
         for (const road of city.roads) {
             const layer = roadPaintLayers(road.width).find((candidate) => candidate.role === role)
             if (!layer) continue
-            context.strokeStyle = palette
-                ? role === 'center-line' ? palette.markings : palette[role]
-                : layer.color
+            context.strokeStyle = layer.color
             context.lineWidth = Math.max(1, layer.width * pixelsPerMeter)
             context.setLineDash(layer.dashes?.map((value) => value * pixelsPerMeter) ?? [])
             context.beginPath()
@@ -178,7 +175,6 @@ function geometryOf(data: MeshData): BufferGeometry {
     geometry.setAttribute('position', new Float32BufferAttribute(data.positions, 3))
     geometry.setAttribute('color', new Float32BufferAttribute(data.colors, 3))
     geometry.setAttribute('uv', new Float32BufferAttribute(data.uvs, 2))
-    if (data.facadeStyles) geometry.setAttribute('facadeStyle', new Float32BufferAttribute(data.facadeStyles, 1))
     geometry.setIndex(new Uint32BufferAttribute(data.indices, 1))
     return geometry
 }
@@ -211,7 +207,8 @@ function skyDome(aurora = false): Mesh {
 /** Desenho 3D em primeira pessoa da cidade (Three.js), sem luzes: cor por vértice e névoa. */
 export const createThreeRenderer: CreateSwingRenderer = (canvas, city) => {
     const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5))
+    const pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5)
+    renderer.setPixelRatio(pixelRatio)
     const scene = new Scene()
     const aurora = city.visual?.theme === 'aurora'
     scene.fog = new Fog(aurora ? new Color('#164768') : HORIZON.clone(), CITY_ATMOSPHERE.fogNear, CITY_ATMOSPHERE.fogFar)
@@ -225,7 +222,7 @@ export const createThreeRenderer: CreateSwingRenderer = (canvas, city) => {
     }
 
     const sky = skyDome(aurora)
-    const classicSkyMaterial = track(sky.material as MeshBasicMaterial)
+    track(sky.material as MeshBasicMaterial)
     track(sky.geometry)
     scene.add(sky)
 
@@ -331,47 +328,50 @@ export const createThreeRenderer: CreateSwingRenderer = (canvas, city) => {
     const onlineScene = createOnlineScene(scene)
     const classicFog = scene.fog
 
+    // O Detalhado traz a própria cidade; trocar é só mostrar um conjunto e esconder o outro.
+    const classicCity = [sky, walls, roofs, streets, base]
     async function loadAppearance() {
-        const { BLUE_HOUR, blueHourFacadeMaterial, blueHourSky, blueHourStreetDetails, blueHourWebFeedback } =
-            await import('./blueHourDetail.js')
-        return () => {
-            const resources: { dispose(): void }[] = []
-            const retain = <T extends { dispose(): void }>(value: T): T => {
-                resources.push(value)
-                return value
-            }
-            try {
-                const facade = retain(blueHourFacadeMaterial())
-                const skyMap = retain(blueHourSky())
-                const sky = retain(new MeshBasicMaterial({
-                    map: skyMap, side: BackSide, depthWrite: false, fog: false,
-                }))
-                const details = retain(blueHourStreetDetails(city, index))
-                const groundMap = retain(groundTexture(city, BLUE_HOUR).texture)
-                const feedback = retain(blueHourWebFeedback())
-                const fog = new Fog(BLUE_HOUR.fog, CITY_ATMOSPHERE.fogNear, CITY_ATMOSPHERE.fogFar)
-                return { facade, sky, details, groundMap, fog, feedback, palette: BLUE_HOUR, dispose() {
-                    for (const resource of resources.reverse()) resource.dispose()
-                } }
-            } catch (error) {
-                for (const resource of resources.reverse()) resource.dispose()
-                throw error
-            }
+        const { createBlueHourScene } = await import('./blueHourDetail.js')
+        const motion = window.matchMedia?.('(prefers-reduced-motion: reduce)')
+        return () => createBlueHourScene(city, index, () => motion?.matches ?? false)
+    }
+
+    let disposed = false
+    async function warmShaders(next: BlueHourScene) {
+        const programs = () => (renderer.info.programs ?? []) as { program: WebGLProgram; isReady?(): boolean }[]
+        const known = new Set(programs())
+        renderer.compile(next.group, camera, scene)
+        const added = programs().filter((entry) => !known.has(entry))
+        // A placa compila em paralelo; o Clássico segue na tela até tudo ficar pronto.
+        const pending = () => added.some((entry) => entry.isReady?.() === false)
+        while (!disposed && pending()) await new Promise((resolve) => setTimeout(resolve, 16))
+        if (disposed) return
+        // Só `false` é falha: com o contexto perdido a consulta devolve nulo, e o Three.js o refaz.
+        const gl = renderer.getContext()
+        if (added.some(({ program }) => gl.getProgramParameter(program, gl.LINK_STATUS) === false)) {
+            throw new Error('A placa recusou um shader do visual Detalhado.')
         }
     }
 
-    let look: ReturnType<Awaited<ReturnType<typeof loadAppearance>>> | null = null
+    // Só o Detalhado baixa a resolução quando a placa não acompanha.
+    let sharpness = 1
+    let drawnArea = 0
+    const setSharpness = (scale: number) => {
+        if (scale === sharpness) return
+        sharpness = scale
+        renderer.setPixelRatio(pixelRatio * scale)
+    }
+
+    let look: BlueHourScene | null = null
     const visuals = createSwingVisual(loadAppearance, (next) => {
-        if (look) scene.remove(look.details.group, look.feedback.group)
+        next?.budget.reset()
+        setSharpness(1)
+        if (look) scene.remove(look.group)
         look = next
-        if (next) scene.add(next.details.group, next.feedback.group)
-        walls.material = next?.facade ?? wallMaterial
-        sky.material = next?.sky ?? classicSkyMaterial
-        streets.material.map = next?.groundMap ?? ground.texture
-        roofMaterial.color.set(next?.palette.roof ?? 0xffffff)
-        base.material.color.set(next?.palette.pavement ?? new Color(0.15, 0.15, 0.17))
+        if (next) scene.add(next.group)
+        for (const object of classicCity) object.visible = !next
         scene.fog = next?.fog ?? classicFog
-    })
+    }, warmShaders)
 
     const projected = new Vector3()
     const up = new Vector3(0, 1, 0)
@@ -384,6 +384,13 @@ export const createThreeRenderer: CreateSwingRenderer = (canvas, city) => {
         setOnline: (room, playerId, dt) => onlineScene.update(room, playerId, dt),
         setVisual: (visual) => aurora ? Promise.resolve(false) : visuals.select(visual),
         resize(width, height) {
+            // Outra quantidade de pixels, outro custo: a medição recomeça da resolução cheia.
+            const area = width * height
+            if (Math.abs(area - drawnArea) > drawnArea * 0.1) {
+                drawnArea = area
+                look?.budget.reset()
+                setSharpness(1)
+            }
             renderer.setSize(width, height, false)
             camera.aspect = width / Math.max(1, height)
             camera.updateProjectionMatrix()
@@ -404,15 +411,18 @@ export const createThreeRenderer: CreateSwingRenderer = (canvas, city) => {
             camera.rotation.set(pitch, -yaw, roll, 'YXZ')
             sky.position.copy(camera.position)
             signs.update(position, yaw)
-            look?.details.update(position)
+            if (look) {
+                const now = performance.now()
+                setSharpness(look.budget.sample(now))
+                look.update(state, camera, now / 1000)
+            }
 
             const ahead = forwardFromAngles(yaw, pitch)
-            const time = look ? performance.now() : 0
             ropes.forEach((rope, slot) => {
                 const web = webs.find((candidate) => candidate.side === slot - 1)
-                look?.feedback.update(slot, web, camera, time)
                 if (!web) {
                     rope.visible = false
+                    look?.webs.show(slot, web, from)
                     return
                 }
                 // A corda sai do pulso do lado que lançou (centro: pela direita, como antes).
@@ -422,17 +432,17 @@ export const createThreeRenderer: CreateSwingRenderer = (canvas, city) => {
                     position.y + ahead.y * 0.6 - 0.35,
                     position.z + ahead.z * 0.6 + Math.sin(yaw) * lateral,
                 )
+                if (look) {
+                    rope.visible = false
+                    look.webs.show(slot, web, from)
+                    return
+                }
                 to.set(web.anchor.x, web.anchor.y, web.anchor.z)
                 direction.subVectors(to, from)
                 const length = direction.length()
                 rope.visible = length > 0.01
                 rope.position.copy(from).addScaledVector(direction, 0.5)
-                const presentation = ropePresentation(web, look !== null)
-                const width = presentation === 'pulling' ? .26 : presentation === 'swinging' ? .17 : 1
-                rope.material = look && presentation !== 'classic'
-                    ? (presentation === 'pulling' ? look.feedback.pulling : look.feedback.swinging)
-                    : ropeMaterial
-                rope.scale.set(width, length, width)
+                rope.scale.set(1, length, 1)
                 rope.quaternion.copy(orientation.setFromUnitVectors(up, direction.normalize()))
             })
             renderer.render(scene, camera)
@@ -448,6 +458,7 @@ export const createThreeRenderer: CreateSwingRenderer = (canvas, city) => {
         },
 
         dispose() {
+            disposed = true
             onlineScene.dispose()
             visuals.dispose()
             for (const item of disposables) item.dispose()

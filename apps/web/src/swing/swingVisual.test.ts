@@ -1,8 +1,5 @@
-import midtown from '../../public/swing/midtown.json?raw'
-import { type City } from '@guess-my-move/swing'
-import { buildWalls } from './cityGeometry.js'
 import { describe, expect, it, vi } from 'vitest'
-import { createSwingVisual, ropePresentation } from './swingVisual.js'
+import { createSwingVisual } from './swingVisual.js'
 
 describe('visual local da Teia Urbana', () => {
     it('não carrega o Detalhado por padrão e reutiliza os recursos na mesma sessão', async () => {
@@ -60,39 +57,56 @@ describe('visual local da Teia Urbana', () => {
         expect(apply).toHaveBeenLastCalledWith(look)
     })
 
-    it('distingue balanço, puxão e soltura no Detalhado', () => {
-        const rope = {
-            side: 1 as const,
-            anchor: { x: 0, y: 100, z: 30 },
-            length: 32,
-        }
-        expect(ropePresentation(undefined, true)).toBe('released')
-        expect(ropePresentation(rope, true)).toBe('swinging')
-        expect(ropePresentation({ ...rope, pulling: true }, true)).toBe(
-            'pulling',
+    it('só aplica o Detalhado depois de preparar os shaders e desiste se o jogador voltou', async () => {
+        const look = { dispose: vi.fn() }
+        const ready: { resolve?: () => void } = {}
+        const warm = vi.fn(
+            () =>
+                new Promise<void>((resolve) => {
+                    ready.resolve = resolve
+                }),
         )
-        expect(ropePresentation({ ...rope, pulling: true }, false)).toBe(
-            'classic',
+        const apply = vi.fn<(resource: typeof look | null) => void>()
+        const visual = createSwingVisual(
+            () => Promise.resolve(() => look),
+            apply,
+            warm,
         )
+        const pending = visual.select('detailed')
+        await vi.waitFor(() => expect(warm).toHaveBeenCalledWith(look))
+        expect(apply).not.toHaveBeenCalled()
+        await visual.select('classic')
+        ready.resolve?.()
+        await expect(pending).resolves.toBe(false)
+        expect(apply).toHaveBeenCalledExactlyOnceWith(null)
+        await expect(visual.select('detailed')).resolves.toBe(true)
+        expect(warm).toHaveBeenCalledOnce()
+        expect(apply).toHaveBeenLastCalledWith(look)
     })
-    it('atribui uma família visual a cada face de Midtown, inclusive perto dos limites', () => {
-        const city = JSON.parse(midtown) as City
-        const mesh = buildWalls(city)
-        const styles = mesh.facadeStyles ?? new Float32Array()
-        expect(styles).toHaveLength(mesh.positions.length / 3)
-        expect(new Set(styles)).toEqual(new Set([0, 1]))
-        for (const axis of [0, 2]) {
-            const coordinates = mesh.positions.filter(
-                (_, index) => index % 3 === axis,
-            )
-            for (const bound of [
-                Math.min(...coordinates),
-                Math.max(...coordinates),
-            ]) {
-                const edge = coordinates.findIndex((value) => value === bound)
-                expect(edge).toBeGreaterThanOrEqual(0)
-                expect([0, 1]).toContain(styles[edge])
-            }
-        }
+
+    it('descarta a cena que não ficou pronta e prepara outra na nova tentativa', async () => {
+        const looks = [{ dispose: vi.fn() }, { dispose: vi.fn() }]
+        const prepare = vi.fn(() => looks[prepare.mock.calls.length - 1])
+        const warm = vi
+            .fn<() => Promise<void>>()
+            .mockRejectedValueOnce(new Error('shader recusado'))
+            .mockResolvedValueOnce()
+        const apply = vi.fn()
+        const visual = createSwingVisual(
+            () => Promise.resolve(prepare),
+            apply,
+            warm,
+        )
+        await expect(visual.select('detailed')).rejects.toThrow(
+            'shader recusado',
+        )
+        expect(apply).toHaveBeenCalledExactlyOnceWith(null)
+        expect(looks[0].dispose).toHaveBeenCalledOnce()
+        await expect(visual.select('detailed')).resolves.toBe(true)
+        expect(warm).toHaveBeenCalledTimes(2)
+        expect(apply).toHaveBeenLastCalledWith(looks[1])
+        visual.dispose()
+        expect(looks[0].dispose).toHaveBeenCalledOnce()
+        expect(looks[1].dispose).toHaveBeenCalledOnce()
     })
 })
