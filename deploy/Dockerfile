@@ -1,4 +1,4 @@
-FROM node:26.13.1-bookworm-slim@sha256:0042e17d232a87a2cd485be1da7900fca4d10a4ad11b29e9285da1d2e54798c9 AS build
+FROM node:26.15.1-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214 AS build
 WORKDIR /workspace
 COPY . .
 RUN npm install --global corepack@0.36.0 \
@@ -13,7 +13,7 @@ RUN printf '%s' "$REVISION" | grep -Eq '^[0-9a-f]{40}$' \
 FROM build AS server-dependencies
 RUN YARN_ENABLE_IMMUTABLE_INSTALLS=true yarn workspaces focus @guess-my-move/server --production
 
-FROM node:26.13.1-bookworm-slim@sha256:0042e17d232a87a2cd485be1da7900fca4d10a4ad11b29e9285da1d2e54798c9 AS server
+FROM node:26.15.1-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214 AS server
 ARG REVISION
 LABEL org.opencontainers.image.source="https://github.com/wezercarvalho/guess-my-move" \
       org.opencontainers.image.revision="${REVISION}"
