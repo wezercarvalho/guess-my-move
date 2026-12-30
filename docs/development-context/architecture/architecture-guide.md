@@ -86,7 +86,7 @@ Decisão do maintainer; as versões exatas são fixadas no `package.json` de cad
 
 ### Versões fixadas e toolchain (TypeScript 7 com Oxlint)
 
-As versões exatas estão nos manifestos: `react`/`react-dom` 19.3.1, `vite` 8.3.4, `@vitejs/plugin-react` 6.1.2, `@mediapipe/tasks-vision` 1.1.1, `zod` 4, `vitest` 5.0.5, `typescript` 7.0.2, `oxlint` 1.89.0 com `oxlint-tsgolint` 7.0.2004.
+As versões exatas estão nos manifestos: `react`/`react-dom` 19.3.1, `vite` 8.3.8, `@vitejs/plugin-react` 6.1.2, `@mediapipe/tasks-vision` 1.1.1, `zod` 4, `vitest` 5.0.5, `typescript` 7.0.2, `oxlint` 1.89.0 com `oxlint-tsgolint` 7.0.2004.
 
 **TypeScript 7 (compilador nativo).** O 7.0 não expõe a API programática do compilador, então o `typescript-eslint` não funciona com ele. O projeto resolve assim:
 
